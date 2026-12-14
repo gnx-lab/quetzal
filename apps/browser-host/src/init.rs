@@ -1,17 +1,30 @@
-use crate::config::HostConfig;
-use crate::doctor;
-use anyhow::{bail, Context, Result};
-use std::fs;
-use std::io::{self, Write};
-use std::path::Path;
-use std::process::Command;
+use anyhow::{bail, Result};
+use std::path::PathBuf;
 
+#[cfg(target_os = "linux")]
+use crate::{bundle::HostBundle, config::HostConfig, doctor};
+#[cfg(target_os = "linux")]
+use anyhow::Context;
+#[cfg(target_os = "linux")]
+use std::{
+    fs,
+    io::{self, Read, Write},
+    path::Path,
+    process::Command,
+};
+
+#[cfg(target_os = "linux")]
 const CHROME_BUILD_SH: &str = include_str!("../templates/chrome/build.sh");
+#[cfg(target_os = "linux")]
 const CHROME_TEMPLATE_JSON: &str = include_str!("../templates/chrome/template.json");
+#[cfg(target_os = "linux")]
 const SERVICE_API: &str = include_str!("../deploy/gnxbox-api.service");
+#[cfg(target_os = "linux")]
 const SERVICE_SESSION: &str = include_str!("../deploy/gnxbox@.service");
 
+#[cfg(target_os = "linux")]
 const FIRECRACKER_VERSION: &str = "v1.11.0";
+#[cfg(target_os = "linux")]
 const KERNEL_URL: &str =
     "https://s3.amazonaws.com/spec.ccfc.min/firecracker-ci/v1.11/x86_64/vmlinux-6.1.102";
 
@@ -24,6 +37,7 @@ pub fn run_init(
     allowed_clients_override: Option<String>,
     idle_freeze_override: Option<u64>,
     skip_rootfs: bool,
+    bundle_dir: Option<PathBuf>,
 ) -> Result<()> {
     #[cfg(not(target_os = "linux"))]
     {
@@ -35,6 +49,7 @@ pub fn run_init(
             allowed_clients_override,
             idle_freeze_override,
             skip_rootfs,
+            bundle_dir,
         );
         bail!("`gnxbox init` sets up a Linux KVM host. On macOS/Windows, use `gnxbox login` and `gnxbox install-mcp`.");
     }
@@ -86,20 +101,6 @@ pub fn run_init(
             )?
         };
 
-        let default_tz = tz_override.unwrap_or_else(detect_timezone);
-        let tz = if yes {
-            default_tz
-        } else {
-            prompt("Guest Chrome timezone", &default_tz)?
-        };
-
-        let default_locale = locale_override.unwrap_or_else(|| "en_US.UTF-8".to_string());
-        let locale = if yes {
-            default_locale
-        } else {
-            prompt("Guest Chrome locale", &default_locale)?
-        };
-
         let default_idle = idle_freeze_override.unwrap_or(15).to_string();
         let idle_freeze: u64 = if yes {
             default_idle.parse().unwrap_or(15)
@@ -112,41 +113,80 @@ pub fn run_init(
             .unwrap_or(15)
         };
 
-        // 1. Ensure minimal host packages (Debian/Ubuntu/Proxmox)
-        println!("\n==> 1/5 Checking host prerequisites (nftables, iproute2, e2fsprogs, curl)...");
-        ensure_host_packages()?;
-
-        // 2. Ensure Firecracker binary + vmlinux kernel
-        fs::create_dir_all(&base_dir)?;
-        println!("==> 2/5 Ensuring Firecracker {FIRECRACKER_VERSION} and Linux 6.1 kernel...");
-        ensure_firecracker_assets(Path::new(&base_dir))?;
-
-        // 3. Build Chrome rootfs template if missing
-        let tmpl_img = Path::new(&base_dir).join("templates/chrome/rootfs.ext4");
-        let legacy_img = Path::new(&base_dir).join("base-rootfs.ext4");
-        if !skip_rootfs && !tmpl_img.exists() && !legacy_img.exists() {
-            let do_build = if yes {
-                true
-            } else {
-                prompt_yes_no(
-                    "Build default Ubuntu 24.04 + Chrome + uBO Lite template now (~3-5 min)?",
-                    true,
-                )?
-            };
-            if do_build {
-                println!("==> 3/5 Building default 'chrome' Firecracker template...");
-                build_embedded_chrome_template(Path::new(&base_dir), &tz, &locale)?;
-            } else {
-                println!("==> 3/5 Skipped Chrome rootfs build.");
+        if let Some(dir) = bundle_dir {
+            if std::env::consts::ARCH != "x86_64" {
+                bail!("the offline Chrome host bundle requires Linux x86_64");
             }
+            let missing: Vec<_> = doctor::HOST_TOOLS
+                .into_iter()
+                .chain(["systemctl"])
+                .filter(|tool| !doctor::has_bin(tool))
+                .collect();
+            if !missing.is_empty() {
+                bail!(
+                    "offline host prerequisites missing: {}; install them from local OS media",
+                    missing.join(", ")
+                );
+            }
+            println!(
+                "\n==> Verifying and installing local host bundle at {}",
+                dir.display()
+            );
+            HostBundle::verify(&dir)?.install(Path::new(&base_dir))?;
         } else {
-            println!("==> 3/5 Chrome rootfs already present (skipping rebuild).");
+            // 1. Ensure minimal host packages (Debian/Ubuntu/Proxmox)
+            println!(
+                "\n==> 1/5 Checking host prerequisites (nftables, iproute2, e2fsprogs, curl)..."
+            );
+            ensure_host_packages()?;
+
+            // 2. Ensure Firecracker binary + vmlinux kernel
+            fs::create_dir_all(&base_dir)?;
+            println!("==> 2/5 Ensuring Firecracker {FIRECRACKER_VERSION} and Linux 6.1 kernel...");
+            ensure_firecracker_assets(Path::new(&base_dir))?;
+
+            // 3. Build Chrome rootfs template if missing
+            let tmpl_img = Path::new(&base_dir).join("templates/chrome/rootfs.ext4");
+            let legacy_img = Path::new(&base_dir).join("base-rootfs.ext4");
+            if !skip_rootfs && !tmpl_img.exists() && !legacy_img.exists() {
+                let do_build = if yes {
+                    true
+                } else {
+                    prompt_yes_no(
+                        "Build default Ubuntu 24.04 + Chrome + uBO Lite template now (~3-5 min)?",
+                        true,
+                    )?
+                };
+                if do_build {
+                    let tz = tz_override.unwrap_or_else(detect_timezone);
+                    let locale = locale_override.unwrap_or_else(|| "en_US.UTF-8".to_string());
+                    let tz = if yes {
+                        tz
+                    } else {
+                        prompt("Guest Chrome timezone", &tz)?
+                    };
+                    let locale = if yes {
+                        locale
+                    } else {
+                        prompt("Guest Chrome locale", &locale)?
+                    };
+                    println!("==> 3/5 Building default 'chrome' Firecracker template...");
+                    build_embedded_chrome_template(Path::new(&base_dir), &tz, &locale)?;
+                } else {
+                    println!("==> 3/5 Skipped Chrome rootfs build.");
+                }
+            } else {
+                println!("==> 3/5 Skipped Chrome template build.");
+            }
         }
 
         // 4. Write /etc/gnxbox.env + systemd units
         println!("==> 4/5 Writing /etc/gnxbox.env and systemd units...");
         let env_path = Path::new("/etc/gnxbox.env");
-        let token = read_existing_token(env_path).unwrap_or_else(generate_hex_token);
+        let token = match read_existing_token(env_path) {
+            Some(token) => token,
+            None => generate_hex_token()?,
+        };
         let env_body = format!(
             "GNXBOX_DIR={base_dir}\n\
              GNXBOX_HOST_LAN_IP={host_ip}\n\
@@ -168,10 +208,16 @@ pub fn run_init(
 
         fs::write("/etc/systemd/system/gnxbox-api.service", SERVICE_API)?;
         fs::write("/etc/systemd/system/gnxbox@.service", SERVICE_SESSION)?;
-        let _ = Command::new("systemctl").arg("daemon-reload").status();
-        let _ = Command::new("systemctl")
+        let status = Command::new("systemctl").arg("daemon-reload").status()?;
+        if !status.success() {
+            bail!("systemctl daemon-reload failed: {status}");
+        }
+        let status = Command::new("systemctl")
             .args(["enable", "--now", "gnxbox-api.service"])
-            .status();
+            .status()?;
+        if !status.success() {
+            bail!("could not start gnxbox-api.service: {status}");
+        }
 
         // 5. Preflight doctor
         println!("==> 5/5 Running gnxbox doctor:\n");
@@ -189,6 +235,9 @@ pub fn run_init(
             println!("  [{mark}] {:24} {}", c.name, c.detail);
         }
 
+        if !report.ok {
+            bail!("required host checks failed; review the results above");
+        }
         println!("\n✅ Gnxbox is ready!");
         println!("  Web UI:     http://{host_ip}:18085/");
         println!("  Token file: /etc/gnxbox.env (GNXBOX_API_TOKEN)");
@@ -285,7 +334,7 @@ fn read_existing_token(env_path: &Path) -> Option<String> {
 }
 
 #[cfg(target_os = "linux")]
-fn generate_hex_token() -> String {
+fn generate_hex_token() -> Result<String> {
     if let Ok(out) = Command::new("openssl")
         .args(["rand", "-hex", "24"])
         .output()
@@ -293,15 +342,13 @@ fn generate_hex_token() -> String {
         if out.status.success() {
             let t = String::from_utf8_lossy(&out.stdout).trim().to_string();
             if !t.is_empty() {
-                return t;
+                return Ok(t);
             }
         }
     }
-    // Fallback to /dev/urandom
-    if let Ok(bytes) = fs::read("/dev/urandom") {
-        return bytes.iter().take(24).map(|b| format!("{b:02x}")).collect();
-    }
-    "change-me-gnxbox-token".to_string()
+    let mut bytes = [0; 24];
+    fs::File::open("/dev/urandom")?.read_exact(&mut bytes)?;
+    Ok(bytes.iter().map(|b| format!("{b:02x}")).collect())
 }
 
 #[cfg(target_os = "linux")]

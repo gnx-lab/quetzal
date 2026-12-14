@@ -68,7 +68,7 @@ pub fn resolve(cfg: &HostConfig, name: &str) -> Result<TemplateSpec> {
     }
 
     bail!(
-        "template {clean:?} not found (expected {} or run templates/{clean}/build.sh)",
+        "template {clean:?} not found (expected an image at {})",
         rootfs.display()
     )
 }

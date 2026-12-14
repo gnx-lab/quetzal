@@ -1,5 +1,6 @@
 mod audit;
 mod bridge;
+mod bundle;
 mod client;
 mod config;
 mod diff;
@@ -34,7 +35,7 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Commands {
-    /// Interactive Linux KVM host setup wizard (fetches Firecracker/kernel, builds Chrome template, writes /etc/gnxbox.env & systemd units)
+    /// Set up a Linux KVM host (use --bundle for offline setup)
     Init {
         /// Accept defaults without interactive prompts
         #[arg(long, short = 'y')]
@@ -57,7 +58,12 @@ enum Commands {
         /// Skip building the default Chrome rootfs image
         #[arg(long)]
         skip_rootfs: bool,
+        /// Install from a verified local host bundle; never download or build assets
+        #[arg(long, value_name = "DIR", conflicts_with_all = ["tz", "locale", "skip_rootfs"])]
+        bundle: Option<std::path::PathBuf>,
     },
+    /// Verify a local host bundle without installing it or requiring KVM
+    VerifyHostBundle { directory: std::path::PathBuf },
     /// Preflight check for /dev/kvm, host tools, and Firecracker assets
     Doctor {
         #[arg(long)]
@@ -229,6 +235,7 @@ async fn main() -> Result<()> {
             allowed_clients,
             idle_freeze_min,
             skip_rootfs,
+            bundle,
         } => {
             init::run_init(
                 yes,
@@ -238,7 +245,12 @@ async fn main() -> Result<()> {
                 allowed_clients,
                 idle_freeze_min,
                 skip_rootfs,
+                bundle,
             )?;
+        }
+        Commands::VerifyHostBundle { directory } => {
+            bundle::HostBundle::verify(&directory)?;
+            println!("Verified {}", directory.display());
         }
         Commands::Doctor { json: as_json } => {
             let report = doctor::run_doctor(&cfg);

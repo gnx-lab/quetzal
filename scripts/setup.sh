@@ -8,6 +8,7 @@ if [ "$(id -u)" -ne 0 ]; then
 fi
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+HOST_DIR="${REPO_DIR}/apps/browser-host"
 BASE_DIR="${GNXBOX_DIR:-/opt/firecracker-browser}"
 
 echo "==> 1/4 Installing minimal host prerequisites (nftables, iproute2, e2fsprogs, curl)..."
@@ -28,8 +29,7 @@ else
 fi
 
 echo "==> 3/4 Building default 'chrome' Firecracker template (TZ=${GNXBOX_GUEST_TZ:-UTC}, LANG=${GNXBOX_GUEST_LOCALE:-en_US.UTF-8})..."
-chmod +x "${REPO_DIR}/templates/chrome/build.sh"
-GNXBOX_DIR="$BASE_DIR" "${REPO_DIR}/templates/chrome/build.sh"
+GNXBOX_DIR="$BASE_DIR" bash "${HOST_DIR}/templates/chrome/build.sh"
 
 echo "==> 4/4 Writing /etc/gnxbox.env and systemd units..."
 if [ ! -f /etc/gnxbox.env ]; then
@@ -51,8 +51,8 @@ EOF
   echo "Generated /etc/gnxbox.env (chmod 600)."
 fi
 
-install -m 0644 "${REPO_DIR}/deploy/gnxbox@.service" /etc/systemd/system/gnxbox@.service
-install -m 0644 "${REPO_DIR}/deploy/gnxbox-api.service" /etc/systemd/system/gnxbox-api.service
+install -m 0644 "${HOST_DIR}/deploy/gnxbox@.service" /etc/systemd/system/gnxbox@.service
+install -m 0644 "${HOST_DIR}/deploy/gnxbox-api.service" /etc/systemd/system/gnxbox-api.service
 systemctl daemon-reload
 
 echo ""
