@@ -2,171 +2,109 @@ name: Release
 
 on:
   push:
-    tags:
-      - "v*"
+    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  build:
-    name: Build (${{ matrix.asset }})
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: ubuntu-latest
-            target: x86_64-unknown-linux-gnu
-            asset: linux-x86_64
-          - os: ubuntu-24.04-arm
-            target: aarch64-unknown-linux-gnu
-            asset: linux-arm64
-          - os: macos-latest
-            target: aarch64-apple-darwin
-            asset: macos-arm64
-          - os: windows-latest
-            target: x86_64-pc-windows-msvc
-            asset: windows-x86_64
+  plan:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      publish: ${{ steps.version.outputs.publish }}
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-python@v5
         with:
-          targets: ${{ matrix.target }}
-      - uses: Swatinem/rust-cache@v2
-      - name: Run unit tests
-        shell: bash
-        run: cargo test --locked -p gnxbox --target "${{ matrix.target }}"
-      - name: Build release binary
-        shell: bash
-        run: cargo build --release --locked -p gnxbox --target "${{ matrix.target }}"
-      - name: Package archive & checksum (Unix)
-        if: runner.os != 'Windows'
-        shell: bash
-        run: |
-          set -euo pipefail
-          TAG="${GITHUB_REF_NAME}"
-          ARCHIVE="gnxbox-${TAG}-${{ matrix.asset }}.tar.gz"
-          mkdir -p dist
-          cp "target/${{ matrix.target }}/release/gnxbox" dist/gnxbox
-          cp LICENSE-MIT LICENSE-APACHE dist/
-          tar -C dist -czf "${ARCHIVE}" gnxbox LICENSE-MIT LICENSE-APACHE
-          if command -v sha256sum >/dev/null 2>&1; then
-            sha256sum "${ARCHIVE}" > "${ARCHIVE}.sha256"
-          else
-            shasum -a 256 "${ARCHIVE}" > "${ARCHIVE}.sha256"
-          fi
-      - name: Package archive & checksum (Windows)
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $Tag = $env:GITHUB_REF_NAME
-          $Zip = "gnxbox-$Tag-${{ matrix.asset }}.zip"
-          New-Item -ItemType Directory -Force -Path dist | Out-Null
-          Copy-Item "target/${{ matrix.target }}/release/gnxbox.exe" "dist/gnxbox.exe"
-          Copy-Item LICENSE-MIT, LICENSE-APACHE -Destination dist
-          Compress-Archive -Path "dist/gnxbox.exe", "dist/LICENSE-MIT", "dist/LICENSE-APACHE" -DestinationPath $Zip -Force
-          $Hash = (Get-FileHash $Zip -Algorithm SHA256).Hash.ToLowerInvariant()
-          "$Hash  $Zip" | Out-File -FilePath "$Zip.sha256" -Encoding ascii -NoNewline
-          "`n" | Out-File -FilePath "$Zip.sha256" -Encoding ascii -Append -NoNewline
-      - uses: actions/upload-artifact@v4
-        with:
-          name: release-${{ matrix.asset }}
-          path: |
-            gnxbox-*.tar.gz
-            gnxbox-*.zip
-            gnxbox-*.sha256
+          python-version: '3.12'
+      - id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python scripts/release-plan.py --plan
 
-  access:
-    name: Offline access (${{ matrix.asset }})
-    runs-on: ${{ matrix.os }}
+  package:
+    name: Package (${{ matrix.platform }})
+    needs: plan
+    if: needs.plan.outputs.publish == 'true'
+    runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: false
       matrix:
         include:
-          - os: ubuntu-latest
-            asset: linux-x86_64
-            fungi: linux-x86_64
-          - os: ubuntu-24.04-arm
-            asset: linux-arm64
-            fungi: linux-aarch64
-          - os: macos-latest
-            asset: macos-arm64
-            fungi: macos-aarch64
-          - os: windows-latest
-            asset: windows-x86_64
-            fungi: windows-x86_64
-            exe: .exe
+          - runner: ubuntu-latest
+            platform: linux-x86_64
+          - runner: ubuntu-24.04-arm
+            platform: linux-arm64
+          - runner: macos-latest
+            platform: macos-arm64
+          - runner: windows-latest
+            platform: windows-x86_64
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
       - uses: arduino/setup-protoc@v3
         with:
           version: '33.5'
-          repo-token: ${{ secrets.GITHUB_TOKEN }}
+          repo-token: ${{ github.token }}
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: apps/service-access
-      - run: cargo test --locked --manifest-path apps/service-access/Cargo.toml
-      - run: cargo build --release --locked --manifest-path apps/service-access/Cargo.toml
-      - name: Bundle Quetzal Access and Fungi
+          workspaces: |
+            . -> target/ci/gnxbox
+            apps/service-access -> ../../target/ci/quetzal-access
+      - name: Fetch pinned packaging input and run portable recipe
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          RELEASE_PLATFORM: ${{ matrix.platform }}
         run: |
           set -euo pipefail
-          BINARY="apps/service-access/target/release/quetzal-access${{ matrix.exe }}"
-          FUNGUS="fungi-${{ matrix.fungi }}.tar.gz"
-          test "$("$BINARY" --version)" = "quetzal-access ${GITHUB_REF_NAME#v}"
-          gh release download v0.8.1 --repo enbop/fungi --pattern "$FUNGUS" --dir upstream
-          python scripts/package-offline.py access --platform "${{ matrix.fungi }}" \
-            --binary "$BINARY" --fungi-archive "upstream/$FUNGUS" \
-            --output "quetzal-access-${GITHUB_REF_NAME}-${{ matrix.asset }}.tar.gz"
+          INPUT="fungi-${RELEASE_PLATFORM/arm64/aarch64}.tar.gz"
+          gh release download v0.8.1 --repo enbop/fungi --pattern "$INPUT" --dir "$RUNNER_TEMP"
+          python scripts/ci.py release "$RELEASE_PLATFORM" "$RUNNER_TEMP/$INPUT" target/dist
       - uses: actions/upload-artifact@v4
         with:
-          name: access-${{ matrix.asset }}
+          name: release-${{ matrix.platform }}
+          path: target/dist/*
+          compression-level: 0
           if-no-files-found: error
-          path: |
-            quetzal-access-*.tar.gz
-            quetzal-access-*.sha256
 
   publish:
-    name: Publish GitHub Release
-    needs: [build, access]
+    name: Publish verified release
+    needs: package
     permissions:
       contents: write
-    if: startsWith(github.ref, 'refs/tags/v')
+    concurrency:
+      group: quetzal-publish-main
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python scripts/release-plan.py --plan
       - uses: actions/download-artifact@v4
+        if: steps.check.outputs.publish == 'true'
         with:
-          path: dist
+          pattern: release-*
+          path: target/dist
           merge-multiple: true
-      - name: Combine SHA256SUMS.txt
+      - name: Verify and publish as Latest
+        if: steps.check.outputs.publish == 'true'
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ steps.check.outputs.tag }}
         run: |
-          cd dist
-          sort -k2 ./*.sha256 > SHA256SUMS.txt
-          test "$(wc -l < SHA256SUMS.txt)" -eq 8
-          sha256sum -c SHA256SUMS.txt
-      - uses: softprops/action-gh-release@v2
-        with:
-          generate_release_notes: true
-          body: |
-            - `quetzal-access-*` bundles include the pinned Fungi CLI and can be unpacked and installed without internet access.
-            - `gnxbox-*` archives contain only the browser host/client binary. Offline KVM setup requires a separately prepared Firecracker, kernel and Chrome rootfs bundle; that payload is not included in this release.
-            - Verify downloads against `SHA256SUMS.txt`.
-          # GitHub excludes prereleases from /releases/latest, used by install.sh.
-          prerelease: false
-          make_latest: true
-          fail_on_unmatched_files: true
-          files: |
-            dist/*.tar.gz
-            dist/*.zip
-            dist/*.sha256
-            dist/SHA256SUMS.txt
+          set -euo pipefail
+          python scripts/ci.py verify target/dist
+          gh release create "$RELEASE_TAG" target/dist/* --target "$GITHUB_SHA" --latest \
+            --title "$RELEASE_TAG" --generate-notes --notes-file docs/release-notes.md

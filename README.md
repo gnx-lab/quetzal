@@ -9,6 +9,10 @@ Quetzal reúne un host de navegador aislado y una herramienta para acceder a ser
 | [`sdk/go/`](sdk/go/README.md), [`sdk/python/`](sdk/python/README.md) | SDKs para la API HTTP de `gnxbox`, no para Fungi. |
 | [`scripts/`](scripts/) | Entradas de instalación y empaquetado que combinan los artefactos preparados. |
 
+## Desarrollo y producción
+
+Desarrolla desde la rama de la próxima versión; `main` recibe los merges automáticos y las releases se construyen desde ahí. Para producción, instala desde [Latest](https://github.com/mayas-alas/quetzal/releases/latest) o fija un tag. Consulta [la guía de contribución](CONTRIBUITE.md) para clonar y promover una versión.
+
 ## Compilar y probar
 
 ```sh
