@@ -1,0 +1,17 @@
+[package]
+name = "quetzal-access"
+version = "0.0.2-beta"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[dependencies]
+anyhow = "1"
+clap = { version = "4", features = ["derive", "env"] }
+fungi-config = { git = "https://github.com/enbop/fungi.git", rev = "16efb360871e2d7d2c524ad1941cef04b189f6d2" }
+fungi-daemon-grpc = { git = "https://github.com/enbop/fungi.git", rev = "16efb360871e2d7d2c524ad1941cef04b189f6d2" }
+home = "0.5"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+tonic = "0.14.2"

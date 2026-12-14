@@ -18,7 +18,11 @@ pub struct DoctorReport {
     pub checks: Vec<CheckItem>,
 }
 
-fn has_bin(name: &str) -> bool {
+pub(crate) const HOST_TOOLS: [&str; 7] = [
+    "nft", "ip", "sysctl", "debugfs", "mount", "umount", "chroot",
+];
+
+pub(crate) fn has_bin(name: &str) -> bool {
     Command::new("which")
         .arg(name)
         .stdout(Stdio::null())
@@ -53,9 +57,7 @@ pub fn run_doctor(cfg: &HostConfig) -> DoctorReport {
     });
 
     // 2. Host tools
-    for bin in [
-        "nft", "ip", "sysctl", "debugfs", "mount", "umount", "chroot",
-    ] {
+    for bin in HOST_TOOLS {
         let ok = has_bin(bin);
         checks.push(CheckItem {
             name: format!("bin:{bin}"),
@@ -105,7 +107,7 @@ pub fn run_doctor(cfg: &HostConfig) -> DoctorReport {
                     .join(", ")
             )
         } else {
-            "none found (run sudo ./templates/chrome/build.sh)".into()
+            "none found (run gnxbox init --bundle DIR or build the Chrome template)".into()
         },
     });
 

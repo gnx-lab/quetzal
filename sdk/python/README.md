@@ -1,9 +1,9 @@
 # gnxbox (Python SDK)
 
-Zero-dependency Python client for [Gnxbox](../README.md) Firecracker browser microVMs.
+Zero-dependency Python client for [Gnxbox](../../apps/browser-host/README.md) Firecracker browser microVMs.
 
 ```bash
-pip install -e .
+pip install -e sdk/python
 ```
 
 ```python

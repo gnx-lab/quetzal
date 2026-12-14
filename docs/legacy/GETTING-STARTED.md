@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/mayas-alas/quetzal/actions/workflows/ci.yml/badge.svg)](https://github.com/mayas-alas/quetzal/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/mayas-alas/quetzal?color=orange)](https://github.com/mayas-alas/quetzal/releases/latest)
-[![License](https://img.shields.io/badge/license-MIT%2FApache--2.0-blue.svg)](LICENSE-MIT)
+[![License](https://img.shields.io/badge/license-MIT%2FApache--2.0-blue.svg)](../../LICENSE-MIT)
 [![Binary](https://img.shields.io/badge/binary-6.9%20MiB%20Rust-f97316)](https://github.com/mayas-alas/quetzal/releases/latest)
 
 
@@ -10,7 +10,7 @@
 
 Single **`5 MiB` Rust binary**. Zero Docker. Zero Kubernetes. Zero Postgres. Runs on any Linux `x86_64` host with `/dev/kvm` (bare metal, Proxmox, or nested-virt cloud VM).
 
-![Gnxbox Demo: 5.1 ms warm restore, Freeze-on-Ask blocking exfiltration, out-of-band debugfs audit, and 0 MiB auto-idle freeze](docs/legacy/demo.gif)
+![Gnxbox Demo: 5.1 ms warm restore, Freeze-on-Ask blocking exfiltration, out-of-band debugfs audit, and 0 MiB auto-idle freeze](demo.gif)
 
 ---
 
@@ -29,13 +29,13 @@ AI browser agents usually force an ugly choice: run Chrome on your own desktop (
 
 ## Built-in Web UI & Multi-Account Containers
 
-![Gnxbox Web UI: Multi-Account Firecracker Containers, Freeze-on-Ask, and Live MCP/CDP Audit Trail](docs/legacy/webui.png)
+![Gnxbox Web UI: Multi-Account Firecracker Containers, Freeze-on-Ask, and Live MCP/CDP Audit Trail](webui.png)
 
 ---
 
 ## Architecture
 
-![Gnxbox Architecture](docs/legacy/architecture.drawio.png)
+![Gnxbox Architecture](architecture.drawio.png)
 
 ---
 
@@ -83,7 +83,7 @@ gnxbox install-mcp antigravity --auto-route   # or: claude-code | cursor | codex
 
 Open **`http://<host>:18085/`** to manage microVMs, configure **Domain Auto-Routing** (`*.github.com → github-work`), approve **Freeze-on-Ask** requests, and watch the **Live MCP & CDP Action Audit Trail**.
 
-*(Prefer building from source? `git clone https://github.com/mayas-alas/quetzal && cd gnxbox && cargo build --release && sudo ./scripts/setup.sh`.)*
+*(Prefer building from source? `git clone https://github.com/mayas-alas/quetzal && cd quetzal && cargo build --release --locked && sudo ./scripts/setup.sh`.)*
 
 ---
 
@@ -149,14 +149,14 @@ with client.session("linkedin", allow=["*.linkedin.com", "*.licdn.com"], ask_mod
     box.snapshot("logged-in")  # ~5 ms restore next run
 ```
 
-See [python/examples/triage_agent.py](python/examples/triage_agent.py) for a complete runnable example.
+See [sdk/python/examples/triage_agent.py](../../sdk/python/examples/triage_agent.py) for a complete runnable example.
 
 ---
 
 ## Zero-Dependency Go SDK
 
 ```go
-import "github.com/mayas-alas/quetzal/go/gnxbox"
+import "github.com/mayas-alas/quetzal/sdk/go"
 
 client := gnxbox.New("http://127.0.0.1:18085", token)
 sess, _ := client.CreateSession(ctx, gnxbox.CreateOptions{
@@ -180,7 +180,7 @@ gnxbox diff work clean --path /home/browser/Downloads  # out-of-band download au
 gnxbox doctor                                       # 1-second host preflight check
 ```
 
-To create a custom template (e.g., `firefox`, `ubuntu-dev`, or a stripped headless image), copy [templates/chrome/](templates/chrome/) and adjust `template.json` + `build.sh`.
+To create a custom template (e.g., `firefox`, `ubuntu-dev`, or a stripped headless image), copy [templates/chrome/](../../apps/browser-host/templates/chrome/) and adjust `template.json` + `build.sh`.
 
 ---
 
@@ -214,7 +214,7 @@ All API routes require `Authorization: Bearer $GNXBOX_API_TOKEN`:
 
 Dual-licensed under either of:
 
-- [MIT License](LICENSE-MIT)
-- [Apache License, Version 2.0](LICENSE-APACHE)
+- [MIT License](../../LICENSE-MIT)
+- [Apache License, Version 2.0](../../LICENSE-APACHE)
 
 at your option.
