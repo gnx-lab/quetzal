@@ -1,17 +1,42 @@
-# Quetzal
+# <img src="docs/quetzal.svg" width="38" alt=""> Quetzal
 
-Quetzal reúne un host de navegador aislado y una herramienta para acceder a servicios privados de tus dispositivos. Se construyen, instalan y ejecutan por separado.
+**Comparte la sesión, no tu equipo.** Cada tarea se ejecuta en su propio Chrome. Si el agente necesita una decisión, una persona autorizada puede entrar en ese mismo navegador y continuar con el formulario abierto.
 
-| Directorio | Responsabilidad |
+[Presentación ejecutiva](docs/quetzal.html) · [Arquitectura interactiva](docs/architecture.html) · [Resumen técnico](docs/architecture.md)
+
+Descarga cualquiera de las dos presentaciones HTML y ábrela sin conexión. Usa ← → para avanzar o retroceder.
+
+| Tu objetivo | Punto de partida |
 | --- | --- |
-| [`apps/browser-host/`](apps/browser-host/README.md) | `gnxbox`: sesiones Chrome en Firecracker, API HTTP, Web UI y MCP. El host de microVM requiere Linux con KVM. |
-| [`apps/service-access/`](apps/service-access/README.md) | `quetzal-access`: abre `servicio@dispositivo` mediante el daemon local de Fungi. No necesita KVM ni modifica el egreso de las microVM. |
-| [`sdk/go/`](sdk/go/README.md), [`sdk/python/`](sdk/python/README.md) | SDKs para la API HTTP de `gnxbox`, no para Fungi. |
-| [`scripts/`](scripts/) | Entradas de instalación y empaquetado que combinan los artefactos preparados. |
+| Aislar cuentas o proyectos de Chrome | [Crear una sesión en Linux con KVM](apps/browser-host/README.md#primera-sesión) |
+| Compartir el escritorio de esa microVM | [Publicar noVNC con Fungi y comprobar QUIC](apps/browser-host/README.md#compartir-una-sesión-con-otra-persona) |
+| Automatizar desde tu equipo | [SDK de Python](sdk/python/README.md), [Go](sdk/go/README.md) o [MCP](apps/browser-host/README.md#automatizar-y-revisar) |
+| Conectar un servicio privado por nombre | [Abrir un servicio de Fungi](apps/service-access/README.md) |
+
+## Una intervención en dos comandos
+
+Con una sesión `envios` activa, Fungi en ambos equipos y la confianza configurada en el host:
+
+```sh
+# Anfitrión: deja el proceso activo y comunica el nombre generado.
+gnxbox share-novnc envios
+
+# Cliente: sustituye SERVICIO por ese nombre y oficina por el alias del host.
+quetzal-access novnc SERVICIO@oficina
+```
+
+Abre la URL local e introduce la contraseña VNC por separado. El anfitrión retira la publicación con Ctrl+C. La API, MCP y CDP siguen fuera de este servicio.
+
+## Qué descargar
+
+Para probar noVNC compartido, elige [v0.1.0-beta.1](https://github.com/mayas-alas/quetzal/releases/tag/v0.1.0-beta.1) en [Releases](https://github.com/mayas-alas/quetzal/releases). Elige el archivo de tu sistema y arquitectura y comprueba su SHA-256 con `SHA256SUMS.txt` antes de extraerlo.
+
+- `gnxbox-*` incluye el binario de [Browser Host](apps/browser-host/README.md). En macOS y Windows puedes usarlo como cliente, no como anfitrión de microVM. El [paquete completo del host](apps/browser-host/README.md#instalar-sin-conexión) se prepara por separado.
+- `quetzal-access-*` incluye [Service Access](apps/service-access/README.md) y Fungi. Puedes instalar los ejecutables sin internet. Aún debes configurar los dispositivos e iniciar el daemon.
 
 ## Desarrollo y producción
 
-Desarrolla desde la rama de la próxima versión; `main` recibe los merges automáticos y las releases se construyen desde ahí. Para producción, instala desde [Latest](https://github.com/mayas-alas/quetzal/releases/latest) o fija un tag. Consulta [la guía de contribución](CONTRIBUITE.md) para clonar y promover una versión.
+Abre una rama corta desde `main` y envía un PR. Solo un tag de versión dispara la publicación. Las nuevas betas y candidatas se publican como *pre-release*, sin reemplazar [Latest](https://github.com/mayas-alas/quetzal/releases/latest). Consulta [la guía de contribución](CONTRIBUITE.md).
 
 ## Compilar y probar
 
@@ -25,9 +50,7 @@ cargo build --release --locked
 cargo test --locked --manifest-path apps/service-access/Cargo.toml
 ```
 
-El [workflow de Releases](.github/workflows/release.yml) publica los binarios `gnxbox` para Linux x86_64 y ARM64, macOS ARM64 y Windows x86_64. Desde `v0.0.2-beta`, también publica `quetzal-access-*` con Fungi incluido para instalación offline. El bundle KVM `quetzal-host-*` todavía se prepara por separado siguiendo la [guía offline](docs/offline.md).
-
-Consulta [Arquitectura](docs/architecture.md) para los límites entre componentes y [Naming](docs/naming.md) para la decisión de nombres y la migración del SDK Go.
+Consulta [qué verifica CI](CONTRIBUITE.md#qué-verifica-ci) antes de publicar.
 
 ## Licencia
 

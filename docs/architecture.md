@@ -1,26 +1,28 @@
 # Arquitectura de Quetzal
 
-```text
-apps/
-├── browser-host/           gnxbox; sesiones Chrome y API HTTP
-│   ├── deploy/             systemd y configuración de ejemplo
-│   ├── src/                control de sesiones, red y clientes del host
-│   └── templates/chrome/   receta de construcción y manifiesto de la imagen
-└── service-access/         quetzal-access; devices y services vía Fungi
-sdk/
-├── go/                     módulo Go de la API HTTP del host
-└── python/                 paquete Python gnxbox y ejemplos
-scripts/                    instalación y preparación de bundles
-```
+**Cada tarea tiene su propio Chrome.** Browser Host aísla las sesiones y Service Access conecta dispositivos de confianza. Puedes usarlos por separado o combinarlos para que una persona intervenga en el navegador del agente.
 
-## Límites de ejecución
+[**Arquitectura interactiva →**](architecture.html) · [Presentación ejecutiva](quetzal.html) · Descarga el HTML y usa ← → sin conexión.
 
-| Componente | Consume | No administra |
-| --- | --- | --- |
-| Browser Host | KVM, Firecracker, kernel y una imagen Chrome preconstruida para instalación offline. | Identidades de dispositivos ni túneles Fungi. |
-| Service Access | Cliente gRPC de Fungi y un daemon Fungi local. El daemon decide identidad, confianza, transporte y apertura de puertos locales. | Ciclo de vida de microVM, firewall ni política de egreso. |
-| SDKs | API HTTP y autenticación del Browser Host. | gRPC de Fungi ni instalación de runtimes. |
+## Browser Host · un navegador por tarea
 
-El workspace Cargo de la raíz contiene únicamente `browser-host`: `cargo build`, `cargo test` y `cargo clippy` desde la raíz no resuelven Fungi. `service-access` tiene su propio lockfile y se construye indicando su manifest. No hay un workspace común que obligue a preparar las dos cadenas de dependencias.
+[`gnxbox`](../apps/browser-host/README.md) ejecuta cada sesión en una microVM Firecracker con disco y red propios. El servidor usa Linux con KVM. Desde tu equipo puedes ver Chrome con noVNC o automatizarlo mediante MCP, CDP y los SDK de [Go](../sdk/go/README.md) y [Python](../sdk/python/README.md).
 
-Los scripts en la raíz ensamblan los instalables **desde archivos locales**; no son propietarios del código ni de las plantillas de una app. El bundle `host` contiene `gnxbox` y el payload de Firecracker. El bundle `access` contiene `quetzal-access` y el ejecutable oficial de Fungi. No se copian claves, perfiles ni credenciales a estos bundles. La [guía offline](offline.md) distingue lo empaquetable de lo que todavía requiere validación en un host desconectado.
+| Para… | Quetzal ofrece… |
+| --- | --- |
+| Separar cuentas | Rutas por dominio que abren cada sitio en su sesión con `cdp-mcp --auto-route`. |
+| Decidir qué sitios visita un agente | Reglas por sesión, aprobaciones temporales o permanentes y auditoría de dominios públicos. |
+| Retomar una tarea | Capturas de memoria y disco, suspensión automática por inactividad de red y reanudación al conectar por CDP. |
+| Revisar resultados | Historial de acciones MCP y CDP, métricas de sesión y comparación de descargas desde el host. |
+
+## De la automatización a la intervención humana
+
+El anfitrión ejecuta `gnxbox share-novnc envios`. El operador usa `quetzal-access novnc SERVICIO@oficina` con el nombre generado. Fungi conecta ambos dispositivos y puede usar QUIC directo. El navegador abre `/vnc.html` en un puerto local y mantiene la contraseña VNC separada del enlace.
+
+Esta publicación incluye únicamente el visor interactivo. Ctrl+C cierra el acceso compartido sin detener Chrome. [Preparar los equipos y confirmar el transporte](../apps/browser-host/README.md#compartir-una-sesión-con-otra-persona).
+
+## Service Access · un servicio por nombre
+
+Con el cliente autorizado por el equipo que publica, ejecuta `quetzal-access service open panel@nas --entry web`. Abre la dirección local devuelta con `http://`. Fungi mantiene el puerto al cerrar la terminal; `quetzal-access service close panel@nas` desconecta el acceso y conserva las preferencias.
+
+Fungi gestiona la conexión por separado de las reglas de red de Chrome. [Configurar dos dispositivos](../apps/service-access/README.md).

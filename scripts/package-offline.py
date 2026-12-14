@@ -55,7 +55,7 @@ def package_host(archive, args):
     }
     sums = "".join(f"{digest(path)}  {name}\n" for name, path in paths.items())
     add_path(archive, "gnxbox", args.binary, 0o755)
-    add_path(archive, "OFFLINE.md", REPO / "docs/offline.md")
+    add_path(archive, "OFFLINE.md", REPO / "apps/browser-host/README.md")
     for name, path in paths.items():
         add_path(archive, f"host/{name}", path, 0o755 if name == "firecracker" else 0o644)
     add_text(archive, "host/SHA256SUMS.txt", sums)

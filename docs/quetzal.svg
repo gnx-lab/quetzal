@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 42" width="64" height="67" role="img" aria-labelledby="name">
+  <title id="name">Quetzal</title>
+  <path fill="#006956" d="M2 40V21A19 19 0 0 1 21 2Q30 2 34 12H22Q22 30 2 40"/>
+  <path fill="#10263b" d="M2 40Q25 36 27 16L2 32Z"/>
+  <path fill="#bf4a32" d="M23 12H40L24 19Z"/>
+  <circle cx="23" cy="8" r="2.3" fill="#f5f8fa"/>
+</svg>
