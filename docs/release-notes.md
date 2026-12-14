@@ -1,0 +1,3 @@
+- `quetzal-access-*` includes the pinned Fungi CLI and installs without internet access.
+- `gnxbox-*` contains the browser host/client binary only. Offline KVM setup still requires a separate Firecracker, kernel and Chrome rootfs payload.
+- Verify the downloads using `SHA256SUMS.txt`.
