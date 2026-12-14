@@ -1,10 +1,7 @@
 name: CI
 
 on:
-  push:
-    branches: ['[0-9]+.[0-9]+.[0-9]+*']
   pull_request:
-    branches: [main]
 
 permissions:
   contents: read
@@ -18,8 +15,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - if: github.event_name == 'pull_request'
-        run: python scripts/release-plan.py --check-branch "$GITHUB_HEAD_REF"
+      - run: python scripts/release-plan.py --check-version
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy

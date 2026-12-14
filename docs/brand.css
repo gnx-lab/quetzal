@@ -1,0 +1,14 @@
+/* Quetzal · fuente de los tokens incrustados en las presentaciones autónomas. */
+:root {
+  --ink: #10263b;
+  --jade: #006956;
+  --mint: #8ce4cf;
+  --gold: #ffbf66;
+  --line: #cbd6df;
+  --muted: #425b70;
+  --paper: #f5f8fa;
+  --accent: #bf4a32;
+  --display: Georgia, serif;
+  --sans: system-ui, sans-serif;
+  --mono: ui-monospace, Consolas, monospace;
+}

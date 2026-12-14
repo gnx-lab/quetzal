@@ -1,8 +1,8 @@
 [package]
 name = "gnxbox"
-version = "0.0.3-beta"
+version = "0.1.0-beta.1"
 edition = "2021"
-description = "Self-contained Rust Firecracker microVM browser sandbox with built-in Freeze-on-Ask domain-allowlist proxy, noVNC, Playwright MCP, and ~5ms snapshot/restore"
+description = "Quetzal Browser Host: isolated Chrome sessions, MCP automation and private noVNC sharing"
 license = "MIT OR Apache-2.0"
 
 [dependencies]

@@ -5,7 +5,7 @@ use std::{
 };
 
 use anyhow::{Context, Result, anyhow, bail, ensure};
-use clap::{Parser, Subcommand};
+use clap::{Args, Parser, Subcommand};
 use fungi_daemon_grpc::fungi_daemon_grpc::{
     AttachServiceAccessRequest, DetachServiceAccessRequest, DeviceInfo, Empty,
     ListServiceAccessesRequest, RemotePeerRequest, fungi_daemon_client::FungiDaemonClient,
@@ -33,7 +33,19 @@ enum Command {
     Device(DeviceCommand),
     #[command(subcommand)]
     Service(ServiceCommand),
+    /// Open a shared session's noVNC entry and print its local viewer URL.
+    Novnc(OpenTarget),
 }
+
+#[derive(Args)]
+struct OpenTarget {
+    #[arg(value_name = "SERVICE@DEVICE")]
+    target: String,
+    #[arg(long, value_name = "PORT", value_parser = clap::value_parser!(u16).range(1..))]
+    local_port: Option<u16>,
+}
+
+const NOVNC_ENTRY: &str = "novnc";
 
 #[derive(Subcommand)]
 enum DeviceCommand {
@@ -49,12 +61,10 @@ enum ServiceCommand {
     List { device: Option<String> },
     /// Open a local listener for an existing remote service.
     Open {
-        #[arg(value_name = "SERVICE@DEVICE")]
-        target: String,
+        #[command(flatten)]
+        target: OpenTarget,
         #[arg(long)]
         entry: Option<String>,
-        #[arg(long, value_parser = clap::value_parser!(u16).range(1..))]
-        local_port: Option<u16>,
     },
     /// Show saved service accesses on this device.
     Accesses,
@@ -107,6 +117,10 @@ async fn main() -> Result<()> {
                 println!("{name}\t{}", device.peer_id);
             }
         }
+        Command::Novnc(target) => {
+            let access = attach(&mut client, target, NOVNC_ENTRY.into()).await?;
+            println!("{}", novnc_url(&access)?);
+        }
         Command::Service(command) => match command {
             ServiceCommand::List { device } => {
                 let response = if let Some(device) = device {
@@ -119,24 +133,8 @@ async fn main() -> Result<()> {
                 };
                 print_json(&response.into_inner().services_json)?;
             }
-            ServiceCommand::Open {
-                target,
-                entry,
-                local_port,
-            } => {
-                let (service, device) = service_target(&target)?;
-                let peer_id = lookup_device(&mut client, device).await?;
-                let response = client
-                    .attach_service_access(AttachServiceAccessRequest {
-                        peer_id,
-                        service_name: service.into(),
-                        entry: entry.unwrap_or_default(),
-                        local_port: i32::from(local_port.unwrap_or_default()),
-                    })
-                    .await?
-                    .into_inner();
-                let access: ServiceAccess = serde_json::from_str(&response.service_access_json)
-                    .context("invalid service access response from Fungi")?;
+            ServiceCommand::Open { target, entry } => {
+                let access = attach(&mut client, target, entry.unwrap_or_default()).await?;
                 for endpoint in access.endpoints {
                     let addr = SocketAddr::new(endpoint.local_host, endpoint.local_port);
                     println!("{}\t{addr}", endpoint.name);
@@ -151,12 +149,11 @@ async fn main() -> Result<()> {
                 print_json(&response.into_inner().service_accesses_json)?;
             }
             ServiceCommand::Close { target } => {
-                let (service, device) = service_target(&target)?;
-                let peer_id = lookup_device(&mut client, device).await?;
+                let (service_name, peer_id) = resolve_target(&mut client, &target).await?;
                 client
                     .detach_service_access(DetachServiceAccessRequest {
                         peer_id,
-                        service_name: service.into(),
+                        service_name,
                     })
                     .await?;
                 println!("Disconnected {target}");
@@ -215,6 +212,49 @@ fn service_target(target: &str) -> Result<(&str, &str)> {
     Ok((service, device))
 }
 
+async fn resolve_target(
+    client: &mut FungiDaemonClient<Channel>,
+    target: &str,
+) -> Result<(String, String)> {
+    let (service, device) = service_target(target)?;
+    let peer_id = lookup_device(client, device).await?;
+    Ok((service.into(), peer_id))
+}
+
+async fn attach(
+    client: &mut FungiDaemonClient<Channel>,
+    target: OpenTarget,
+    entry: String,
+) -> Result<ServiceAccess> {
+    let (service_name, peer_id) = resolve_target(client, &target.target).await?;
+    let response = client
+        .attach_service_access(AttachServiceAccessRequest {
+            peer_id,
+            service_name,
+            entry,
+            local_port: i32::from(target.local_port.unwrap_or_default()),
+        })
+        .await?
+        .into_inner();
+    serde_json::from_str(&response.service_access_json)
+        .context("invalid service access response from Fungi")
+}
+
+fn novnc_url(access: &ServiceAccess) -> Result<String> {
+    let mut entries = access
+        .endpoints
+        .iter()
+        .filter(|endpoint| endpoint.name == NOVNC_ENTRY);
+    let endpoint = entries.next().context("Falta la entrada novnc")?;
+    ensure!(entries.next().is_none(), "Entrada novnc duplicada");
+    let addr = SocketAddr::new(endpoint.local_host, endpoint.local_port);
+    ensure!(
+        addr.ip().is_loopback() && addr.port() != 0,
+        "noVNC requiere una dirección de loopback con un puerto válido: {addr}"
+    );
+    Ok(format!("http://{addr}/vnc.html"))
+}
+
 async fn lookup_device(client: &mut FungiDaemonClient<Channel>, name: &str) -> Result<String> {
     let devices = client.list_devices(Empty {}).await?.into_inner().devices;
     resolve_device(&devices, name)
@@ -243,6 +283,39 @@ fn print_json(payload: &str) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn novnc_selects_the_named_entry_and_formats_both_ip_families() {
+        let mut access: ServiceAccess = serde_json::from_str(
+            r#"{"endpoints":[
+                {"name":"web","local_host":"127.0.0.1","local_port":8080},
+                {"name":"novnc","local_host":"::1","local_port":6080}
+            ]}"#,
+        )
+        .unwrap();
+        assert_eq!(novnc_url(&access).unwrap(), "http://[::1]:6080/vnc.html");
+        access.endpoints[1].local_host = "127.0.0.1".parse().unwrap();
+        assert_eq!(novnc_url(&access).unwrap(), "http://127.0.0.1:6080/vnc.html");
+    }
+
+    #[test]
+    fn novnc_rejects_missing_ambiguous_or_unusable_listeners() {
+        let entry = |name: &str, host: &str, local_port| ServiceEndpoint {
+            name: name.into(),
+            local_host: host.parse().unwrap(),
+            local_port,
+        };
+        for endpoints in [
+            vec![entry("web", "127.0.0.1", 8080)],
+            vec![entry("novnc", "::1", 6080), entry("novnc", "::1", 6081)],
+            vec![entry("novnc", "127.0.0.1", 0)],
+            vec![entry("novnc", "0.0.0.0", 6080)],
+            vec![entry("novnc", "192.0.2.1", 6080)],
+            vec![entry("novnc", "2001:db8::1", 6080)],
+        ] {
+            assert!(novnc_url(&ServiceAccess { endpoints }).is_err());
+        }
+    }
 
     #[test]
     fn rpc_never_leaves_loopback() {

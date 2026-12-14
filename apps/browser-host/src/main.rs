@@ -14,6 +14,7 @@ mod proxy;
 mod routes;
 mod server;
 mod session;
+mod share;
 mod template;
 
 use anyhow::Result;
@@ -26,7 +27,7 @@ use std::path::PathBuf;
 #[command(
     name = "gnxbox",
     version,
-    about = "Self-contained Rust Firecracker microVM browser sandbox with built-in Freeze-on-Ask proxy, Control-Plane MCP, noVNC, Playwright MCP, auto-idle freeze, and ~5ms snapshot/restore"
+    about = "Quetzal Browser Host: isolated Chrome sessions, MCP automation and private noVNC sharing"
 )]
 struct Cli {
     #[command(subcommand)]
@@ -104,6 +105,13 @@ enum Commands {
         snap: String,
         #[arg(long, default_value = "/home/browser/Downloads")]
         path: String,
+    },
+    /// Share a running session's noVNC viewer through Fungi until Ctrl+C
+    ShareNovnc {
+        name: String,
+        /// Profile of the local Fungi daemon
+        #[arg(long, env = "FUNGI_DIR")]
+        fungi_dir: Option<PathBuf>,
     },
     /// Read a session's VNC password out-of-band via debugfs
     VncPassword { name: String },
@@ -297,6 +305,9 @@ async fn main() -> Result<()> {
         Commands::Diff { name, snap, path } => {
             let rep = diff::diff_session(&cfg, &name, &snap, &path)?;
             println!("{}", serde_json::to_string_pretty(&rep)?);
+        }
+        Commands::ShareNovnc { name, fungi_dir } => {
+            share::run(&cfg, &name, fungi_dir.as_deref()).await?;
         }
         Commands::VncPassword { name } => println!("{}", session::get_vnc_password(&cfg, &name)?),
         Commands::SetVncPassword { name, password } => {

@@ -2,15 +2,14 @@ name: Release
 
 on:
   push:
-    branches: [main]
-  workflow_dispatch:
+    tags: ['v*']
 
 permissions:
   contents: read
 
 jobs:
   plan:
-    if: github.ref == 'refs/heads/main'
+    if: github.event.created
     runs-on: ubuntu-latest
     outputs:
       publish: ${{ steps.version.outputs.publish }}
@@ -79,7 +78,7 @@ jobs:
     permissions:
       contents: write
     concurrency:
-      group: quetzal-publish-main
+      group: quetzal-publish
       cancel-in-progress: false
     runs-on: ubuntu-latest
     steps:
@@ -97,14 +96,19 @@ jobs:
           pattern: release-*
           path: target/dist
           merge-multiple: true
-      - name: Verify and publish as Latest
+      - name: Verify and publish by release channel
         if: steps.check.outputs.publish == 'true'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ steps.check.outputs.tag }}
+          PRERELEASE: ${{ steps.check.outputs.prerelease }}
         run: |
           set -euo pipefail
           python scripts/ci.py verify target/dist
-          gh release create "$RELEASE_TAG" target/dist/* --target "$GITHUB_SHA" --latest \
-            --title "$RELEASE_TAG" --generate-notes --notes-file docs/release-notes.md
+          channel=(--latest)
+          if [[ "$PRERELEASE" == true ]]; then
+            channel=(--prerelease --latest=false)
+          fi
+          gh release create "$RELEASE_TAG" target/dist/* --verify-tag --target "$GITHUB_SHA" \
+            --title "$RELEASE_TAG" --generate-notes "${channel[@]}"
