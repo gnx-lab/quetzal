@@ -1,0 +1,14 @@
+[Unit]
+Description=Gnxbox Control API & Built-in Freeze-on-Ask Proxy
+After=network-online.target
+
+[Service]
+Type=simple
+KillMode=process
+EnvironmentFile=/etc/gnxbox.env
+ExecStart=/usr/local/bin/gnxbox serve
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target
