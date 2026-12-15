@@ -1,48 +1,57 @@
 #!/usr/bin/env python3
 """Smoke test: offline host bundle compatibility and corrupt input rejection."""
 
-import hashlib
 from pathlib import Path
 import subprocess
 import sys
 import tarfile
 from tempfile import TemporaryDirectory
 
+from offline import HOST_FILES, digest, host_inputs, pack, prepare
+
 
 def main():
     binary = Path(sys.argv[1]).resolve(strict=True)
-    packager = Path(__file__).with_name("package-offline.py")
     with TemporaryDirectory() as temporary:
         work = Path(temporary)
-        for name in ("firecracker", "vmlinux", "rootfs.ext4"):
-            (work / name).write_bytes(name.encode())
+        prepared = work / "prepared"
+        for name in HOST_FILES:
+            path = prepared / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(name.encode())
+        manifest = prepared / "SHA256SUMS.txt"
+        manifest.write_text("".join(f"{digest(prepared / name)}  {name}\n" for name in HOST_FILES))
+
         archive = work / "host.tar.gz"
-        subprocess.run(
-            [sys.executable, packager, "host", "--output", archive, "--binary", binary,
-             "--firecracker", work / "firecracker", "--kernel", work / "vmlinux",
-             "--rootfs", work / "rootfs.ext4"],
-            check=True,
-        )
-        expected = archive.with_suffix(".gz.sha256").read_text().split()[0]
-        with archive.open("rb") as stream:
-            assert hashlib.file_digest(stream, "sha256").hexdigest() == expected
+        inputs = host_inputs(prepared)
+        sums = work / "SHA256SUMS.txt"
+        sums.write_text("".join(f"{sha}  {path.name}\n" for path, sha in inputs.items()))
+        pack(archive, {"host/SHA256SUMS.txt": sums, **{f"host/{p.name}": p for p in inputs}})
         extracted = work / "unpacked"
         with tarfile.open(archive, "r:gz") as contents:
             contents.extractall(extracted, filter="data")
         check = [binary, "verify-host-bundle", extracted / "host"]
         subprocess.run(check, check=True)
+
         (extracted / "host/vmlinux").write_bytes(b"corrupt")
         rejected = subprocess.run(check, capture_output=True, text=True)
         assert rejected.returncode != 0 and "SHA-256 mismatch" in rejected.stderr, rejected
-        invalid = work / "invalid-access.tar.gz"
-        rejected = subprocess.run(
-            [sys.executable, packager, "access", "--output", invalid, "--binary", binary,
-             "--platform", "windows-x86_64", "--fungi-archive", archive],
-            capture_output=True, text=True,
-        )
-        assert rejected.returncode != 0 and "SHA-256 mismatch" in rejected.stderr, rejected
-        assert not invalid.exists() and not invalid.with_suffix(".gz.sha256").exists()
-        print("Offline packaging: verified host bundle, corrupt host and Fungi inputs rejected")
+
+        (prepared / "vmlinux").write_bytes(b"corrupt")
+        try:
+            host_inputs(prepared)
+        except ValueError as error:
+            assert "prepared host SHA-256 mismatch" in str(error), error
+        else:
+            raise AssertionError("build accepted a modified kernel")
+
+        try:
+            prepare("windows-x86_64", work, binary, archive, None)
+        except ValueError as error:
+            assert "Fungi v0.8.1 SHA-256 mismatch" in str(error), error
+        else:
+            raise AssertionError("build accepted an unverified Fungi archive")
+        print("Offline packaging: verified host bundle, corrupt kernel and Fungi inputs rejected")
 
 
 if __name__ == "__main__":

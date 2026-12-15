@@ -158,7 +158,7 @@ button:focus-visible { outline:3px solid var(--accent); outline-offset:3px }
   <section class="slide" aria-labelledby="inicio">
     <div class="copy">
       <div class="label">Personas y agentes</div>
-      <h1 id="inicio">Comparte la sesión, <em>no tu equipo.</em></h1>
+      <h1 id="inicio">Una sesión <em>de Chrome.</em></h1>
       <p>Quetzal aísla cada tarea en su propio Chrome. Cuando el agente necesita ayuda, una persona puede entrar por <strong>noVNC</strong> desde un dispositivo autorizado en <strong>Fungi</strong> y seguir en la misma página.</p>
     </div>
     <figure class="visual">
@@ -175,7 +175,7 @@ button:focus-visible { outline:3px solid var(--accent); outline-offset:3px }
   </section>
   <section class="slide" aria-labelledby="direccion">
     <div class="copy">
-      <div class="label">Para directivos</div>
+      <div class="label">Aislamiento</div>
       <h2 id="direccion">Dos clientes. <em>Dos navegadores.</em></h2>
       <p>Tu equipo puede tramitar pedidos de varias marcas en un mismo servidor sin mezclar sus cuentas. Quetzal da a cada marca un Chrome con disco y red propios. Si hay una excepción, compartes solo la sesión de la marca afectada.</p>
     </div>
@@ -191,7 +191,7 @@ button:focus-visible { outline:3px solid var(--accent); outline-offset:3px }
   </section>
   <section class="slide" aria-labelledby="operaciones">
     <div class="copy">
-      <div class="label">Para operaciones</div>
+      <div class="label">Permisos de red</div>
       <h2 id="operaciones">¿Por qué no sale <em>la etiqueta?</em></h2>
       <p>El portal de envíos necesita conectarse a un dominio nuevo. En modo <strong>Ask</strong>, Quetzal deja la conexión en espera y te muestra qué sesión la pide. Puedes dar permiso durante cinco minutos para generar la etiqueta sin abrir el acceso de forma permanente.</p>
     </div>
@@ -211,9 +211,9 @@ button:focus-visible { outline:3px solid var(--accent); outline-offset:3px }
   </section>
   <section class="slide" aria-labelledby="integradores">
     <div class="copy">
-      <div class="label">Para integradores</div>
+      <div class="label">Automatización</div>
       <h2 id="integradores">Del código <em>al teclado.</em></h2>
-      <p>Creas una sesión con el SDK de Python o Go. Tu agente rellena el formulario con Playwright. Si una decisión requiere criterio humano, compartes ese mismo Chrome por noVNC. No tienes que construir otra pantalla para resolver excepciones.</p>
+      <p>Creas una sesión con el SDK de Python o Go. Tu agente rellena el formulario con Playwright. Si una decisión requiere criterio humano, compartes ese mismo Chrome por noVNC.</p>
     </div>
     <figure class="visual">
       <svg viewBox="0 0 500 430" role="img" aria-label="El SDK crea una sesión de Chrome. El agente usa Playwright y la persona accede por noVNC a la misma sesión.">
@@ -235,7 +235,7 @@ button:focus-visible { outline:3px solid var(--accent); outline-offset:3px }
     <div class="copy">
       <div class="label">Demo · Pedido 184</div>
       <h2 id="pedido">¿Oficinas <em>o almacén?</em></h2>
-      <p>El pedido dice «Central» y hay dos destinos. Ana pausa la automatización y llama a Luis, del almacén. Verifican los ID de sus dispositivos en Fungi. Desde el equipo que publica, Ana autoriza el de Luis.</p>
+      <p>El pedido dice «Central» y hay dos destinos. Ana pausa la automatización y llama a Luis, del almacén. Cada uno usa el paquete de su plataforma y ejecuta <code>gnxbox fungi daemon</code>. Verifican los ID y Ana autoriza el equipo de Luis.</p>
       <p class="note">Ana comparte solo el puente noVNC de la sesión activa. La publicación no incluye la contraseña VNC ni expone la API, MCP o CDP.</p>
     </div>
     <div class="visual commands">
@@ -243,7 +243,7 @@ button:focus-visible { outline:3px solid var(--accent); outline-offset:3px }
       <code class="command">gnxbox share-novnc envios</code>
       <p>Deja el comando en ejecución y comunica a Luis el nombre de servicio que genera Quetzal.</p>
       <h3>Luis · Almacén</h3>
-      <code class="command">quetzal-access novnc SERVICIO@oficina</code>
+      <code class="command">gnxbox access novnc SERVICIO@oficina</code>
       <p>Sustituye <code>SERVICIO</code> por ese nombre. Aquí, <code>oficina</code> es el alias del equipo de Ana en Fungi.</p>
       <p class="route">Con una dirección UDP/QUIC guardada, Fungi puede usar QUIC directo si la red lo permite. También admite retransmisión.</p>
     </div>
@@ -253,7 +253,7 @@ button:focus-visible { outline:3px solid var(--accent); outline-offset:3px }
       <div class="label">Demo · Pedido 184</div>
       <h2 id="destino">Al muelle 3, <em>no a oficinas.</em></h2>
       <p>Luis abre la URL local que termina en <code>/vnc.html</code>, usa la contraseña VNC que recibió por separado y elige «Central · Muelle 3». Ana ve la selección y confirma el envío.</p>
-      <p class="note">Luis cierra la conexión:<code class="command">quetzal-access service close SERVICIO@oficina</code>Ana retira la publicación con <kbd>Ctrl+C</kbd>.</p>
+      <p class="note">Luis cierra la conexión:<code class="command">gnxbox access service close SERVICIO@oficina</code>Ana retira la publicación con <kbd>Ctrl+C</kbd>.</p>
     </div>
     <figure class="visual">
       <svg viewBox="0 0 500 430" role="img" aria-label="El mismo pedido 184 con Central · Muelle 3 seleccionado.">

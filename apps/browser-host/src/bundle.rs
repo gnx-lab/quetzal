@@ -5,12 +5,78 @@ use std::io::{self, Read};
 use std::path::Path;
 #[cfg(target_os = "linux")]
 use std::path::PathBuf;
+use std::process::Command;
 
 use anyhow::{ensure, Context, Result};
 use sha2::{Digest, Sha256};
 
 const FILES: [&str; 4] = ["firecracker", "vmlinux", "rootfs.ext4", "template.json"];
 const MANIFEST: &str = "SHA256SUMS.txt";
+#[cfg(windows)]
+const HELPERS: [&str; 2] = ["quetzal-access.exe", "fungi.exe"];
+#[cfg(not(windows))]
+const HELPERS: [&str; 2] = ["quetzal-access", "fungi"];
+
+#[derive(Clone, Copy)]
+pub(crate) enum Helper {
+    Access,
+    Fungi,
+}
+
+impl Helper {
+    pub(crate) fn command(self) -> Result<Command> {
+        let exe = std::env::current_exe()?;
+        let dir = exe
+            .parent()
+            .context("missing executable directory")?
+            .join("libexec");
+        let index = self as usize;
+        let sums = read_manifest(&dir, &HELPERS, option_env!("GNXBOX_HELPERS_SHA256"))?;
+        let path = dir.join(HELPERS[index]);
+        verify_file(&path, &sums[index])?;
+        let mut command = Command::new(path);
+        command
+            .env_remove("GNXBOX_API_TOKEN")
+            .env_remove("FC_BROWSER_API_TOKEN");
+        Ok(command)
+    }
+
+    pub(crate) fn run(self, args: Vec<std::ffi::OsString>) -> Result<()> {
+        let mut command = self.command()?;
+        command.args(args);
+        #[cfg(unix)]
+        {
+            use std::os::unix::process::CommandExt;
+            Err(command.exec().into())
+        }
+        #[cfg(not(unix))]
+        std::process::exit(command.status()?.code().unwrap_or(1))
+    }
+}
+
+fn verify_file(path: &Path, sum: &str) -> Result<()> {
+    ensure!(digest(path)? == sum, "SHA-256 mismatch: {}", path.display());
+    Ok(())
+}
+
+fn read_manifest<const N: usize>(
+    dir: &Path,
+    files: &[&str; N],
+    expected: Option<&str>,
+) -> Result<[String; N]> {
+    let mut raw = String::new();
+    regular_file(&dir.join(MANIFEST))?
+        .take(4097)
+        .read_to_string(&mut raw)?;
+    ensure!(raw.len() <= 4096, "bundle checksum list is too large");
+    if let Some(expected) = expected {
+        ensure!(
+            format!("{:x}", Sha256::digest(raw.as_bytes())) == expected,
+            "SHA-256 mismatch: {MANIFEST}"
+        );
+    }
+    parse_sums(&raw, files)
+}
 
 pub struct HostBundle {
     #[cfg(target_os = "linux")]
@@ -19,20 +85,9 @@ pub struct HostBundle {
 
 impl HostBundle {
     pub fn verify(dir: &Path) -> Result<Self> {
-        let manifest = dir.join(MANIFEST);
-        let mut raw = String::new();
-        regular_file(&manifest)?
-            .take(4097)
-            .read_to_string(&mut raw)?;
-        ensure!(raw.len() <= 4096, "host bundle checksum list is too large");
-        let sums = parse_sums(&raw)?;
+        let sums = read_manifest(dir, &FILES, option_env!("GNXBOX_HOST_SHA256"))?;
         for (name, sum) in FILES.iter().zip(&sums) {
-            let path = dir.join(name);
-            ensure!(
-                digest(&path)? == *sum,
-                "SHA-256 mismatch: {}",
-                path.display()
-            );
+            verify_file(&dir.join(name), sum)?;
         }
         Ok(Self {
             #[cfg(target_os = "linux")]
@@ -90,16 +145,16 @@ impl HostBundle {
     }
 }
 
-fn parse_sums(raw: &str) -> Result<[String; FILES.len()]> {
+fn parse_sums<const N: usize>(raw: &str, files: &[&str; N]) -> Result<[String; N]> {
     let mut sums = std::array::from_fn(|_| String::new());
     for line in raw.lines() {
         let (sum, name) = line
             .split_once("  ")
-            .context("invalid host bundle checksum line")?;
-        let index = FILES
+            .context("invalid bundle checksum line")?;
+        let index = files
             .iter()
             .position(|&file| file == name)
-            .with_context(|| format!("unexpected host bundle file: {name}"))?;
+            .with_context(|| format!("unexpected bundle file: {name}"))?;
         ensure!(
             sum.len() == 64 && sum.bytes().all(|c| c.is_ascii_hexdigit()),
             "invalid SHA-256 for {name}"
@@ -107,7 +162,7 @@ fn parse_sums(raw: &str) -> Result<[String; FILES.len()]> {
         ensure!(sums[index].is_empty(), "duplicate checksum for {name}");
         sums[index] = sum.to_ascii_lowercase();
     }
-    for (name, sum) in FILES.iter().zip(&sums) {
+    for (name, sum) in files.iter().zip(&sums) {
         ensure!(!sum.is_empty(), "missing checksum for {name}");
     }
     Ok(sums)
@@ -152,14 +207,13 @@ mod tests {
         assert!(HostBundle::verify(dir.path()).is_ok());
         fs::write(dir.path().join("vmlinux"), b"corrupt").unwrap();
         assert!(HostBundle::verify(dir.path()).is_err());
-        assert!(parse_sums(&format!("{}  ../vmlinux", "a".repeat(64))).is_err());
-        assert!(parse_sums(&format!(
-            "{}  vmlinux\n{}  vmlinux",
-            "a".repeat(64),
-            "a".repeat(64)
-        ))
+        assert!(parse_sums(&format!("{}  ../vmlinux", "a".repeat(64)), &FILES).is_err());
+        assert!(parse_sums(
+            &format!("{}  vmlinux\n{}  vmlinux", "a".repeat(64), "a".repeat(64)),
+            &FILES
+        )
         .is_err());
-        assert!(parse_sums("").is_err());
+        assert!(parse_sums("", &FILES).is_err());
     }
 
     #[cfg(target_os = "linux")]

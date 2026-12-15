@@ -1,12 +1,12 @@
 # Arquitectura de Quetzal
 
-**Cada tarea tiene su propio Chrome.** Browser Host aísla las sesiones y Service Access conecta dispositivos de confianza. Puedes usarlos por separado o combinarlos para que una persona intervenga en el navegador del agente.
+[Un solo paquete por plataforma](../README.md#usar-el-paquete-sin-conexión) incluye `gnxbox` y sus auxiliares privados en `libexec/`. El cliente puede controlar sesiones por HTTP o abrir servicios por nombre con `gnxbox access`. Solo Linux x86_64 incluye el entorno KVM en `host/`.
 
-[**Arquitectura interactiva →**](architecture.html) · [Presentación ejecutiva](quetzal.html) · Descarga el HTML y usa ← → sin conexión.
+[**Arquitectura interactiva →**](architecture.html) · [Ejemplo de uso](quetzal.html) · Descarga el HTML y usa ← → sin conexión.
 
 ## Browser Host · un navegador por tarea
 
-[`gnxbox`](../apps/browser-host/README.md) ejecuta cada sesión en una microVM Firecracker con disco y red propios. El servidor usa Linux con KVM. Desde tu equipo puedes ver Chrome con noVNC o automatizarlo mediante MCP, CDP y los SDK de [Go](../sdk/go/README.md) y [Python](../sdk/python/README.md).
+[`gnxbox`](../apps/browser-host/README.md) ejecuta cada sesión en una microVM Firecracker con disco y red propios. El servidor usa Linux x86_64 con KVM. Desde tu equipo puedes ver Chrome con noVNC o automatizarlo mediante MCP, CDP y los SDK de [Go](../sdk/go/README.md) y [Python](../sdk/python/README.md).
 
 | Para… | Quetzal ofrece… |
 | --- | --- |
@@ -17,12 +17,12 @@
 
 ## De la automatización a la intervención humana
 
-El anfitrión ejecuta `gnxbox share-novnc envios`. El operador usa `quetzal-access novnc SERVICIO@oficina` con el nombre generado. Fungi conecta ambos dispositivos y puede usar QUIC directo. El navegador abre `/vnc.html` en un puerto local y mantiene la contraseña VNC separada del enlace.
+Con `gnxbox fungi daemon` activo en ambos equipos, el anfitrión ejecuta `gnxbox share-novnc envios`. El operador usa `gnxbox access novnc SERVICIO@oficina` con el nombre generado. Fungi conecta ambos dispositivos y puede usar QUIC directo. El navegador abre `/vnc.html` en un puerto local y mantiene la contraseña VNC separada del enlace.
 
 Esta publicación incluye únicamente el visor interactivo. Ctrl+C cierra el acceso compartido sin detener Chrome. [Preparar los equipos y confirmar el transporte](../apps/browser-host/README.md#compartir-una-sesión-con-otra-persona).
 
 ## Service Access · un servicio por nombre
 
-Con el cliente autorizado por el equipo que publica, ejecuta `quetzal-access service open panel@nas --entry web`. Abre la dirección local devuelta con `http://`. Fungi mantiene el puerto al cerrar la terminal; `quetzal-access service close panel@nas` desconecta el acceso y conserva las preferencias.
+Con el cliente autorizado por el equipo que publica, ejecuta `gnxbox access service open panel@nas --entry web`. Abre la dirección local devuelta con `http://`. Fungi mantiene el puerto al terminar el comando; `gnxbox access service close panel@nas` desconecta el acceso y conserva las preferencias.
 
 Fungi gestiona la conexión por separado de las reglas de red de Chrome. [Configurar dos dispositivos](../apps/service-access/README.md).

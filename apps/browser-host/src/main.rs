@@ -36,7 +36,19 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Commands {
-    /// Set up a Linux KVM host (use --bundle for offline setup)
+    /// Open private services using the bundled Quetzal Access client
+    #[command(disable_help_flag = true)]
+    Access {
+        #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
+        args: Vec<std::ffi::OsString>,
+    },
+    /// Manage devices and run the bundled Fungi daemon
+    #[command(disable_help_flag = true)]
+    Fungi {
+        #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
+        args: Vec<std::ffi::OsString>,
+    },
+    /// Set up a Linux x86_64 KVM host from local files
     Init {
         /// Accept defaults without interactive prompts
         #[arg(long, short = 'y')]
@@ -44,24 +56,15 @@ enum Commands {
         /// Data directory (default: /opt/firecracker-browser)
         #[arg(long)]
         base_dir: Option<String>,
-        /// Guest Chrome timezone (e.g. Europe/Berlin)
-        #[arg(long)]
-        tz: Option<String>,
-        /// Guest Chrome locale (e.g. de_DE.UTF-8)
-        #[arg(long)]
-        locale: Option<String>,
         /// Comma-separated allowed client IPs/CIDRs for :18085 & CDP
         #[arg(long)]
         allowed_clients: Option<String>,
         /// Auto-idle freeze timeout in minutes (default: 15, 0 = off)
         #[arg(long)]
         idle_freeze_min: Option<u64>,
-        /// Skip building the default Chrome rootfs image
-        #[arg(long)]
-        skip_rootfs: bool,
-        /// Install from a verified local host bundle; never download or build assets
-        #[arg(long, value_name = "DIR", conflicts_with_all = ["tz", "locale", "skip_rootfs"])]
-        bundle: Option<std::path::PathBuf>,
+        /// Directory with the verified Firecracker, kernel and Chrome image
+        #[arg(long, value_name = "DIR", default_value = "host")]
+        bundle: PathBuf,
     },
     /// Verify a local host bundle without installing it or requiring KVM
     VerifyHostBundle { directory: std::path::PathBuf },
@@ -235,26 +238,16 @@ async fn main() -> Result<()> {
     let cfg = HostConfig::from_env();
 
     match cli.command {
+        Commands::Access { args } => bundle::Helper::Access.run(args)?,
+        Commands::Fungi { args } => bundle::Helper::Fungi.run(args)?,
         Commands::Init {
             yes,
             base_dir,
-            tz,
-            locale,
             allowed_clients,
             idle_freeze_min,
-            skip_rootfs,
             bundle,
         } => {
-            init::run_init(
-                yes,
-                base_dir,
-                tz,
-                locale,
-                allowed_clients,
-                idle_freeze_min,
-                skip_rootfs,
-                bundle,
-            )?;
+            init::run_init(yes, base_dir, allowed_clients, idle_freeze_min, bundle)?;
         }
         Commands::VerifyHostBundle { directory } => {
             bundle::HostBundle::verify(&directory)?;

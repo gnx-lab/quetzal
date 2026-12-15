@@ -16,6 +16,7 @@ use tonic::transport::{Channel, Endpoint};
 #[derive(Parser)]
 #[command(
     version,
+    bin_name = "gnxbox access",
     about = "Open services on your trusted devices using the local Fungi daemon"
 )]
 struct Cli {
@@ -166,7 +167,7 @@ async fn main() -> Result<()> {
 async fn connect(dir: &Path) -> Result<FungiDaemonClient<Channel>> {
     let endpoint = fungi_config::read_daemon_endpoint(dir).with_context(|| {
         format!(
-            "no Fungi daemon endpoint in {}; start `fungi daemon`",
+            "no Fungi daemon endpoint in {}; start `gnxbox fungi daemon` for that profile",
             dir.display()
         )
     })?;

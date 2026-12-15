@@ -1,10 +1,10 @@
 # Quetzal Browser Host
 
-`gnxbox` ejecuta una sesión de Chrome por microVM y permite que un agente y una persona trabajen en el mismo escritorio. El host requiere Linux con KVM. El cliente de control también funciona en macOS y Windows.
+`gnxbox` ejecuta una sesión de Chrome por microVM y permite que un agente y una persona trabajen en el mismo escritorio. El host requiere Linux x86_64 con KVM. En Linux ARM64, macOS ARM64 y Windows x86_64 solo se ejecuta el cliente.
 
 ## Primera sesión
 
-En Linux x86_64, instala el binario y ejecuta `sudo gnxbox init` con acceso a internet o [instala desde archivos locales](#instalar-sin-conexión). Usa en la terminal los mismos permisos, directorio de sesiones y variables de red que en el servicio systemd.
+[Instala el anfitrión sin conexión](#instalar-sin-conexión). Usa en la terminal los mismos permisos, directorio de sesiones y variables de red que en el servicio systemd.
 
 ```sh
 gnxbox doctor
@@ -20,7 +20,7 @@ Crea `envios` solo una vez. Abre el panel web en la dirección que imprime el in
 
 **Qué recibe:** acceso interactivo al escritorio de la microVM, incluidos teclado, ratón y las páginas abiertas. Esta publicación no incluye la API de control, MCP, CDP ni contraseñas. Coordina con el agente antes de tomar el control.
 
-1. Instala Fungi v0.8.1 en ambos equipos y deja `fungi daemon` en ejecución en cada uno. En el host, el ejecutable `fungi` debe estar en `PATH`. Verifica los ID por un canal independiente, guarda el host con el alias `oficina` en el cliente y autoriza al cliente en el perfil que publica. [Conectar dispositivos](https://fungi.rs/docs/quick-start/connect-devices). La confianza se concede al dispositivo, no a un nombre de servicio. Revisa `fungi device trusted` y usa un perfil dedicado para limitar los equipos que pueden solicitar acceso.
+1. En ambos equipos, deja `gnxbox fungi daemon` en ejecución desde el [paquete de cada plataforma](../../README.md#usar-el-paquete-sin-conexión). Verifica los ID por un canal independiente, guarda el host con el alias `oficina` en el cliente y autoriza al cliente en el perfil que publica. [Conectar dispositivos](https://fungi.rs/docs/quick-start/connect-devices). La confianza se concede al dispositivo, no a un nombre de servicio. Revisa `gnxbox fungi device trusted` y usa un perfil dedicado para limitar los equipos que pueden solicitar acceso.
 2. En el host, con `envios` en ejecución y `/vnc.html` disponible, inicia la publicación en primer plano:
 
    ```sh
@@ -31,15 +31,15 @@ Crea `envios` solo una vez. Abre el panel web en la dirección que imprime el in
 3. En el equipo autorizado, sustituye `SERVICIO` por el nombre generado y abre la URL local devuelta:
 
    ```sh
-   quetzal-access novnc SERVICIO@oficina
+   gnxbox access novnc SERVICIO@oficina
    ```
 
    Introduce en el visor la contraseña VNC que recibiste por un canal separado. No la añadas a la URL. La sesión sigue ejecutándose en el host.
-4. El cliente desconecta su puerto con `quetzal-access service close SERVICIO@oficina`. El anfitrión retira la publicación con **Ctrl+C**. Detener la microVM también termina la publicación. Si el proceso se interrumpe de forma abrupta o el daemon no responde, revisa `fungi service list` en el perfil del host y elimina el registro temporal con `fungi service remove SERVICIO` antes de volver a compartir.
+4. El cliente desconecta su puerto con `gnxbox access service close SERVICIO@oficina`. El anfitrión retira la publicación con **Ctrl+C**. Detener la microVM también termina la publicación. Si el proceso se interrumpe de forma abrupta o el daemon no responde, revisa `gnxbox fungi service list` en el perfil del host y elimina el registro temporal con `gnxbox fungi service remove SERVICIO` antes de volver a compartir.
 
 ### Cómo confirmar QUIC
 
-El navegador habla HTTP y WebSocket con su puerto local. Fungi transporta esos datos entre dispositivos. Si el anfitrión anuncia un puerto UDP accesible, guarda su dirección directa en el cliente con `fungi device address add oficina /ip4/<IP_DEL_HOST>/udp/<PUERTO_UDP>/quic-v1`, sustituyendo ambos valores. Con el visor conectado, consulta `fungi connection overview --verbose` y `fungi connection streams --verbose` y comprueba el ID y la ruta activa. La dirección guardada es una candidata: Fungi también puede elegir TCP o retransmisión. [Diagnóstico oficial](https://fungi.rs/docs/connection-diagnostics).
+El navegador habla HTTP y WebSocket con su puerto local. Fungi transporta esos datos entre dispositivos. Si el anfitrión anuncia un puerto UDP accesible, guarda su dirección directa en el cliente con `gnxbox fungi device address add oficina /ip4/<IP_DEL_HOST>/udp/<PUERTO_UDP>/quic-v1`, sustituyendo ambos valores. Con el visor conectado, consulta `gnxbox fungi connection overview --verbose` y `gnxbox fungi connection streams --verbose` y comprueba el ID y la ruta activa. La dirección guardada es una candidata: Fungi también puede elegir TCP o retransmisión. [Diagnóstico oficial](https://fungi.rs/docs/connection-diagnostics).
 
 ## Automatizar y revisar
 
@@ -65,24 +65,14 @@ Revisa la configuración y retira `--dry-run` para instalarla. El túnel CDP es 
 
 ## Instalar sin conexión
 
-En el equipo de preparación, usa Python 3.11+ desde la raíz del repositorio. Empaqueta una imagen limpia de Chrome, sin perfiles, credenciales ni capturas de sesiones reales.
+En Linux x86_64, prepara KVM, systemd y las herramientas del sistema antes de desconectar el servidor. [Verifica el SHA-256 externo y extrae el paquete](../../README.md#usar-el-paquete-sin-conexión). Junto a `gnxbox`, `libexec/` e `install.sh` encontrarás `host/` con `firecracker`, `vmlinux`, `rootfs.ext4`, `template.json` y `SHA256SUMS.txt`.
+
+Desde esa carpeta ejecuta:
 
 ```sh
-python3 scripts/package-offline.py host --output quetzal-host-linux-x86_64.tar.gz \
-  --binary ./target/release/gnxbox --firecracker ./inputs/firecracker \
-  --kernel ./inputs/vmlinux --rootfs ./inputs/rootfs.ext4
+sudo ./install.sh
 ```
 
-En el servidor Linux x86_64 con KVM, systemd y herramientas del sistema preinstaladas, verifica la suma de una fuente de confianza antes de extraer el paquete:
-
-```sh
-sha256sum -c quetzal-host-linux-x86_64.tar.gz.sha256
-mkdir quetzal-host
-tar -xzf quetzal-host-linux-x86_64.tar.gz -C quetzal-host
-cd quetzal-host
-./gnxbox verify-host-bundle ./host
-sudo install -m 0755 ./gnxbox /usr/local/bin/gnxbox
-sudo /usr/local/bin/gnxbox init --bundle ./host
-```
+Puedes añadir `-y` para aceptar las confirmaciones o `--base-dir DIR` para elegir el directorio base. El instalador coloca `gnxbox` y sus auxiliares privados e invoca `gnxbox init --bundle ./host` para configurar el servicio desde archivos locales. No descarga componentes. Si falta alguno, recupera el paquete íntegro antes de repetir la instalación.
 
 [Configuración del servicio](deploy/) · [Plantilla Chrome](templates/chrome/) · [Arquitectura](../../docs/architecture.md)

@@ -463,7 +463,7 @@ pub async fn run_login(
         "  chrome-devtools: {}",
         cfg.mcp_bin
             .as_deref()
-            .unwrap_or("(npx -y chrome-devtools-mcp fallback)")
+            .unwrap_or("(not installed; supply a local executable with --mcp-bin)")
     );
     Ok(())
 }
@@ -496,21 +496,9 @@ pub(crate) fn build_mcp_command(
             c
         }
         (None, Some(mb)) => Command::new(mb),
-        (Some(nb), None) => {
-            let npx = nb
-                .parent()
-                .map(|d| d.join("npx"))
-                .filter(|p| p.exists())
-                .unwrap_or_else(|| PathBuf::from("npx"));
-            let mut c = Command::new(npx);
-            c.args(["-y", "chrome-devtools-mcp"]);
-            c
-        }
-        (None, None) => {
-            let mut c = Command::new("npx");
-            c.args(["-y", "chrome-devtools-mcp"]);
-            c
-        }
+        (_, None) => bail!(
+            "chrome-devtools-mcp not installed; configure a local copy with gnxbox login --mcp-bin"
+        ),
     };
 
     if let Some(nb) = &node_bin {

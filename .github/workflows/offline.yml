@@ -1,0 +1,72 @@
+name: Offline build
+
+on:
+  workflow_dispatch:
+  workflow_call:
+  pull_request:
+    paths:
+      - '.github/workflows/offline.yml'
+      - 'scripts/offline.py'
+      - 'scripts/prepare-host.sh'
+      - 'scripts/install.sh'
+      - 'apps/browser-host/templates/chrome/**'
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: Package (${{ matrix.platform }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-latest
+            platform: linux-x86_64
+          - runner: ubuntu-24.04-arm
+            platform: linux-arm64
+          - runner: macos-latest
+            platform: macos-arm64
+          - runner: windows-latest
+            platform: windows-x86_64
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: arduino/setup-protoc@v3
+        with:
+          version: '33.5'
+          repo-token: ${{ github.token }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            . -> target/ci/gnxbox
+            apps/service-access -> ../../target/ci/quetzal-access
+      - name: Prepare Firecracker, Linux kernel and clean Chrome image
+        if: matrix.platform == 'linux-x86_64'
+        run: sudo bash scripts/prepare-host.sh "$RUNNER_TEMP/kvm"
+      - name: Fetch pinned Fungi input
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PLATFORM: ${{ matrix.platform }}
+        run: gh release download v0.8.1 --repo enbop/fungi --pattern "fungi-${PLATFORM/arm64/aarch64}.tar.gz" --output "$RUNNER_TEMP/fungi.tar.gz"
+      - name: Assemble and test native offline package
+        shell: bash
+        env:
+          PLATFORM: ${{ matrix.platform }}
+        run: |
+          args=()
+          if [[ "$PLATFORM" == linux-x86_64 ]]; then args=(--host-dir "$RUNNER_TEMP/kvm"); fi
+          python scripts/ci.py release "$PLATFORM" "$RUNNER_TEMP/fungi.tar.gz" target/dist "${args[@]}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gnxbox-${{ matrix.platform }}
+          path: target/dist/*
+          compression-level: 0
+          if-no-files-found: error

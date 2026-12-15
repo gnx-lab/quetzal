@@ -75,7 +75,7 @@ footer{padding:18px 0 28px;border-top:1px solid var(--line);flex-wrap:wrap}
 <text class="linktext call-label" x="714" y="99" text-anchor="middle">CDP</text><path class="wire main" d="M248 260H404"/>
 <text class="linktext main-label" x="326" y="249" text-anchor="middle">QUIC · TCP</text><path class="wire main" d="M636 260H792"/>
 <text class="linktext main-label" x="714" y="249" text-anchor="middle">WEBSOCKET</text><a href="#agentes" aria-label="Automatización: abrir capítulo"><g transform="translate(32 63)" class="node "><rect x="0" y="0" width="216" height="94" rx="8" class="body"/><rect x="12" y="10" width="60" height="19" rx="3" class="token"/><text class="kind" x="42" y="24" text-anchor="middle">AGENTE</text><text class="title" x="108" y="54" text-anchor="middle">Automatización</text><text class="mono" x="108" y="77" text-anchor="middle">SDK o DevTools MCP</text><text class="open" x="202" y="25" text-anchor="end">↗</text></g></a>
-<a href="#acceso" aria-label="Quetzal Access: abrir capítulo"><g transform="translate(32 213)" class="node "><rect x="0" y="0" width="216" height="94" rx="8" class="body"/><rect x="12" y="10" width="67" height="19" rx="3" class="token"/><text class="kind" x="45" y="24" text-anchor="middle">PERSONA</text><text class="title" x="108" y="54" text-anchor="middle">Quetzal Access</text><text class="mono" x="108" y="77" text-anchor="middle">Navegador local</text><text class="open" x="202" y="25" text-anchor="end">↗</text></g></a>
+<a href="#acceso" aria-label="gnxbox access: abrir capítulo"><g transform="translate(32 213)" class="node "><rect x="0" y="0" width="216" height="94" rx="8" class="body"/><rect x="12" y="10" width="67" height="19" rx="3" class="token"/><text class="kind" x="45" y="24" text-anchor="middle">PERSONA</text><text class="title" x="108" y="54" text-anchor="middle">gnxbox access</text><text class="mono" x="108" y="77" text-anchor="middle">Navegador local</text><text class="open" x="202" y="25" text-anchor="end">↗</text></g></a>
 <a href="#api" aria-label="gnxbox: abrir capítulo"><g transform="translate(404 63)" class="node "><rect x="0" y="0" width="232" height="94" rx="8" class="body"/><rect x="12" y="10" width="67" height="19" rx="3" class="token"/><text class="kind" x="45" y="24" text-anchor="middle">CONTROL</text><text class="title" x="116" y="54" text-anchor="middle">gnxbox</text><text class="mono" x="116" y="77" text-anchor="middle">API de sesiones</text><text class="open" x="218" y="25" text-anchor="end">↗</text></g></a>
 <a href="#novnc" aria-label="Visor compartido: abrir capítulo"><g transform="translate(404 213)" class="node focus"><rect x="0" y="0" width="232" height="94" rx="8" class="body"/><rect x="12" y="10" width="53" height="19" rx="3" class="token"/><text class="kind" x="38" y="24" text-anchor="middle">FUNGI</text><text class="title" x="116" y="54" text-anchor="middle">Visor compartido</text><text class="mono" x="116" y="77" text-anchor="middle">share-novnc</text><text class="open" x="218" y="25" text-anchor="end">↗</text></g></a>
 <rect x="792" y="63" width="296" height="244" rx="8" class="vm"/><text class="large" x="940" y="106" text-anchor="middle">Chrome</text><text class="mono" x="940" y="130" text-anchor="middle">Una sesión · un perfil</text><path class="rule" d="M812 150H1068"/>
@@ -92,9 +92,9 @@ footer{padding:18px 0 28px;border-top:1px solid var(--line);flex-wrap:wrap}
 <dl>
 <div><dt>Separa cuentas y proyectos</dt><dd>Asigna una sesión a cada contexto. Tu equipo y tus agentes pueden usar la misma sesión desde la interfaz web, los SDK o MCP.</dd></div>
 <div><dt>Conserva el punto de trabajo</dt><dd>Guarda memoria y disco antes de una tarea. Después, compara los archivos o vuelve al estado guardado.</dd></div>
-<div><dt>Abre un servicio por su nombre</dt><dd>Escribe <code>panel@nas</code> y usa la dirección local que devuelve Quetzal Access. Fungi mantiene la conexión.</dd></div>
+<div><dt>Abre un servicio por su nombre</dt><dd>Escribe <code>panel@nas</code> y usa la dirección local que devuelve gnxbox access. Fungi mantiene la conexión.</dd></div>
 </dl>
-<details><summary>Cómo encajan los componentes</summary><code>apps/browser-host → gnxbox · apps/service-access → quetzal-access</code>Las dos aplicaciones tienen compilaciones y dependencias separadas. Los clientes Go y Python hablan con la API de Browser Host. Service Access usa el daemon de Fungi.</details>
+<details><summary>Cómo encajan los componentes</summary><code>gnxbox access · gnxbox fungi daemon</code>Los SDK de Go y Python usan la API HTTP. Para abrir un servicio, gnxbox access se comunica con el daemon local de Fungi.</details>
 </article>
 
 <article id="sesiones" data-title="MicroVM y sesiones">
@@ -216,7 +216,7 @@ footer{padding:18px 0 28px;border-top:1px solid var(--line);flex-wrap:wrap}
 <div><dt>Configuración para tu editor</dt><dd>Genera la configuración para Codex, Cursor, Claude Code, Antigravity y OpenCode. Revisa el resultado con <code>--dry-run</code> antes de escribirlo.</dd></div>
 <div><dt>Herramientas locales, Chrome remoto</dt><dd>Guarda la conexión, elige una sesión predeterminada y usa un salto SSH opcional. El túnel CDP expone un puerto local para tus herramientas.</dd></div>
 </dl>
-<details><summary>Entradas de integración</summary><code>gnxbox login · mcp · install-mcp · cdp-mcp · cdp-tunnel<br>POST /mcp · /sessions/{name}/cdp</code>El servidor de control habla JSON-RPC por stdio o HTTP. El cliente DevTools admite rutas propias de Node y del ejecutable MCP, argumentos adicionales y tiempo de desconexión.</details>
+<details><summary>Entradas de integración</summary><code>gnxbox login · mcp · install-mcp · cdp-mcp · cdp-tunnel<br>POST /mcp · /sessions/{name}/cdp</code>El servidor de control habla JSON-RPC por stdio o HTTP. Para usar DevTools, instala Node y Chrome DevTools MCP localmente e indica el ejecutable con <code>--mcp-bin</code>.</details>
 </article>
 
 <article id="rutas" data-title="Enrutamiento">
@@ -318,7 +318,7 @@ footer{padding:18px 0 28px;border-top:1px solid var(--line);flex-wrap:wrap}
 <svg viewBox="0 0 1120 340" role="img" aria-label="La CLI configura el daemon por gRPC. La aplicación usa un puerto TCP local y Fungi enlaza con el servicio autorizado.">
 <rect x="10" y="8" width="658" height="324" rx="12" class="zone"/><text class="bound" x="28" y="32" text-anchor="start">EQUIPO LOCAL</text>
 <rect x="800" y="8" width="310" height="324" rx="12" class="zone"/><text class="bound" x="818" y="32" text-anchor="start">EQUIPO QUE PUBLICA</text>
-<g transform="translate(36 52)" class="node "><rect x="0" y="0" width="222" height="94" rx="8" class="body"/><rect x="12" y="10" width="39" height="19" rx="3" class="token"/><text class="kind" x="31" y="24" text-anchor="middle">CLI</text><text class="title" x="111" y="54" text-anchor="middle">quetzal-access</text><text class="mono" x="111" y="77" text-anchor="middle">service open</text></g>
+<g transform="translate(36 52)" class="node "><rect x="0" y="0" width="222" height="94" rx="8" class="body"/><rect x="12" y="10" width="39" height="19" rx="3" class="token"/><text class="kind" x="31" y="24" text-anchor="middle">CLI</text><text class="title" x="111" y="54" text-anchor="middle">gnxbox access</text><text class="mono" x="111" y="77" text-anchor="middle">service open</text></g>
 <g transform="translate(36 204)" class="node "><rect x="0" y="0" width="222" height="94" rx="8" class="body"/><rect x="12" y="10" width="67" height="19" rx="3" class="token"/><text class="kind" x="45" y="24" text-anchor="middle">CLIENTE</text><text class="title" x="111" y="54" text-anchor="middle">Aplicación</text><text class="mono" x="111" y="77" text-anchor="middle">Puerto local</text></g>
 <g transform="translate(414 123)" class="node focus"><rect x="0" y="0" width="226" height="94" rx="8" class="body"/><rect x="12" y="10" width="60" height="19" rx="3" class="token"/><text class="kind" x="42" y="24" text-anchor="middle">DAEMON</text><text class="title" x="113" y="54" text-anchor="middle">Fungi</text><text class="mono" x="113" y="77" text-anchor="middle">Perfil local</text></g>
 <g transform="translate(826 123)" class="node "><rect x="0" y="0" width="258" height="94" rx="8" class="body"/><rect x="12" y="10" width="67" height="19" rx="3" class="token"/><text class="kind" x="45" y="24" text-anchor="middle">ENTRADA</text><text class="title" x="129" y="54" text-anchor="middle">Servicio privado</text><text class="mono" x="129" y="77" text-anchor="middle">Fungi remoto</text></g>
@@ -340,44 +340,44 @@ footer{padding:18px 0 28px;border-top:1px solid var(--line);flex-wrap:wrap}
 <div><dt>Acceso independiente de la terminal</dt><dd>Fungi mantiene el puerto cuando termina el comando. Consulta los accesos guardados, cierra la conexión y vuelve a abrirla conservando las preferencias.</dd></div>
 <div><dt>Perfil seleccionado</dt><dd>El cliente comprueba que el daemon local usa el perfil elegido. Fungi gestiona identidad, confianza y transporte directo o por retransmisión.</dd></div>
 </dl>
-<details><summary>Comandos de Quetzal Access</summary><code>quetzal-access service open panel@nas --entry web<br>quetzal-access service close panel@nas</code>status · device discover/list · service list/open/accesses/close · --fungi-dir · --local-port. La conexión gRPC al daemon se realiza por loopback.</details>
+<details><summary>Comandos de gnxbox access</summary><code>gnxbox access service open panel@nas --entry web<br>gnxbox access service close panel@nas</code>status · device discover/list · service list/open/accesses/close · --fungi-dir · --local-port. La conexión gRPC al daemon se realiza por loopback.</details>
 </article>
 
 <article id="entrega" data-title="Instalación offline">
 <div class="index">10 / Distribución</div>
-<div class="intro"><h2>Prepara una vez. <em>Instala sin descargas.</em></h2><p>Descarga los clientes o prepara el paquete completo para el servidor. El equipo de destino verifica los archivos antes de instalar desde medios locales.</p></div>
+<div class="intro"><h2>Un paquete <em>por plataforma.</em></h2><p>Verifica la suma SHA-256 externa antes de extraer el archivo. Ejecuta el cliente desde la carpeta extraída o instala el anfitrión en Linux x86_64.</p></div>
 <figure>
 <div class="canvas" tabindex="0" role="region" aria-label="Diagrama: Instalación offline">
-<svg viewBox="0 0 1120 340" role="img" aria-label="Los clientes de publicación y el paquete del host se preparan por separado. El host incluye un manifiesto interno adicional.">
+<svg viewBox="0 0 1120 340" role="img" aria-label="Cada paquete contiene gnxbox y libexec. Solo en Linux x86_64 se añade host para instalar el servidor KVM.">
 <rect x="12" y="8" width="252" height="324" rx="12" class="zone"/><text class="bound" x="30" y="32" text-anchor="start">PREPARACIÓN</text>
 <rect x="414" y="8" width="284" height="324" rx="12" class="zone"/><text class="bound" x="432" y="32" text-anchor="start">VERIFICACIÓN</text>
-<rect x="848" y="8" width="260" height="324" rx="12" class="zone"/><text class="bound" x="866" y="32" text-anchor="start">INSTALACIÓN</text>
-<g transform="translate(32 52)" class="node "><rect x="0" y="0" width="212" height="94" rx="8" class="body"/><rect x="12" y="10" width="67" height="19" rx="3" class="token"/><text class="kind" x="45" y="24" text-anchor="middle">PAQUETE</text><text class="title" x="106" y="54" text-anchor="middle">Aplicaciones</text><text class="mono" x="106" y="77" text-anchor="middle">Dos paquetes</text></g>
+<rect x="848" y="8" width="260" height="324" rx="12" class="zone"/><text class="bound" x="866" y="32" text-anchor="start">USO</text>
+<g transform="translate(32 52)" class="node "><rect x="0" y="0" width="212" height="94" rx="8" class="body"/><rect x="12" y="10" width="67" height="19" rx="3" class="token"/><text class="kind" x="45" y="24" text-anchor="middle">ARCHIVO</text><text class="title" x="106" y="54" text-anchor="middle">gnxbox</text><text class="mono" x="106" y="77" text-anchor="middle">con libexec/</text></g>
 <path class="wire call" d="M244 99H434"/>
 <text class="linktext call-label" x="339" y="88" text-anchor="middle">TRASLADO</text><g transform="translate(434 52)" class="node focus"><rect x="0" y="0" width="244" height="94" rx="8" class="body"/><rect x="12" y="10" width="88" height="19" rx="3" class="token"/><text class="kind" x="56" y="24" text-anchor="middle">INTEGRIDAD</text><text class="title" x="122" y="54" text-anchor="middle">Verificar</text><text class="mono" x="122" y="77" text-anchor="middle">SHA-256</text></g>
 <path class="wire call" d="M678 99H868"/>
-<text class="linktext call-label" x="773" y="88" text-anchor="middle">INSTALAR</text><g transform="translate(868 52)" class="node "><rect x="0" y="0" width="220" height="94" rx="8" class="body"/><rect x="12" y="10" width="67" height="19" rx="3" class="token"/><text class="kind" x="45" y="24" text-anchor="middle">DESTINO</text><text class="title" x="110" y="54" text-anchor="middle">Cliente</text><text class="mono" x="110" y="77" text-anchor="middle">Cuatro plataformas</text></g>
-<g transform="translate(32 206)" class="node "><rect x="0" y="0" width="212" height="94" rx="8" class="body"/><rect x="12" y="10" width="67" height="19" rx="3" class="token"/><text class="kind" x="45" y="24" text-anchor="middle">PAQUETE</text><text class="title" x="106" y="54" text-anchor="middle">Host completo</text><text class="mono" x="106" y="77" text-anchor="middle">quetzal-host</text></g>
+<text class="linktext call-label" x="773" y="88" text-anchor="middle">EXTRAER</text><g transform="translate(868 52)" class="node "><rect x="0" y="0" width="220" height="94" rx="8" class="body"/><rect x="12" y="10" width="67" height="19" rx="3" class="token"/><text class="kind" x="45" y="24" text-anchor="middle">DESTINO</text><text class="title" x="110" y="54" text-anchor="middle">Cliente</text><text class="mono" x="110" y="77" text-anchor="middle">Cuatro plataformas</text></g>
+<g transform="translate(32 206)" class="node "><rect x="0" y="0" width="212" height="94" rx="8" class="body"/><rect x="12" y="10" width="67" height="19" rx="3" class="token"/><text class="kind" x="45" y="24" text-anchor="middle">ARCHIVO</text><text class="title" x="106" y="54" text-anchor="middle">Linux x86_64</text><text class="mono" x="106" y="77" text-anchor="middle">incluye host/</text></g>
 <path class="wire main" d="M244 253H434"/>
-<text class="linktext main-label" x="339" y="242" text-anchor="middle">TRASLADO</text><g transform="translate(434 206)" class="node focus"><rect x="0" y="0" width="244" height="94" rx="8" class="body"/><rect x="12" y="10" width="88" height="19" rx="3" class="token"/><text class="kind" x="56" y="24" text-anchor="middle">INTEGRIDAD</text><text class="title" x="122" y="54" text-anchor="middle">Verificar</text><text class="mono" x="122" y="77" text-anchor="middle">SHA-256 + manifiesto</text></g>
+<text class="linktext main-label" x="339" y="242" text-anchor="middle">TRASLADO</text><g transform="translate(434 206)" class="node focus"><rect x="0" y="0" width="244" height="94" rx="8" class="body"/><rect x="12" y="10" width="88" height="19" rx="3" class="token"/><text class="kind" x="56" y="24" text-anchor="middle">INTEGRIDAD</text><text class="title" x="122" y="54" text-anchor="middle">Verificar</text><text class="mono" x="122" y="77" text-anchor="middle">SHA-256 externo</text></g>
 <path class="wire main" d="M678 253H868"/>
-<text class="linktext main-label" x="773" y="242" text-anchor="middle">INSTALAR</text><g transform="translate(868 206)" class="node "><rect x="0" y="0" width="220" height="94" rx="8" class="body"/><rect x="12" y="10" width="67" height="19" rx="3" class="token"/><text class="kind" x="45" y="24" text-anchor="middle">DESTINO</text><text class="title" x="110" y="54" text-anchor="middle">Host Linux</text><text class="mono" x="110" y="77" text-anchor="middle">x86_64 · KVM</text></g>
+<text class="linktext main-label" x="773" y="242" text-anchor="middle">INSTALAR</text><g transform="translate(868 206)" class="node "><rect x="0" y="0" width="220" height="94" rx="8" class="body"/><rect x="12" y="10" width="67" height="19" rx="3" class="token"/><text class="kind" x="45" y="24" text-anchor="middle">DESTINO</text><text class="title" x="110" y="54" text-anchor="middle">sudo ./install.sh</text><text class="mono" x="110" y="77" text-anchor="middle">x86_64 · KVM</text></g>
 </svg>
 </div>
 <figcaption>
-<span class="key"><i class="call" aria-hidden="true"></i>Paquetes publicados</span>
-<span class="key"><i class="main" aria-hidden="true"></i>Paquete local del host</span>
+<span class="key"><i class="call" aria-hidden="true"></i>Cliente portátil</span>
+<span class="key"><i class="main" aria-hidden="true"></i>Instalación opcional en Linux x86_64</span>
 <span class="key"><i class="focus" aria-hidden="true"></i>Verificación de integridad</span>
 <button class="zoom">Ampliar diagrama</button>
 </figcaption>
 </figure>
 <dl>
-<div><dt>Clientes para cuatro plataformas</dt><dd>El flujo de publicación genera dos paquetes para cada destino: Linux x86_64 y ARM64, macOS ARM64 y Windows x86_64. Quetzal Access incluye Fungi.</dd></div>
-<div><dt>Host KVM desde archivos locales</dt><dd>Prepara por separado <code>quetzal-host</code> para Linux x86_64 con Firecracker, kernel, imagen limpia de Chrome y manifiesto. La instalación local configura systemd.</dd></div>
-<div><dt>Integridad antes de instalar</dt><dd>Verifica el SHA-256 del archivo y después el manifiesto interno del host, incluso en un equipo sin KVM. El instalador conserva los archivos existentes si su contenido difiere y se detiene.</dd></div>
-<div><dt>Diagnóstico reproducible</dt><dd>Comprueba KVM, herramientas e imágenes con <code>doctor --json</code>. La instalación desde fuentes permite personalizar idioma, zona horaria y directorio base.</dd></div>
+<div><dt>Cuatro plataformas</dt><dd>Elige Linux x86_64 o ARM64, macOS ARM64 o Windows x86_64. El archivo es <code>.tar.gz</code> salvo en Windows, donde es <code>.zip</code>.</dd></div>
+<div><dt>Cliente sin instalación</dt><dd>Conserva <code>libexec/</code> junto a <code>gnxbox</code>. Contiene los auxiliares de acceso y Fungi y su manifiesto de integridad.</dd></div>
+<div><dt>Servidor en Linux x86_64</dt><dd>Con KVM, systemd y las herramientas del sistema disponibles, ejecuta <code>sudo ./install.sh</code> desde la carpeta extraída.</dd></div>
+<div><dt>Instalación sin red</dt><dd>El instalador usa Firecracker, el kernel y la imagen de Chrome de <code>host/</code>. Si falta un archivo, recupera el paquete íntegro.</dd></div>
 </dl>
-<details><summary>Preparación y entrega</summary><code>gnxbox verify-host-bundle ./host<br>gnxbox init --bundle ./host<br>gnxbox doctor --json</code>La publicación comprueba versiones, archivos y sumas antes de marcar Latest. Cada aplicación conserva su propio lockfile. Los SDK se instalan por separado.</details>
+<details><summary>Preparación y entrega</summary>El flujo manual Offline build de GitHub Actions genera artefactos desde main sin publicar una versión. El instalador configura el servicio con <code>gnxbox init --bundle ./host</code>.</details>
 </article>
 
 <article id="novnc" data-title="Compartir Chrome">
@@ -389,7 +389,7 @@ footer{padding:18px 0 28px;border-top:1px solid var(--line);flex-wrap:wrap}
 <rect x="10" y="8" width="300" height="324" rx="12" class="zone"/><text class="bound" x="28" y="32" text-anchor="start">EQUIPO AUTORIZADO</text>
 <rect x="810" y="8" width="300" height="324" rx="12" class="zone"/><text class="bound" x="828" y="32" text-anchor="start">HOST DE LA SESIÓN</text>
 <g transform="translate(36 50)" class="node "><rect x="0" y="0" width="248" height="94" rx="8" class="body"/><rect x="12" y="10" width="81" height="19" rx="3" class="token"/><text class="kind" x="52" y="24" text-anchor="middle">NAVEGADOR</text><text class="title" x="124" y="54" text-anchor="middle">Visor local</text><text class="mono" x="124" y="77" text-anchor="middle">/vnc.html</text></g>
-<g transform="translate(36 212)" class="node "><rect x="0" y="0" width="248" height="94" rx="8" class="body"/><rect x="12" y="10" width="60" height="19" rx="3" class="token"/><text class="kind" x="42" y="24" text-anchor="middle">ACCESO</text><text class="title" x="124" y="54" text-anchor="middle">Fungi local</text><text class="mono" x="124" y="77" text-anchor="middle">quetzal-access novnc</text></g>
+<g transform="translate(36 212)" class="node "><rect x="0" y="0" width="248" height="94" rx="8" class="body"/><rect x="12" y="10" width="60" height="19" rx="3" class="token"/><text class="kind" x="42" y="24" text-anchor="middle">ACCESO</text><text class="title" x="124" y="54" text-anchor="middle">Fungi local</text><text class="mono" x="124" y="77" text-anchor="middle">gnxbox access novnc</text></g>
 <g transform="translate(836 50)" class="node "><rect x="0" y="0" width="248" height="94" rx="8" class="body"/><rect x="12" y="10" width="67" height="19" rx="3" class="token"/><text class="kind" x="45" y="24" text-anchor="middle">MICROVM</text><text class="title" x="124" y="54" text-anchor="middle">Chrome activo</text><text class="mono" x="124" y="77" text-anchor="middle">Escritorio noVNC</text></g>
 <g transform="translate(836 212)" class="node focus"><rect x="0" y="0" width="248" height="94" rx="8" class="body"/><rect x="12" y="10" width="95" height="19" rx="3" class="token"/><text class="kind" x="59" y="24" text-anchor="middle">PUBLICACIÓN</text><text class="title" x="124" y="54" text-anchor="middle">Fungi del host</text><text class="mono" x="124" y="77" text-anchor="middle">gnxbox share-novnc</text></g>
 <path class="wire call" d="M160 144V212"/>
@@ -407,8 +407,8 @@ footer{padding:18px 0 28px;border-top:1px solid var(--line);flex-wrap:wrap}
 </figcaption>
 </figure>
 <dl>
-<div><dt>El anfitrión publica</dt><dd>Con la sesión activa y Fungi iniciado, ejecuta <code>gnxbox share-novnc envios</code>. Recibes un nombre de servicio temporal para el equipo autorizado.</dd></div>
-<div><dt>El operador abre</dt><dd>Ejecuta <code>quetzal-access novnc SERVICIO@oficina</code>. Abre la URL local y usa la contraseña VNC por separado. El escritorio admite teclado y ratón.</dd></div>
+<div><dt>El anfitrión publica</dt><dd>Inicia <code>gnxbox fungi daemon</code> en ambos equipos. Con la sesión activa, ejecuta <code>gnxbox share-novnc envios</code>. Recibes un nombre de servicio temporal para el equipo autorizado.</dd></div>
+<div><dt>El operador abre</dt><dd>Ejecuta <code>gnxbox access novnc SERVICIO@oficina</code>. Abre la URL local y usa la contraseña VNC por separado. El escritorio admite teclado y ratón.</dd></div>
 <div><dt>El transporte se adapta a la red</dt><dd>Una dirección UDP con <code>quic-v1</code> permite usar QUIC directo. Fungi también puede usar TCP o retransmisión. El navegador sigue usando HTTP y WebSocket locales.</dd></div>
 <div><dt>El anfitrión retira el acceso</dt><dd>Con Ctrl+C termina la publicación y se cierran sus conexiones. Chrome sigue disponible para la tarea.</dd></div>
 </dl>
