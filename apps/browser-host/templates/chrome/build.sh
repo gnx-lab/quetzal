@@ -146,6 +146,9 @@ if [[ ! -f /home/browser/.vnc/passwd ]]; then
   chown -R browser:browser /home/browser/.vnc
   chmod 600 /home/browser/.vnc/passwd /home/browser/.vnc/vnc-password.txt
   unset PW
+  # The host reads the backing ext4 image directly with debugfs. Flush the
+  # generated files before starting the viewer or reporting the guest ready.
+  sync -f /home/browser/.vnc
 fi
 
 cd /home/browser

@@ -576,14 +576,19 @@ pub fn restore(cfg: &HostConfig, name: &str, snap: &str) -> Result<String> {
 pub fn get_vnc_password(cfg: &HostConfig, name: &str) -> Result<String> {
     let meta = load_meta(cfg, name)?;
     let rootfs = session_dir(cfg, &meta.name).join("rootfs.ext4");
-    run_cmd(
+    let password = run_cmd(
         "debugfs",
         &[
             "-R",
             "cat /home/browser/.vnc/vnc-password.txt",
             &rootfs.to_string_lossy(),
         ],
-    )
+    )?;
+    // debugfs can exit successfully when its cat command finds no file.
+    if password.is_empty() {
+        bail!("VNC password for session {name:?} is not available on disk");
+    }
+    Ok(password)
 }
 
 pub fn set_vnc_password(cfg: &HostConfig, name: &str, password: &str) -> Result<String> {

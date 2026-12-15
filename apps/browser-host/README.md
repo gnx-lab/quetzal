@@ -14,7 +14,7 @@ gnxbox start envios
 gnxbox inspect envios
 ```
 
-Crea `envios` solo una vez. Abre el panel web en la dirección que imprime el instalador. Usa el token del host para administrar sesiones. El visor noVNC usa su propia contraseña, disponible para el operador en el panel o mediante `gnxbox vnc-password envios` en una terminal privada.
+Crea `envios` solo una vez. Abre el panel web en la dirección que imprime el instalador. Usa el token del host para administrar sesiones. La imagen de Chrome genera y guarda la contraseña de noVNC en el primer arranque. Después de `gnxbox start envios`, recupérala en el panel o mediante `gnxbox vnc-password envios` en una terminal privada.
 
 ## Compartir una sesión con otra persona
 
