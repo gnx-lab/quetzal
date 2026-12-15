@@ -27,7 +27,7 @@ use std::path::PathBuf;
 #[command(
     name = "gnxbox",
     version,
-    about = "Quetzal Browser Host: isolated Chrome sessions, MCP automation and private noVNC sharing"
+    about = "Quetzal Runtime: isolated execution, policy enforcement and automation"
 )]
 struct Cli {
     #[command(subcommand)]
@@ -62,7 +62,7 @@ enum Commands {
         /// Auto-idle freeze timeout in minutes (default: 15, 0 = off)
         #[arg(long)]
         idle_freeze_min: Option<u64>,
-        /// Directory with the verified Firecracker, kernel and Chrome image
+        /// Directory with the verified Firecracker, kernel and browser image
         #[arg(long, value_name = "DIR", default_value = "host")]
         bundle: PathBuf,
     },
@@ -75,11 +75,11 @@ enum Commands {
     },
     /// List installed Firecracker VM templates
     Templates,
-    /// Create a new isolated browser session from a template (default: chrome)
+    /// Create a session (default: Chromium if installed, otherwise Chrome)
     Create {
         name: String,
-        #[arg(long, default_value = "chrome")]
-        template: String,
+        #[arg(long)]
+        template: Option<String>,
         #[arg(long)]
         slot: Option<u16>,
         #[arg(long)]
@@ -118,7 +118,7 @@ enum Commands {
     },
     /// Read a session's VNC password out-of-band via debugfs
     VncPassword { name: String },
-    /// Set a session's VNC password safely (preserves Chrome profile)
+    /// Set a session's VNC password safely (preserves browser profile)
     SetVncPassword { name: String, password: String },
     /// Host-side inspect (PID, RSS, TAP bytes, endpoints, snapshots)
     Inspect { name: String },
@@ -284,7 +284,8 @@ async fn main() -> Result<()> {
             mem,
             url,
         } => {
-            let meta = session::create(&cfg, &name, &tmpl, slot, vcpu, mem, url.as_deref())?;
+            let tmpl = tmpl.as_deref().unwrap_or_else(|| template::preferred(&cfg));
+            let meta = session::create(&cfg, &name, tmpl, slot, vcpu, mem, url.as_deref())?;
             println!("{}", serde_json::to_string_pretty(&meta)?);
         }
         Commands::Start { name } => println!("{}", session::start(&cfg, &name)?),

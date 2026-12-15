@@ -80,16 +80,42 @@ fn read_manifest<const N: usize>(
 
 pub struct HostBundle {
     #[cfg(target_os = "linux")]
+    template: &'static str,
+    #[cfg(target_os = "linux")]
     files: Vec<(PathBuf, String)>,
 }
 
 impl HostBundle {
     pub fn verify(dir: &Path) -> Result<Self> {
         let sums = read_manifest(dir, &FILES, option_env!("GNXBOX_HOST_SHA256"))?;
-        for (name, sum) in FILES.iter().zip(&sums) {
+        let [firecracker, kernel, rootfs, template_json] = FILES;
+        let [firecracker_sum, kernel_sum, rootfs_sum, template_sum] = &sums;
+        let mut spec = Vec::new();
+        regular_file(&dir.join(template_json))?
+            .take(65537)
+            .read_to_end(&mut spec)?;
+        ensure!(spec.len() <= 65536, "host template.json is too large");
+        ensure!(
+            format!("{:x}", Sha256::digest(&spec)) == *template_sum,
+            "SHA-256 mismatch: {template_json}"
+        );
+        let spec: serde_json::Value =
+            serde_json::from_slice(&spec).context("invalid host template.json")?;
+        let _template = match spec.get("name").and_then(serde_json::Value::as_str) {
+            Some("chrome") => "chrome",
+            Some("chromium") => "chromium",
+            _ => anyhow::bail!("unsupported host template; expected chrome or chromium"),
+        };
+        for (name, sum) in [
+            (firecracker, firecracker_sum),
+            (kernel, kernel_sum),
+            (rootfs, rootfs_sum),
+        ] {
             verify_file(&dir.join(name), sum)?;
         }
         Ok(Self {
+            #[cfg(target_os = "linux")]
+            template: _template,
             #[cfg(target_os = "linux")]
             files: FILES
                 .iter()
@@ -103,11 +129,12 @@ impl HostBundle {
     pub fn install(&self, base: &Path) -> Result<()> {
         use std::os::unix::fs::PermissionsExt;
 
+        let template_dir = base.join("templates").join(self.template);
         let destinations = [
             base.join("firecracker"),
             base.join("vmlinux"),
-            base.join("templates/chrome/rootfs.ext4"),
-            base.join("templates/chrome/template.json"),
+            template_dir.join("rootfs.ext4"),
+            template_dir.join("template.json"),
         ];
         let mut pending = Vec::new();
         for ((source, sum), dest) in self.files.iter().zip(destinations) {
@@ -191,10 +218,14 @@ fn digest(path: &Path) -> Result<String> {
 mod tests {
     use super::*;
 
-    fn fixture(dir: &Path) {
+    fn fixture(dir: &Path, template: &str) {
         let checksums = FILES.map(|name| {
             let file = dir.join(name);
-            fs::write(&file, name).unwrap();
+            if name == "template.json" {
+                fs::write(&file, serde_json::json!({ "name": template }).to_string()).unwrap();
+            } else {
+                fs::write(&file, name).unwrap();
+            }
             format!("{}  {name}\n", digest(&file).unwrap())
         });
         fs::write(dir.join(MANIFEST), checksums.concat()).unwrap();
@@ -203,7 +234,9 @@ mod tests {
     #[test]
     fn rejects_bad_inputs() {
         let dir = tempfile::tempdir().unwrap();
-        fixture(dir.path());
+        fixture(dir.path(), "../wrong");
+        assert!(HostBundle::verify(dir.path()).is_err());
+        fixture(dir.path(), "chrome");
         assert!(HostBundle::verify(dir.path()).is_ok());
         fs::write(dir.path().join("vmlinux"), b"corrupt").unwrap();
         assert!(HostBundle::verify(dir.path()).is_err());
@@ -221,7 +254,7 @@ mod tests {
     fn installs_without_overwriting_existing_assets() {
         let src = tempfile::tempdir().unwrap();
         let dest = tempfile::tempdir().unwrap();
-        fixture(src.path());
+        fixture(src.path(), "chromium");
         let bundle = HostBundle::verify(src.path()).unwrap();
         let kernel = dest.path().join("vmlinux");
         fs::write(&kernel, b"existing").unwrap();
@@ -231,6 +264,13 @@ mod tests {
         bundle.install(dest.path()).unwrap();
         bundle.install(dest.path()).unwrap();
         assert_eq!(fs::read(kernel).unwrap(), b"vmlinux");
+        assert!(dest.path().join("templates/chromium/template.json").is_file());
+        fixture(src.path(), "chrome");
+        HostBundle::verify(src.path())
+            .unwrap()
+            .install(dest.path())
+            .unwrap();
         assert!(dest.path().join("templates/chrome/template.json").is_file());
+        assert!(dest.path().join("templates/chromium/template.json").is_file());
     }
 }

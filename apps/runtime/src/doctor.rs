@@ -107,7 +107,7 @@ pub fn run_doctor(cfg: &HostConfig) -> DoctorReport {
                     .join(", ")
             )
         } else {
-            "none found (run gnxbox init --bundle DIR or build the Chrome template)".into()
+            "none found (run gnxbox init --bundle DIR or build a browser template)".into()
         },
     });
 

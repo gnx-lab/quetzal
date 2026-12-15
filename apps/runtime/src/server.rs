@@ -212,7 +212,7 @@ async fn create_session(
     let tmpl = req
         .template
         .filter(|s| !s.trim().is_empty())
-        .unwrap_or_else(|| "chrome".into());
+        .unwrap_or_else(|| template::preferred(&cfg).into());
     let url = req.start_url.filter(|s| !s.trim().is_empty());
     let mem = req.mem_mib;
     let vcpu = req.vcpu;

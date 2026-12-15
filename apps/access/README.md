@@ -6,7 +6,7 @@
 
 En cada dispositivo [verifica y extrae el paquete](../../README.md#usar-el-paquete-sin-conexión) y deja `gnxbox fungi daemon` en ejecución. Desde la carpeta extraída, escribe `./gnxbox` o `.\gnxbox.exe` en PowerShell en lugar de `gnxbox`. Verifica los ID de ambos pares por un canal de confianza. Sigue la [guía oficial de conexión](https://fungi.rs/docs/quick-start/connect-devices) usando `gnxbox fungi` como prefijo de los comandos de Fungi para guardar el host como `nas` en el cliente y autorizar al cliente **en el host que publica**. No hace falta conceder acceso en ambas direcciones. `gnxbox access device discover` solo descubre dispositivos en la LAN; no los guarda ni los autoriza.
 
-Fungi decide el transporte. Una dirección directa con formato `/ip4/<IP_DEL_HOST>/udp/<PUERTO_UDP>/quic-v1` permite intentar QUIC. Comprueba el transporte activo con `gnxbox fungi connection overview --verbose`. [Configurar la ruta y verificar el enlace](../browser-host/README.md#cómo-confirmar-quic).
+Fungi decide el transporte. Una dirección directa con formato `/ip4/<IP_DEL_HOST>/udp/<PUERTO_UDP>/quic-v1` permite intentar QUIC. Comprueba el transporte activo con `gnxbox fungi connection overview --verbose`. [Configurar la ruta y verificar el enlace](../runtime/README.md#cómo-confirmar-quic).
 
 ## Abrir una sesión noVNC de Quetzal
 
@@ -58,7 +58,7 @@ El daemon mantiene el acceso local al terminar el comando. Para desconectarlo, e
 Requiere Rust estable y `protoc` (o `PROTOC` apuntando al ejecutable). Desde la raíz de Quetzal:
 
 ```sh
-cargo test --locked --manifest-path apps/service-access/Cargo.toml
+cargo test --locked --manifest-path apps/access/Cargo.toml
 ```
 
 El cliente usa el perfil estable `~/.fungi` por defecto. Usa `--fungi-dir` o `FUNGI_DIR` para indicar otro perfil. `gnxbox access` solo se conecta al daemon local por loopback; no lo inicia ni modifica la red de las microVM.

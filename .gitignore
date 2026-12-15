@@ -1,7 +1,7 @@
 /target
-/apps/service-access/target
+/apps/access/target
 *.env
-!/apps/browser-host/deploy/*.env.example
+!/apps/runtime/deploy/*.env.example
 *.ext4
 *.snap
 vmlinux

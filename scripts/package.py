@@ -3,6 +3,7 @@
 
 import argparse
 import hashlib
+import json
 import os
 from pathlib import Path
 import platform
@@ -16,7 +17,7 @@ import tomllib
 import zipfile
 
 ROOT = Path(__file__).resolve().parent.parent
-MANIFESTS = ("apps/browser-host/Cargo.toml", "apps/service-access/Cargo.toml")
+MANIFESTS = ("apps/runtime/Cargo.toml", "apps/access/Cargo.toml")
 VERSION = re.compile(r"(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)(?:-(?:beta|rc)(?:\.[1-9][0-9]*)?)?")
 
 
@@ -35,7 +36,11 @@ FUNGI_SHA256 = {
     "macos-arm64": "267fdcdc7329b54dfcc8ef8c38e5bac83689fbe4d71eb25e179f30ec91e81be4",
     "windows-x86_64": "23954db95de1f2f6379645399c22db42eed653afaf142672ca4bba4d553c5ae7",
 }
-HOST_FILES = ('firecracker', 'vmlinux', 'templates/chrome/rootfs.ext4', 'templates/chrome/template.json')
+HOST_TEMPLATES = ("chrome", "chromium")
+
+
+def host_files(template):
+    return ("firecracker", "vmlinux", f"templates/{template}/rootfs.ext4", f"templates/{template}/template.json")
 
 
 def digest(path):
@@ -52,9 +57,16 @@ def checksum(path):
 def host_inputs(directory):
     # Trust only the paths defined here, never a filename supplied by a manifest.
     expected = (directory / 'SHA256SUMS.txt').read_text(encoding='ascii').splitlines()
-    actual = {name: digest(directory / name) for name in HOST_FILES}
+    templates = [t for t in HOST_TEMPLATES if (directory / f"templates/{t}/template.json").is_file()]
+    if len(templates) != 1:
+        raise ValueError("prepared host must contain exactly one chrome or chromium template")
+    template, = templates
+    actual = {name: digest(directory / name) for name in host_files(template)}
     if sorted(expected) != sorted(f'{sha}  {name}' for name, sha in actual.items()):
         raise ValueError('prepared host SHA-256 mismatch')
+    spec = json.loads((directory / f"templates/{template}/template.json").read_text(encoding="utf-8"))
+    if not isinstance(spec, dict) or spec.get("name") != template:
+        raise ValueError(f"expected template.json name {template!r}")
     return {directory / name: sha for name, sha in actual.items()}
 
 
@@ -214,12 +226,13 @@ def smoke_host(binary):
     with tempfile.TemporaryDirectory() as temporary:
         work = Path(temporary)
         prepared = work / "prepared"
-        for name in HOST_FILES:
+        files = host_files("chromium")
+        for name in files:
             path = prepared / name
             path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_bytes(name.encode())
+            path.write_bytes(b'{"name":"chromium"}' if path.name == "template.json" else name.encode())
         manifest = prepared / "SHA256SUMS.txt"
-        manifest.write_text("".join(f"{digest(prepared / name)}  {name}\n" for name in HOST_FILES))
+        manifest.write_text("".join(f"{digest(prepared / name)}  {name}\n" for name in files))
 
         archive = work / "host.tar.gz"
         inputs = host_inputs(prepared)

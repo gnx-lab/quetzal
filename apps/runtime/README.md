@@ -1,6 +1,6 @@
-# Quetzal Browser Host
+# Quetzal Runtime
 
-`gnxbox` ejecuta una sesión de Chrome por microVM y permite que un agente y una persona trabajen en el mismo escritorio. El host requiere Linux x86_64 con KVM. En Linux ARM64, macOS ARM64 y Windows x86_64 solo se ejecuta el cliente.
+`gnxbox` ejecuta una sesión de navegador por microVM y permite que un agente y una persona trabajen en el mismo escritorio. El host requiere Linux x86_64 con KVM. En Linux ARM64, macOS ARM64 y Windows x86_64 solo se ejecuta el cliente.
 
 ## Primera sesión
 
@@ -9,12 +9,12 @@
 ```sh
 gnxbox doctor
 gnxbox templates
-gnxbox create envios --template chrome
+gnxbox create envios
 gnxbox start envios
 gnxbox inspect envios
 ```
 
-Crea `envios` solo una vez. Abre el panel web en la dirección que imprime el instalador. Usa el token del host para administrar sesiones. La imagen de Chrome genera y guarda la contraseña de noVNC en el primer arranque. Después de `gnxbox start envios`, recupérala en el panel o mediante `gnxbox vnc-password envios` en una terminal privada.
+Crea `envios` solo una vez. Abre el panel web en la dirección que imprime el instalador. Usa el token del host para administrar sesiones. Cada sesión genera y guarda la contraseña de noVNC en el primer arranque. Después de `gnxbox start envios`, recupérala en el panel o mediante `gnxbox vnc-password envios` en una terminal privada.
 
 ## Compartir una sesión con otra persona
 
@@ -75,4 +75,8 @@ sudo ./install.sh
 
 Puedes añadir `-y` para aceptar las confirmaciones o `--base-dir DIR` para elegir el directorio base. El instalador coloca `gnxbox` y sus auxiliares privados e invoca `gnxbox init --bundle ./host` para configurar el servicio desde archivos locales. No descarga componentes. Si falta alguno, recupera el paquete íntegro antes de repetir la instalación.
 
-[Configuración del servicio](deploy/) · [Plantilla Chrome](templates/chrome/) · [Arquitectura](../../docs/architecture.md)
+### Plantillas y sesiones existentes
+
+Las sesiones nuevas prefieren `chromium` (Debian 13) cuando la plantilla está instalada; si no, el anfitrión usa `chrome`. `--template chrome` elige explícitamente la imagen anterior. Para cambiar de navegador, crea una sesión nueva: no conviertas los discos existentes ni restaures una captura en otro entorno. Conserva el paquete anterior para rollback y prueba la actualización con las sesiones detenidas y sus discos respaldados.
+
+[Configuración del servicio](deploy/) · [Plantilla Chromium](templates/chromium/) · [Plantilla Chrome](templates/chrome/) · [Arquitectura](../../docs/architecture.md)

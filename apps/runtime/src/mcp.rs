@@ -206,7 +206,7 @@ where
             let tmpl = args
                 .get("template")
                 .and_then(|v| v.as_str())
-                .unwrap_or("chrome");
+                .unwrap_or_else(|| crate::template::preferred(cfg));
             let url = args.get("start_url").and_then(|v| v.as_str());
             let auto_start = args
                 .get("auto_start")

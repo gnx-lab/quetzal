@@ -32,19 +32,19 @@ jobs:
         with:
           workspaces: |
             .
-            apps/service-access
+            apps/access
       - name: Check release version
         run: python scripts/package.py version
-      - name: Lint host
+      - name: Lint runtime
         run: cargo clippy --locked -p gnxbox --all-targets -- -D warnings
-      - name: Test host
+      - name: Test runtime
         run: cargo test --locked -p gnxbox
       - name: Build host
         run: cargo build --locked -p gnxbox
       - name: Test package fixtures and integrity
         run: python scripts/package.py smoke target/debug/gnxbox
-      - name: Test service access
-        working-directory: apps/service-access
+      - name: Test private access
+        working-directory: apps/access
         run: cargo test --locked
       - name: Vet and test Go SDK
         working-directory: sdk/go
@@ -57,9 +57,13 @@ jobs:
         run: |
           python -m compileall -q sdk/python
           python -c "from gnxbox import GnxboxClient; assert GnxboxClient('http://127.0.0.1:18085', 'tok').session('demo').name == 'demo'"
+      - name: Test domain approval workflow
+        env:
+          PYTHONPATH: sdk/python
+        run: python -m unittest discover -s workflows/egress-control/domain-approval -p 'test_*.py'
       - name: Check Bash syntax
         shell: bash
         run: |
-          for script in scripts/install.sh scripts/prepare-host.sh apps/browser-host/templates/chrome/build.sh; do
+          for script in scripts/install.sh scripts/prepare-host.sh apps/runtime/templates/{chrome,chromium}/build.sh; do
             bash -n "$script"
           done

@@ -3,10 +3,18 @@
 set -euo pipefail
 umask 022
 
-if [[ $# != 1 || -z $1 ]]; then
-  echo "usage: sudo bash scripts/prepare-host.sh DIR" >&2
+if [[ $# -lt 1 || $# -gt 2 || -z $1 ]]; then
+  echo "usage: sudo bash scripts/prepare-host.sh DIR [chrome|chromium]" >&2
   exit 2
 fi
+template=${2-chromium}
+case "$template" in
+  chrome|chromium) ;;
+  *)
+    echo "Unknown host template: $template (expected chrome or chromium)." >&2
+    exit 2
+    ;;
+esac
 if [[ $EUID != 0 || $(uname -sm) != 'Linux x86_64' ]]; then
   echo 'Host preparation requires root on Linux x86_64.' >&2
   exit 1
@@ -38,7 +46,7 @@ SUMS
   chmod 0755 firecracker
 )
 
-GNXBOX_DIR="$PWD" GNXBOX_IMAGE_SIZE=4G bash "$repo/apps/browser-host/templates/chrome/build.sh"
+GNXBOX_DIR="$PWD" GNXBOX_IMAGE_SIZE=4G bash "$repo/apps/runtime/templates/$template/build.sh"
 mv "$work/firecracker" "$work/vmlinux" .
-sha256sum firecracker vmlinux templates/chrome/rootfs.ext4 templates/chrome/template.json > "$work/SHA256SUMS.txt"
+sha256sum firecracker vmlinux "templates/$template/rootfs.ext4" "templates/$template/template.json" > "$work/SHA256SUMS.txt"
 mv "$work/SHA256SUMS.txt" .

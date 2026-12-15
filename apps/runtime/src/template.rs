@@ -38,6 +38,14 @@ pub fn templates_dir(cfg: &HostConfig) -> PathBuf {
     cfg.base_dir.join("templates")
 }
 
+pub(crate) fn preferred(cfg: &HostConfig) -> &'static str {
+    if templates_dir(cfg).join("chromium/rootfs.ext4").is_file() {
+        "chromium"
+    } else {
+        "chrome"
+    }
+}
+
 /// Resolve a named template from `<base_dir>/templates/<name>/rootfs.ext4`,
 /// falling back to legacy `<base_dir>/base-rootfs.ext4` for `"chrome"`.
 pub fn resolve(cfg: &HostConfig, name: &str) -> Result<TemplateSpec> {
@@ -76,7 +84,12 @@ pub fn resolve(cfg: &HostConfig, name: &str) -> Result<TemplateSpec> {
 fn fallback_spec(name: &str) -> TemplateSpec {
     TemplateSpec {
         name: name.to_string(),
-        description: "Ubuntu 24.04 + Google Chrome + Xvfb + noVNC + Playwright MCP".into(),
+        description: match name {
+            "chromium" => "Debian 13 + Chromium",
+            "chrome" => "Ubuntu 24.04 + Google Chrome",
+            _ => "Custom browser template",
+        }
+        .into(),
         default_vcpu: 2,
         default_mem_mib: 2560,
         default_url: "https://example.gnx".into(),
@@ -108,13 +121,40 @@ pub fn list(cfg: &HostConfig) -> Vec<TemplateSpec> {
             out.push(spec);
         }
     }
-    out.sort_by(|a, b| a.name.cmp(&b.name));
+    let preferred = preferred(cfg);
+    out.sort_by(|a, b| (a.name != preferred, &a.name).cmp(&(b.name != preferred, &b.name)));
     out
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn prefers_chromium_without_hiding_existing_chrome() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut cfg = HostConfig::from_env();
+        cfg.base_dir = dir.path().into();
+        fs::write(cfg.base_rootfs(), b"legacy").unwrap();
+        assert_eq!(preferred(&cfg), "chrome");
+        assert_eq!(list(&cfg)[0].name, "chrome");
+
+        let chromium = templates_dir(&cfg).join("chromium");
+        fs::create_dir_all(&chromium).unwrap();
+        fs::write(chromium.join("rootfs.ext4"), b"new").unwrap();
+        assert_eq!(preferred(&cfg), "chromium");
+        assert_eq!(
+            list(&cfg)
+                .into_iter()
+                .map(|spec| spec.name)
+                .collect::<Vec<_>>(),
+            ["chromium", "chrome"]
+        );
+        assert_eq!(
+            resolve(&cfg, "chrome").unwrap().rootfs_path,
+            cfg.base_rootfs()
+        );
+    }
 
     #[test]
     fn resolves_named_template_and_fallback() {

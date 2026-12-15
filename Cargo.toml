@@ -1,5 +1,5 @@
 [workspace]
-members = ["apps/browser-host"]
+members = ["apps/runtime"]
 # Service access has its own lockfile so host builds never resolve Fungi.
-exclude = ["apps/service-access"]
+exclude = ["apps/access"]
 resolver = "2"

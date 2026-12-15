@@ -1,6 +1,6 @@
 # <img src="docs/quetzal.svg" width="38" alt=""> Quetzal
 
-Quetzal ejecuta cada sesión de Chrome en una microVM. Una persona autorizada puede usar noVNC para intervenir en el escritorio donde trabaja el agente.
+Quetzal da a un equipo el control sobre dónde actúa un agente, a qué destinos se conecta y quién puede intervenir. Su capacidad de ejecución actual son sesiones web en microVMs aisladas. El acceso privado permite intervenir en ese escritorio o abrir otro servicio autorizado, sin publicar la API de control.
 
 [Ejemplo de uso](docs/quetzal.html) · [Arquitectura interactiva](docs/architecture.html) · [Resumen técnico](docs/architecture.md)
 
@@ -8,10 +8,10 @@ Descarga cualquiera de las dos presentaciones HTML y ábrela sin conexión. Usa 
 
 | Tu objetivo | Punto de partida |
 | --- | --- |
-| Aislar cuentas o proyectos de Chrome | [Crear una sesión en Linux con KVM](apps/browser-host/README.md#primera-sesión) |
-| Compartir el escritorio de esa microVM | [Publicar noVNC con Fungi y comprobar QUIC](apps/browser-host/README.md#compartir-una-sesión-con-otra-persona) |
-| Automatizar desde tu equipo | [SDK de Python](sdk/python/README.md), [Go](sdk/go/README.md) o [MCP](apps/browser-host/README.md#automatizar-y-revisar) |
-| Conectar un servicio privado por nombre | [Abrir un servicio de Fungi](apps/service-access/README.md) |
+| Aislar cuentas o proyectos web | [Crear una sesión en Linux con KVM](apps/runtime/README.md#primera-sesión) |
+| Compartir el escritorio de esa microVM | [Publicar noVNC con Fungi y comprobar QUIC](apps/runtime/README.md#compartir-una-sesión-con-otra-persona) |
+| Automatizar desde tu equipo | [SDK de Python](sdk/python/README.md), [Go](sdk/go/README.md) o [MCP](apps/runtime/README.md#automatizar-y-revisar) |
+| Conectar un servicio privado por nombre | [Abrir un servicio de Fungi](apps/access/README.md) |
 
 ## Usar el paquete sin conexión
 
@@ -23,14 +23,22 @@ Descarga cualquiera de las dos presentaciones HTML y ábrela sin conexión. Usa 
 
 | Paquete | Qué funciona sin descargar componentes en destino |
 | --- | --- |
-| Linux x86_64 | Cliente y [anfitrión KVM](apps/browser-host/README.md#instalar-sin-conexión). Incluye Firecracker, kernel, imagen de Chrome e `install.sh`; requiere KVM y herramientas del sistema preinstaladas. |
+| Linux x86_64 | Cliente y [anfitrión KVM](apps/runtime/README.md#instalar-sin-conexión). Incluye Firecracker, kernel, imagen de Chromium e `install.sh`; requiere KVM y herramientas del sistema preinstaladas. |
 | Linux ARM64, macOS ARM64 y Windows x86_64 | Cliente de control y acceso a Fungi, con los auxiliares incluidos. No alojan una microVM ni incluyen su imagen. |
 
 En `v0.1.0-beta.3` los clientes ocupan entre 17,6 y 19,4 MiB; el paquete con la microVM ocupa 562,6 MiB. Instalar sin internet no vuelve offline un sitio público ni sustituye la conexión entre pares de Fungi.
 
+## Componentes
+
+- `apps/runtime/`: ejecución de sesiones, políticas, API, MCP y panel.
+- `apps/access/`: acceso privado entre dispositivos mediante Fungi.
+- `sdk/`: clientes reutilizables de la API en Go y Python.
+- [`workflows/`](workflows/README.md): integraciones operativas agrupadas por dominio y capacidad.
+- `scripts/`: preparación, instalación y empaquetado local.
+
 ## Compartir una sesión
 
-Con una sesión `envios` activa, `gnxbox fungi daemon` en ejecución en ambos equipos y [los dispositivos autorizados](apps/service-access/README.md#conectar-dos-dispositivos):
+Con una sesión `envios` activa, `gnxbox fungi daemon` en ejecución en ambos equipos y [los dispositivos autorizados](apps/access/README.md#conectar-dos-dispositivos):
 
 ```sh
 # Anfitrión: deja el proceso activo y comunica el nombre generado.
@@ -51,7 +59,7 @@ cargo clippy --locked --all-targets
 cargo build --release --locked
 
 # Acceso. Crate y lockfile independientes; requiere protoc.
-cargo test --locked --manifest-path apps/service-access/Cargo.toml
+cargo test --locked --manifest-path apps/access/Cargo.toml
 ```
 
 Consulta [qué verificar](CONTRIBUITE.md#qué-verifica-ci) antes de distribuir.

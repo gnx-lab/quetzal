@@ -95,7 +95,7 @@ pub fn run_init(
         };
 
         if std::env::consts::ARCH != "x86_64" {
-            bail!("the Chrome host bundle requires Linux x86_64");
+            bail!("the KVM host bundle requires Linux x86_64");
         }
         let missing: Vec<_> = doctor::HOST_TOOLS
             .into_iter()

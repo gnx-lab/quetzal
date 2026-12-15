@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<title>Quetzal · Browser Host</title>
+<title>Quetzal · Runtime</title>
 <script>
 const themePreference = matchMedia("(prefers-color-scheme: dark)");
 let themeOverride;
@@ -195,7 +195,7 @@ dialog .actions { justify-content: flex-end; }
         <path fill="#113951" d="m54 44 14 5-8 4Zm36-2-14 7 8 3Z"/>
         <path fill="url(#quetzal-bill)" d="m72 49 8 9-8 11-8-11Z"/>
       </svg>
-      <div><div class="wordmark">Quetzal</div><small>Browser Host</small></div>
+      <div><div class="wordmark">Quetzal</div><small>Runtime</small></div>
     </div>
     <div class="top-actions">
       <a class="button compact" id="routes-link" href="#routes-panel" hidden>Domain routing</a>
@@ -546,7 +546,10 @@ async function openCreateModal() {
   try {
     const data = await api("/templates");
     if (!dlg.open) return;
-    render("c-template", (data.templates || []).map(t => option(t.name)).join(""));
+    const selected = select.value;
+    const templates = data.templates || [];
+    render("c-template", templates.map(t => option(t.name)).join(""));
+    if (templates.some(t => t.name === selected)) select.value = selected;
     select.disabled = !select.value;
     $("c-submit").disabled = !select.value;
     status("create-status", select.value ? "" : "No templates are installed on this host.", !select.value);

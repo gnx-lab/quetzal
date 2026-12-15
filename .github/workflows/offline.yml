@@ -38,12 +38,18 @@ jobs:
         with:
           workspaces: |
             . -> target/package/gnxbox
-            apps/service-access -> ../../target/package/quetzal-access
+            apps/access -> ../../target/package/quetzal-access
       - name: Fetch locked Cargo dependencies
         run: |
           cargo fetch --locked
-          cargo fetch --locked --manifest-path apps/service-access/Cargo.toml
-      - name: Prepare Firecracker, Linux kernel and clean Chrome image
+          cargo fetch --locked --manifest-path apps/access/Cargo.toml
+      - name: Install Chromium guest preparation tools
+        if: matrix.platform == 'linux-x86_64'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y \
+            ca-certificates curl wget gpgv debootstrap debian-archive-keyring e2fsprogs xz-utils
+      - name: Prepare Firecracker, Linux kernel and clean Chromium image
         if: matrix.platform == 'linux-x86_64'
         run: sudo bash scripts/prepare-host.sh "$RUNNER_TEMP/kvm"
       - name: Fetch pinned Fungi input
