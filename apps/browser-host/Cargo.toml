@@ -1,6 +1,6 @@
 [package]
 name = "gnxbox"
-version = "0.1.0-beta.2"
+version = "0.1.0-beta.3"
 edition = "2021"
 description = "Quetzal Browser Host: isolated Chrome sessions, MCP automation and private noVNC sharing"
 license = "MIT OR Apache-2.0"
