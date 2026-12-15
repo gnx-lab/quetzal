@@ -7,11 +7,13 @@ git fetch origin
 git switch --no-track -c feat/novnc origin/main
 ```
 
-Ejecuta `python scripts/ci.py check` y `python scripts/test-release-plan.py`, sube la rama con `git push -u origin HEAD` y abre un PR con `gh pr create --base main`. El merge no publica una versión.
+Ejecuta los checks locales antes de abrir un PR a `main`. Fusionar o subir un tag no publica archivos por sí solo.
 
 ## Qué verifica CI
 
-El [workflow de CI](.github/workflows/ci.yml) valida cada PR en Ubuntu. El check **Release ready** exige versiones compatibles e idénticas en las dos aplicaciones, sin imponer el nombre de la rama.
+`python scripts/package.py version` comprueba que ambos crates tienen la misma versión. En local, ejecuta `cargo clippy --locked --all-targets -- -D warnings`, `cargo test --locked` y `cargo test --locked --manifest-path apps/service-access/Cargo.toml`. Para el smoke del formato de paquete, compila `gnxbox` y ejecuta `python scripts/package.py smoke RUTA_DEL_BINARIO`.
+
+El [workflow de CI](.github/workflows/ci.yml) ejecuta estas comprobaciones por PR en Ubuntu en el check **Release ready**, además de los checks de SDK y sintaxis. No construye ni publica entregas.
 
 | Área | Comprobación automatizada | Qué no demuestra |
 | --- | --- | --- |
@@ -21,21 +23,23 @@ El [workflow de CI](.github/workflows/ci.yml) valida cada PR en Ubuntu. El check
 
 ## Construir los paquetes
 
-En GitHub Actions, selecciona **Offline build**, pulsa **Run workflow** y elige `main`. El flujo genera artefactos, sin crear un tag ni publicar una versión. Las entregas anteriores no contienen este paquete. Conserva el identificador de la ejecución y el commit para reproducirla.
-
-Para trabajar en local, `python scripts/ci.py check` requiere Python 3.11+, Rust con Clippy, `protoc`, Go con soporte para `-race` y Bash. La máquina de construcción puede obtener dependencias e imágenes por red. El equipo de destino no necesita hacerlo.
-
-Ejecuta la receta en cada plataforma nativa. Sustituye `PLATFORM` por `linux-x86_64`, `linux-arm64`, `macos-arm64` o `windows-x86_64`, `FUNGI_ARCHIVE` por la ruta del archivo oficial de Fungi para ese destino y `OUTPUT` por el directorio de salida:
+La receta principal corre en una máquina nativa por plataforma, sin Actions. Prepara Rust, Python 3.11+, `protoc`, el archivo oficial de Fungi para la plataforma y la caché de Cargo. Si aún no tienes la caché, usa una máquina con acceso a las fuentes o importa una caché preparada:
 
 ```sh
-python scripts/ci.py release PLATFORM FUNGI_ARCHIVE OUTPUT [--host-dir DIR]
+cargo fetch --locked
+cargo fetch --locked --manifest-path apps/service-access/Cargo.toml
 ```
 
-Solo en Linux x86_64 es obligatorio preparar `DIR` y pasarlo a la receta. Usa un directorio dedicado y una imagen limpia, sin datos de sesiones reales:
+Para **Linux x86_64**, prepara una sola vez la imagen limpia y sus insumos, en un equipo de preparación conectado. Conserva el directorio y su manifiesto para reutilizarlos; nunca uses discos de sesiones reales.
 
 ```sh
 sudo bash scripts/prepare-host.sh DIR
-python scripts/ci.py release linux-x86_64 FUNGI_ARCHIVE OUTPUT --host-dir DIR
+python scripts/package.py build linux-x86_64 FUNGI_ARCHIVE OUTPUT --host-dir DIR
+python scripts/package.py verify OUTPUT --platform linux-x86_64
 ```
 
-En las otras tres plataformas omite `--host-dir`. Reúne los cuatro archivos `gnxbox-vVERSION-PLATFORM.tar.gz` (`.zip` en Windows) en `target/dist` y ejecuta `python scripts/ci.py verify target/dist` para verificar los paquetes y generar el `SHA256SUMS.txt` externo. Entrega al usuario el archivo de su plataforma y las [instrucciones de verificación](README.md#usar-el-paquete-sin-conexión).
+Para Linux ARM64, macOS ARM64 o Windows x86_64, usa el comando `build` con su plataforma y omite `--host-dir`: producen clientes sin KVM. `build` usa Cargo con `--locked --offline`, no descarga insumos y falla si falta alguno.
+
+Para distribuir la matriz, reúne los cuatro archivos y sus `.sha256` en una carpeta nueva y ejecuta `python scripts/package.py verify CARPETA` desde la revisión correspondiente. Conserva juntos los instalables y el manifiesto `SHA256SUMS.txt`. Puedes transferirlos por LAN o medios locales. Si los publicas en GitHub, sube esos mismos archivos al tag correspondiente desde una revisión aprobada de `main`; no recompiles para el espejo ni reemplaces archivos publicados.
+
+El workflow manual [Offline build](.github/workflows/offline.yml) es un adaptador opcional para quienes no tengan cada plataforma nativa. Ejecuta la misma receta, deja artefactos de CI y no publica releases.

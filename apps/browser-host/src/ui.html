@@ -3,1167 +3,1056 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Gnxbox · Firecracker Chrome MicroVMs</title>
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="no-referrer">
+<title>Quetzal · Browser Host</title>
 <script>
-(function(){
-  const saved = localStorage.getItem("gnxbox_theme");
-  const pref = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
-  document.documentElement.setAttribute("data-theme", saved || pref);
-})();
+const themePreference = matchMedia("(prefers-color-scheme: dark)");
+let themeOverride;
+try { themeOverride = localStorage.getItem("gnxbox_theme"); } catch {}
+function applyTheme() {
+  document.documentElement.dataset.theme =
+    themeOverride === "light" || themeOverride === "dark" ? themeOverride : themePreference.matches ? "dark" : "light";
+}
+applyTheme();
 </script>
 <style>
-  :root, [data-theme="dark"] {
-    --bg: #090c12;
-    --bg-glow: rgba(249,115,22,0.11);
-    --surface: #111622;
-    --surface-2: #171e2e;
-    --surface-hover: #1e273b;
-    --input: #0b0f18;
-    --border: rgba(148,163,184,0.14);
-    --border-hi: rgba(148,163,184,0.26);
-    --text: #eef2f8;
-    --muted: #8b9bb4;
-    --accent: #f97316;
-    --accent-hover: #fb923c;
-    --accent-fg: #0b0e14;
-    --accent-soft: rgba(249,115,22,0.14);
-    --green: #10b981;
-    --green-fg: #6ee7b7;
-    --green-soft: rgba(16,185,129,0.14);
-    --green-border: rgba(16,185,129,0.38);
-    --blue: #38bdf8;
-    --blue-fg: #7dd3fc;
-    --blue-soft: rgba(56,189,248,0.13);
-    --blue-border: rgba(56,189,248,0.34);
-    --amber: #f59e0b;
-    --amber-fg: #fde68a;
-    --amber-soft: rgba(245,158,11,0.14);
-    --amber-border: rgba(245,158,11,0.42);
-    --red: #ef4444;
-    --red-fg: #fca5a5;
-    --red-soft: rgba(239,68,68,0.13);
-    --red-border: rgba(239,68,68,0.36);
-    --shadow: 0 1px 2px rgba(0,0,0,0.35), 0 10px 28px rgba(0,0,0,0.28);
-    --shadow-lg: 0 24px 64px rgba(0,0,0,0.65);
-    --overlay: rgba(5,7,12,0.74);
-    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, system-ui, sans-serif;
-  }
-  [data-theme="light"] {
-    --bg: #f5f7fb;
-    --bg-glow: rgba(249,115,22,0.09);
-    --surface: #ffffff;
-    --surface-2: #f8fafc;
-    --surface-hover: #f1f5f9;
-    --input: #f8fafc;
-    --border: rgba(15,23,42,0.09);
-    --border-hi: rgba(15,23,42,0.18);
-    --text: #0f172a;
-    --muted: #64748b;
-    --accent: #ea580c;
-    --accent-hover: #c2410c;
-    --accent-fg: #ffffff;
-    --accent-soft: rgba(234,88,12,0.10);
-    --green: #059669;
-    --green-fg: #047857;
-    --green-soft: rgba(16,185,129,0.11);
-    --green-border: rgba(5,150,105,0.28);
-    --blue: #0284c7;
-    --blue-fg: #0369a1;
-    --blue-soft: rgba(2,132,199,0.10);
-    --blue-border: rgba(2,132,199,0.28);
-    --amber: #d97706;
-    --amber-fg: #b45309;
-    --amber-soft: rgba(245,158,11,0.12);
-    --amber-border: rgba(217,119,6,0.32);
-    --red: #dc2626;
-    --red-fg: #b91c1c;
-    --red-soft: rgba(220,38,38,0.09);
-    --red-border: rgba(220,38,38,0.28);
-    --shadow: 0 1px 3px rgba(15,23,42,0.05), 0 8px 24px rgba(15,23,42,0.04);
-    --shadow-lg: 0 24px 64px rgba(15,23,42,0.18);
-    --overlay: rgba(15,23,42,0.42);
-  }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0;
-    background: radial-gradient(1000px 460px at 10% -8%, var(--bg-glow), transparent 62%), var(--bg);
-    color: var(--text);
-    font-family: var(--sans);
-    font-size: 14px;
-    line-height: 1.5;
-    min-height: 100vh;
-    transition: background .2s ease, color .2s ease;
-    -webkit-font-smoothing: antialiased;
-  }
-  a { color: var(--blue-fg); text-decoration: none; }
-  a:hover { text-decoration: underline; }
-  code, .mono { font-family: var(--mono); font-size: 12px; }
-  .icon { width: 14px; height: 14px; flex: 0 0 auto; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-  .wrap { max-width: 1200px; margin: 0 auto; padding: 24px 20px 40px; }
-
-  /* Header */
-  header {
-    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
-    gap: 14px; padding-bottom: 20px; border-bottom: 1px solid var(--border); margin-bottom: 22px;
-  }
-  .brand { display: flex; align-items: center; gap: 13px; }
-  .logo {
-    width: 40px; height: 40px; border-radius: 12px;
-    background: linear-gradient(135deg, #f97316, #dc2626);
-    display: grid; place-items: center; color: #fff;
-    box-shadow: 0 6px 20px rgba(249,115,22,0.32);
-  }
-  .logo svg { width: 21px; height: 21px; fill: currentColor; stroke: none; }
-  .brand h1 { margin: 0; font-size: 20px; font-weight: 750; letter-spacing: -0.025em; display: flex; align-items: center; gap: 8px; }
-  .brand .sub { color: var(--muted); font-size: 12.5px; margin-top: 2px; }
-  .header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-
-  /* Stats strip */
-  .stats {
-    display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-    gap: 14px; margin-bottom: 22px;
-  }
-  .stat {
-    background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
-    padding: 15px 18px; box-shadow: var(--shadow);
-  }
-  .stat .label { color: var(--muted); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; }
-  .stat .val { font-size: 24px; font-weight: 750; margin-top: 5px; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
-  .stat .sub { color: var(--muted); font-size: 12px; margin-top: 2px; }
-
-  /* Buttons */
-  button, .btn {
-    appearance: none; border: 1px solid var(--border-hi); background: var(--surface-2);
-    color: var(--text); border-radius: 9px; padding: 7px 13px; font-size: 12.5px;
-    font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
-    transition: background .14s, border-color .14s, box-shadow .14s, transform .06s;
-    white-space: nowrap;
-  }
-  button:hover, .btn:hover { background: var(--surface-hover); text-decoration: none; }
-  button:active, .btn:active { transform: translateY(1px); }
-  button:disabled { opacity: 0.5; cursor: not-allowed; }
-  .btn-primary {
-    background: var(--accent); border-color: var(--accent); color: var(--accent-fg);
-    box-shadow: 0 2px 10px rgba(249,115,22,0.28);
-  }
-  .btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
-  .btn-green { background: var(--green-soft); border-color: var(--green-border); color: var(--green-fg); }
-  .btn-blue { background: var(--blue-soft); border-color: var(--blue-border); color: var(--blue-fg); }
-  .btn-red { background: var(--red-soft); border-color: var(--red-border); color: var(--red-fg); }
-  .btn-ghost { background: transparent; border-color: var(--border); color: var(--muted); }
-  .btn-ghost:hover { color: var(--text); background: var(--surface-hover); }
-  .btn-sm { padding: 5px 10px; font-size: 12px; border-radius: 7px; }
-  .btn-xs { padding: 3px 8px; font-size: 11px; border-radius: 6px; }
-
-  /* Badges */
-  .badge {
-    display: inline-flex; align-items: center; gap: 5px;
-    padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 650;
-    border: 1px solid var(--border); background: var(--surface-2); color: var(--muted);
-    letter-spacing: 0.02em;
-  }
-  .badge-run { background: var(--green-soft); border-color: var(--green-border); color: var(--green-fg); }
-  .badge-frozen { background: var(--blue-soft); border-color: var(--blue-border); color: var(--blue-fg); }
-  .badge-warn { background: var(--amber-soft); border-color: var(--amber-border); color: var(--amber-fg); }
-  .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
-  .dot-pulse { animation: pulse 1.8s infinite; }
-  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.35; } }
-
-  /* Session cards */
-  .grid {
-    display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
-    gap: 16px; margin-bottom: 22px;
-  }
-  .routes-panel {
-    background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
-    padding: 18px 20px; margin-bottom: 22px; box-shadow: var(--shadow);
-  }
-  .routes-head {
-    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
-    gap: 12px; margin-bottom: 12px;
-  }
-  .route-form {
-    display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px;
-  }
-  .route-form input { flex: 1 1 220px; width: auto; }
-  .route-form select { flex: 0 1 170px; width: auto; }
-  .route-chips { display: flex; flex-wrap: wrap; gap: 8px; }
-  .route-chip {
-    display: inline-flex; align-items: center; gap: 8px;
-    padding: 5px 8px 5px 11px; border-radius: 9px;
-    background: var(--surface-2); border: 1px solid var(--border);
-    font-family: var(--mono); font-size: 12px;
-  }
-  .route-arrow { color: var(--muted); }
-  .route-target { color: var(--accent); font-weight: 700; }
-  @media (max-width: 520px) { .grid { grid-template-columns: 1fr; } }
-  .card {
-    background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
-    padding: 18px; display: flex; flex-direction: column; gap: 13px;
-    box-shadow: var(--shadow); cursor: pointer;
-    transition: border-color .15s, box-shadow .15s, transform .12s;
-  }
-  .card:hover { border-color: var(--border-hi); }
-  .card.selected {
-    border-color: var(--accent);
-    box-shadow: 0 0 0 1px rgba(249,115,22,0.35), var(--shadow);
-  }
-  .card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-  .card-title { display: flex; align-items: center; gap: 9px; font-weight: 750; font-size: 16px; letter-spacing: -0.01em; }
-  .meta-row {
-    display: flex; flex-wrap: wrap; gap: 6px 14px; color: var(--muted); font-size: 12px;
-    font-family: var(--mono); font-variant-numeric: tabular-nums;
-  }
-  .actions { display: flex; flex-wrap: wrap; gap: 7px; }
-  .snaps {
-    display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
-    padding-top: 11px; border-top: 1px solid var(--border);
-  }
-  .snap-chip {
-    display: inline-flex; align-items: center; gap: 6px;
-    background: var(--surface-2); border: 1px solid var(--border); border-radius: 7px;
-    padding: 3px 5px 3px 9px; font-family: var(--mono); font-size: 11.5px; color: var(--text);
-  }
-  .snap-chip button { padding: 2px 6px; font-size: 10.5px; border-radius: 5px; border-color: var(--border); }
-
-  /* Detail Panel */
-  .detail {
-    background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
-    padding: 20px; box-shadow: var(--shadow);
-  }
-  .detail-head {
-    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
-    gap: 14px; padding-bottom: 16px; border-bottom: 1px solid var(--border); margin-bottom: 18px;
-  }
-  .endpoints { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
-  .pill-link {
-    display: inline-flex; align-items: center; gap: 5px;
-    padding: 3px 9px; border-radius: 7px; font-family: var(--mono); font-size: 11.5px;
-    background: var(--surface-2); border: 1px solid var(--border); color: var(--muted);
-    cursor: pointer; transition: color .14s, border-color .14s;
-  }
-  .pill-link:hover { color: var(--text); border-color: var(--border-hi); text-decoration: none; }
-  .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
-  @media (max-width: 860px) { .detail-grid { grid-template-columns: 1fr; } }
-  .section-title {
-    font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
-    color: var(--muted); margin: 0 0 8px 0; display: flex; align-items: center; justify-content: space-between;
-  }
-  .mode-wrap { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; }
-  @media (max-width: 860px) { .mode-wrap { align-items: flex-start; } }
-  .mode-hint { font-size: 11.5px; color: var(--muted); }
-  .seg {
-    display: inline-flex; background: var(--input); border: 1px solid var(--border);
-    border-radius: 10px; padding: 3px; gap: 3px;
-  }
-  .seg button { border: none; background: transparent; padding: 5px 12px; font-size: 12px; color: var(--muted); border-radius: 7px; }
-  .seg button:hover { color: var(--text); background: var(--surface-hover); }
-  .seg button.active { background: var(--accent); color: var(--accent-fg); box-shadow: 0 1px 6px rgba(249,115,22,0.28); }
-
-  textarea, input, select {
-    width: 100%; background: var(--input); color: var(--text); border: 1px solid var(--border);
-    border-radius: 10px; padding: 10px 12px; font-family: var(--mono); font-size: 12.5px;
-    transition: border-color .14s;
-  }
-  textarea:focus, input:focus, select:focus { outline: none; border-color: var(--accent); }
-  textarea { min-height: 152px; resize: vertical; line-height: 1.55; }
-  .list-box {
-    background: var(--input); border: 1px solid var(--border); border-radius: 10px;
-    max-height: 220px; overflow-y: auto;
-  }
-  .list-item {
-    display: flex; align-items: center; justify-content: space-between; gap: 8px;
-    padding: 8px 11px; border-bottom: 1px solid var(--border); font-size: 12px;
-  }
-  .list-item:last-child { border-bottom: none; }
-  .audit-wrap { margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--border); }
-  .audit-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-  .audit-list {
-    background: var(--input); border: 1px solid var(--border); border-radius: 10px;
-    max-height: 280px; overflow-y: auto;
-  }
-  .audit-row {
-    display: grid; grid-template-columns: 74px 60px 108px 1fr;
-    align-items: center; gap: 8px; padding: 7px 11px;
-    border-bottom: 1px solid var(--border); font-size: 12px;
-  }
-  @media (max-width: 720px) { .audit-row { grid-template-columns: 64px 96px 1fr; } .audit-src { display: none; } }
-  .audit-row:last-child { border-bottom: none; }
-  .audit-ts { color: var(--muted); font-family: var(--mono); font-size: 11px; font-variant-numeric: tabular-nums; }
-  .audit-src {
-    font-family: var(--mono); font-size: 10.5px; text-transform: uppercase;
-    color: var(--muted); text-align: center; padding: 1px 5px; border-radius: 5px;
-    background: var(--surface-2); border: 1px solid var(--border);
-  }
-  .act-badge {
-    display: inline-block; text-align: center; font-family: var(--mono);
-    font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 6px;
-    border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
-  }
-  .act-nav { background: var(--blue-soft); border-color: var(--blue-border); color: var(--blue-fg); }
-  .act-route { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
-  .act-input { background: var(--amber-soft); border-color: var(--amber-border); color: var(--amber-fg); }
-  .act-ok { background: var(--green-soft); border-color: var(--green-border); color: var(--green-fg); }
-  .audit-detail { font-family: var(--mono); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .empty { color: var(--muted); font-size: 12.5px; padding: 18px 12px; text-align: center; }
-
-  .pending-box {
-    background: var(--amber-soft); border: 1px solid var(--amber-border);
-    border-radius: 12px; padding: 14px; margin-bottom: 16px;
-  }
-
-  /* Modal & Auth overlay */
-  .overlay {
-    position: fixed; inset: 0; background: var(--overlay); backdrop-filter: blur(6px);
-    display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50;
-  }
-  .overlay.open { display: flex; }
-  .modal {
-    background: var(--surface); border: 1px solid var(--border-hi); border-radius: 16px;
-    width: 100%; max-width: 460px; padding: 22px; box-shadow: var(--shadow-lg);
-  }
-  .modal h2 { margin: 0 0 6px 0; font-size: 17px; font-weight: 750; }
-  .modal p { margin: 0 0 16px 0; color: var(--muted); font-size: 13px; }
-  .field { margin-bottom: 13px; }
-  .field label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 5px; }
-  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-
-  /* Toast */
-  #toast {
-    position: fixed; bottom: 20px; right: 20px; max-width: 460px;
-    background: var(--surface); border: 1px solid var(--border-hi); color: var(--text);
-    padding: 10px 15px; border-radius: 10px; font-size: 12.5px; font-family: var(--mono);
-    box-shadow: var(--shadow-lg); opacity: 0; pointer-events: none;
-    transform: translateY(10px); transition: opacity .18s, transform .18s; z-index: 90;
-  }
-  #toast.show { opacity: 1; transform: translateY(0); }
-  #toast.err { border-color: var(--red-border); color: var(--red-fg); }
+:root {
+  /* Brand tokens from docs/brand.css, embedded so the host serves only this page. */
+  --ink: #10263b; --jade: #006956; --mint: #8ce4cf; --gold: #ffbf66;
+  --line: #cbd6df; --muted: #425b70; --paper: #f5f8fa; --accent: #bf4a32;
+  --display: Georgia, serif; --sans: system-ui, sans-serif; --mono: ui-monospace, Consolas, monospace;
+  --text: var(--ink); --surface: #fff; --soft: #eaf1f4;
+  --brand: var(--jade); --on-brand: #fff; --wash: #e8f5f0;
+  --warning: #75500f; --warning-bg: #fff3db; --danger: #a73522; --danger-bg: #fdf0ed;
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --text: #e4edf3; --surface: #152938; --paper: #101f2c; --soft: #1c3345;
+  --muted: #b0c2cf; --line: #405a6c; --brand: var(--mint); --on-brand: #10263b;
+  --wash: #173e3b; --warning: var(--gold); --warning-bg: #403321; --danger: #ffa693; --danger-bg: #4a2b2a;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--paper); color: var(--text); font: 0.875rem/1.5 var(--sans); }
+h1, h2, h3, p { margin: 0; }
+h1 { font: 2.6rem/1.05 var(--display); letter-spacing: -.045em; }
+h2 { font-size: 1.14rem; line-height: 1.25; }
+h3 { font-size: .9rem; }
+p + p { margin-top: .5rem; }
+a { color: var(--brand); }
+code, .mono { font: .83em/1.45 var(--mono); }
+:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
+button, input, select, textarea { color: inherit; font: inherit; }
+button, .button {
+  display: inline-flex; align-items: center; justify-content: center; gap: .4rem;
+  min-height: 38px; padding: .4rem .75rem; border: 1px solid var(--line);
+  border-radius: 7px; background: var(--surface); color: var(--text);
+  font-weight: 650; text-decoration: none; text-align: center; cursor: pointer;
+}
+button:hover:not(:disabled, [aria-disabled="true"]), .button:hover { background: var(--soft); }
+button:disabled, button[aria-disabled="true"] { opacity: .6; cursor: not-allowed; }
+.primary { background: var(--brand); color: var(--on-brand); border-color: var(--brand); }
+button.primary:hover:not(:disabled, [aria-disabled="true"]), .button.primary:hover { background: var(--brand); filter: brightness(.9); }
+.danger { color: var(--danger); }
+.compact { min-height: 34px; font-size: .8rem; padding-inline: .55rem; }
+input, select, textarea {
+  min-height: 38px; min-width: 0; max-width: 100%; width: 100%; padding: .45rem .6rem;
+  border: 1px solid var(--line); border-radius: 7px; background: var(--surface);
+}
+textarea { min-height: 7rem; resize: vertical; font: .83rem/1.5 var(--mono); }
+label { font-size: .81rem; font-weight: 650; }
+.field { display: grid; gap: .3rem; min-width: 0; align-content: start; }
+.wrap { width: min(100% - 3rem, 84rem); margin-inline: auto; }
+.topbar { background: var(--ink); color: #fff; }
+.topbar .wrap, .heading, .bar { display: flex; align-items: center; justify-content: space-between; gap: .8rem; flex-wrap: wrap; }
+.topbar .wrap { min-height: 68px; padding-block: .65rem; }
+.brand { display: flex; align-items: center; gap: .66rem; }
+.brand svg { width: 35px; height: 37px; padding: 4px; background: #f5f8fa; border-radius: 7px; }
+.wordmark { font: 1.42rem/1 var(--display); letter-spacing: -.025em; }
+.topbar small { display: block; margin-top: .25rem; color: #b7cad9; font-size: .69rem; }
+.top-actions, .actions { display: flex; gap: .45rem; flex-wrap: wrap; align-items: center; }
+.topbar button, .topbar a { color: #fff; border-color: #536c7e; background: transparent; }
+.topbar button:hover:not(:disabled), .topbar a:hover { background: #254258; }
+.topbar :focus-visible { outline-color: var(--mint); }
+main { padding-block: 1.7rem 3rem; }
+.heading { margin-bottom: 1rem; }
+.heading p { margin-top: .4rem; }
+.eyebrow { color: var(--brand); font-weight: 750; text-transform: uppercase; letter-spacing: .13em; font-size: .68rem; margin-bottom: .4rem; }
+.muted, .hint { color: var(--muted); }
+.hint { font-size: .79rem; }
+.overview { display: flex; flex-wrap: wrap; gap: 0; margin-bottom: 1.25rem; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+.metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); flex: 2 1 31rem; margin: 0; }
+.metrics div, .connection { min-width: 0; padding: .65rem .85rem; }
+.metrics div + div, .connection { border-left: 1px solid var(--line); }
+.metrics dt { color: var(--muted); font-size: .72rem; }
+.metrics dd { margin: .1rem 0 0; font-weight: 700; font-size: 1.12rem; font-variant-numeric: tabular-nums; }
+.connection { display: grid; align-content: center; gap: .1rem; flex: 1 1 13rem; border-left: 0; box-shadow: inset 1px 0 var(--line); }
+.host-state { display: flex; align-items: center; gap: .45rem; font-weight: 700; }
+.host-state::before, .state::before { content: ""; width: .44rem; height: .44rem; background: currentColor; border-radius: 50%; flex: none; }
+.host-state[data-state="ready"] { color: var(--brand); }
+.host-state[data-state="error"] { color: var(--danger); }
+#health-sub { overflow-wrap: anywhere; }
+.workspace { display: grid; grid-template-columns: minmax(13.5rem, 1fr) minmax(0, 3fr); gap: 1rem; align-items: start; }
+.panel { min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+.queue-head, .section { padding: .95rem 1rem; }
+.queue-head { border-bottom: 1px solid var(--line); }
+.section + .section { border-top: 1px solid var(--line); }
+.session-list { display: grid; gap: .25rem; padding: .4rem; max-height: 70vh; overflow-y: auto; }
+.session-row {
+  display: grid; justify-items: start; justify-content: stretch; gap: .4rem; width: 100%; min-width: 0; min-height: 62px;
+  border: 1px solid transparent; text-align: left; padding: .65rem .7rem; overflow-wrap: anywhere;
+}
+.session-row[aria-current="true"] { background: var(--wash); border-color: var(--brand); }
+.session-row strong { width: 100%; }
+.row-meta { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem; color: var(--muted); font-size: .72rem; }
+.state, .tag {
+  display: inline-flex; align-items: center; gap: .35rem; border-radius: 6px;
+  padding: .15rem .43rem; background: var(--soft); color: var(--muted); font-size: .71rem; font-weight: 700;
+}
+.state.running { color: var(--brand); background: var(--wash); }
+.tag.warn { color: var(--warning); background: var(--warning-bg); }
+.detail-head { display: grid; gap: .65rem; }
+.session-heading { font: 1.95rem/1.15 var(--display); overflow-wrap: anywhere; }
+.detail-meta { display: flex; flex-wrap: wrap; gap: .35rem .85rem; color: var(--muted); }
+.section h3, #routes-panel h2 { margin-bottom: .4rem; }
+.section .bar h3, .queue-head h2 { margin: 0; }
+.endpoints { display: flex; flex-wrap: wrap; gap: .3rem .65rem; align-items: center; }
+.endpoint { overflow-wrap: anywhere; text-align: left; }
+.two-col { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .85rem; }
+.stack { display: grid; gap: .65rem; min-width: 0; align-content: start; }
+.subpanel { display: grid; align-content: start; min-width: 0; gap: .6rem; }
+.list-box { min-width: 0; background: var(--paper); border: 1px solid var(--line); border-radius: 7px; max-height: 15rem; overflow: auto; }
+.list-item { display: flex; gap: .45rem; align-items: center; justify-content: space-between; padding: .45rem .6rem; overflow-wrap: anywhere; }
+.list-item + .list-item, .audit-row + .audit-row { border-top: 1px solid var(--line); }
+.list-item .actions { flex-shrink: 0; }
+.pending { padding: .7rem; border-radius: 7px; color: var(--warning); background: var(--warning-bg); }
+.pending .list-item { padding-inline: 0; }
+.blank { padding: .8rem; color: var(--muted); font-size: .82rem; overflow-wrap: anywhere; }
+.error { color: var(--danger); overflow-wrap: anywhere; }
+.diff-row b { color: var(--brand); }
+.diff-row[data-kind="modified"] b { color: var(--warning); }
+.diff-row[data-kind="removed"] b { color: var(--danger); }
+.audit-row { display: grid; grid-template-columns: auto auto minmax(6rem, auto) minmax(0, 1fr); align-items: start; gap: .4rem .6rem; padding: .45rem .6rem; overflow-wrap: anywhere; }
+.audit-row time { color: var(--muted); }
+.audit-controls, .route-form { display: flex; flex-wrap: wrap; align-items: end; gap: .5rem; }
+.audit-controls .field { flex: 1 1 8rem; }
+#routes-panel { margin-top: 1rem; }
+.route-form .field { flex: 1 1 11rem; }
+.route-rule .mono { flex: 1; }
+.route-rules:not(:empty) { margin-top: .5rem; }
+#default-route-field { flex: 0 1 14rem; }
+dialog { width: min(28rem, calc(100% - 2rem)); max-height: calc(100% - 2rem); overflow: auto; padding: 1.2rem; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--text); }
+dialog::backdrop { background: #081824b8; }
+dialog form { display: grid; gap: .8rem; }
+dialog .actions { justify-content: flex-end; }
+#toast { position: fixed; z-index: 1; right: 1rem; bottom: 1rem; max-width: min(29rem, calc(100% - 2rem)); pointer-events: none; }
+#toast:not(:empty) { padding: .7rem .9rem; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 5px 22px #08182426; overflow-wrap: anywhere; }
+.skip { position: fixed; inset: .5rem auto auto .5rem; z-index: 2; background: var(--surface); padding: .4rem .7rem; }
+.skip:not(:focus) { clip-path: inset(50%); }
+@media (max-width: 62rem) {
+  .connection { box-shadow: none; }
+  .overview { display: grid; }
+  .connection { border-top: 1px solid var(--line); }
+  .section.two-col, .section .two-col { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 44rem) {
+  .wrap { width: calc(100% - 1.5rem); }
+  main { padding-top: 1.1rem; }
+  h1 { font-size: 2.1rem; }
+  .workspace { grid-template-columns: minmax(0, 1fr); }
+  .session-list { max-height: 17rem; }
+  .route-form .field, #default-route-field { flex-basis: 100%; }
+  .audit-row { grid-template-columns: repeat(3, minmax(0, auto)); justify-content: start; }
+  .audit-row .audit-detail { grid-column: 1 / -1; }
+  .pending .list-item { flex-wrap: wrap; }
+}
+@media (pointer: coarse) {
+  button, .button, input, select, .compact { min-height: 44px; }
+}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header>
+<a class="skip" href="#workspace-main">Skip to sessions</a>
+<header class="topbar">
+  <div class="wrap">
     <div class="brand">
-      <div class="logo" aria-hidden="true">
-        <svg viewBox="0 0 24 24"><path d="M12.7 2.2c.2 2.4-.9 4.3-2.4 5.8C8.6 9.7 7.5 11.4 7.5 13.7a4.5 4.5 0 0 0 9 0c0-1.6-.6-3-1.6-4.1-.2 1.2-.9 2-1.8 2.4.7-1.7.8-4-.4-9.8ZM12 22a7 7 0 0 1-7-7c0-3.2 1.8-5.6 3.7-7.5 1.1-1.1 2-2.4 2.1-4.5 3.6 1.8 5.2 4.9 4.9 7.8.8-.6 1.3-1.4 1.6-2.4A7 7 0 0 1 19 15a7 7 0 0 1-7 7Z"/></svg>
-      </div>
-      <div>
-        <h1>Gnxbox <span class="badge" id="ver-badge">v—</span></h1>
-        <div class="sub" id="health-sub">Firecracker Chrome MicroVMs · Connecting…</div>
-      </div>
+      <svg viewBox="0 0 144 144" aria-hidden="true">
+        <defs>
+          <linearGradient id="quetzal-left" x2="100%" y2="75%"><stop stop-color="#8a73f8"/><stop offset="1" stop-color="#244697"/></linearGradient>
+          <linearGradient id="quetzal-right" x1="100%" x2="0" y2="75%"><stop stop-color="#51e5ad"/><stop offset="1" stop-color="#007992"/></linearGradient>
+          <linearGradient id="quetzal-tail" x2="75%" y2="100%"><stop stop-color="#244b96"/><stop offset="1" stop-color="#25b79f"/></linearGradient>
+          <linearGradient id="quetzal-chest" x2="35%" y2="100%"><stop stop-color="#ff795f"/><stop offset="1" stop-color="#bf276c"/></linearGradient>
+          <linearGradient id="quetzal-crest" x2="70%" y2="95%"><stop stop-color="#baff8e"/><stop offset=".48" stop-color="#36d59b"/><stop offset="1" stop-color="#007c8a"/></linearGradient>
+          <linearGradient id="quetzal-bill" x2="50%" y2="100%"><stop stop-color="#fff29c"/><stop offset="1" stop-color="#efa43a"/></linearGradient>
+        </defs>
+        <path fill="url(#quetzal-tail)" d="m62 96 12 7-9 19-16 13 10-26Zm18 6 10-8 5 19 14 16-16-5Z"/>
+        <path fill="url(#quetzal-left)" d="M8 44h30l28 18 8 22-24-7-22-17H20Zm10 22h8l25 18 21 6-7 14-23-12Z"/>
+        <path fill="url(#quetzal-right)" d="M136 38h-30L78 56l-8 22 24-7 22-17h8Zm-10 22h-8L93 78l-21 6 7 14 23-12Z"/>
+        <path fill="url(#quetzal-chest)" d="m72 55 19 21-5 22-14 17-14-17-5-22Z"/>
+        <path fill="url(#quetzal-crest)" d="M47 47c2-15 12-26 25-33l-2 8 12-7-2 8c11 4 17 12 17 23l-8 25-17-8-17 8Z"/>
+        <path fill="#113951" d="m54 44 14 5-8 4Zm36-2-14 7 8 3Z"/>
+        <path fill="url(#quetzal-bill)" d="m72 49 8 9-8 11-8-11Z"/>
+      </svg>
+      <div><div class="wordmark">Quetzal</div><small>Browser Host</small></div>
     </div>
-    <div class="header-actions">
-      <button class="btn-primary" onclick="openCreateModal()">
-        <svg class="icon" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
-        New MicroVM
-      </button>
-      <button onclick="refreshAll()" title="Refresh">
-        <svg class="icon" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
-        Refresh
-      </button>
-      <button id="theme-btn" onclick="toggleTheme()" title="Switch Dark / Light mode"></button>
-      <button class="btn-ghost" onclick="openAuthModal()" title="API Token">
-        <svg class="icon" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m21 2-9.6 9.6M15.5 7.5 19 11"/></svg>
-        Token
-      </button>
-    </div>
-  </header>
-
-  <div class="stats">
-    <div class="stat">
-      <div class="label">Active MicroVMs</div>
-      <div class="val" id="stat-running" style="color:var(--green)">0</div>
-      <div class="sub" id="stat-total">0 total sessions</div>
-    </div>
-    <div class="stat">
-      <div class="label">Frozen / Stopped</div>
-      <div class="val" id="stat-frozen" style="color:var(--blue)">0</div>
-      <div class="sub">0 MiB RAM · ~5 ms thaw</div>
-    </div>
-    <div class="stat">
-      <div class="label">Total Host RSS</div>
-      <div class="val" id="stat-rss">0.0 MiB</div>
-      <div class="sub" id="stat-idle">Auto-idle: —</div>
-    </div>
-    <div class="stat">
-      <div class="label">Pending Approvals</div>
-      <div class="val" id="stat-pending" style="color:var(--amber)">0</div>
-      <div class="sub">Freeze-on-Ask queue</div>
+    <div class="top-actions">
+      <a class="button compact" id="routes-link" href="#routes-panel" hidden>Domain routing</a>
+      <button class="compact" id="theme-btn" type="button">Dark mode</button>
+      <button class="compact" id="token-btn" type="button">API token</button>
     </div>
   </div>
-
-  <div class="grid" id="sessions-grid">
-    <div class="empty">Waiting for authentication…</div>
-  </div>
-
-  <div class="routes-panel" id="routes-panel" style="display:none">
-    <div class="routes-head">
-      <div>
-        <div style="font-weight:750;font-size:15px;letter-spacing:-0.01em">Domain Auto-Routing <span class="badge" style="margin-left:6px">Multi-Account Containers</span></div>
-        <div style="color:var(--muted);font-size:12px;margin-top:2px">When using <code>gnxbox cdp-mcp --auto-route</code>, matching domains automatically thaw and open in their dedicated microVM.</div>
-      </div>
-      <div style="display:flex;align-items:center;gap:8px">
-        <span style="font-size:12px;font-weight:600;color:var(--muted)">Default VM</span>
-        <select id="route-default" onchange="saveDefaultRoute()" style="width:auto;padding:5px 10px;font-size:12px"></select>
-      </div>
+</header>
+<main class="wrap" id="workspace-main" tabindex="-1">
+  <div class="heading">
+    <div>
+      <h1>Sessions</h1>
+      <p class="muted">Manage isolated Chrome sessions on this host.</p>
     </div>
-    <div class="route-chips" id="route-chips"></div>
-    <div class="route-form">
-      <input id="route-pattern" placeholder="Domain pattern (e.g. *.linkedin.com)" onkeydown="if(event.key==='Enter')addRouteRule()">
-      <select id="route-target"></select>
-      <button class="btn-primary btn-sm" onclick="addRouteRule()">+ Add Route</button>
+    <div class="actions">
+      <button id="refresh-btn" type="button" disabled>Refresh</button>
+      <button class="primary" id="new-btn" type="button" disabled>+ New session</button>
     </div>
   </div>
-
-  <div class="detail" id="detail-panel" style="display:none">
-    <div class="detail-head">
-      <div>
-        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-          <strong style="font-size:17px;letter-spacing:-0.015em" id="det-name">—</strong>
-          <span class="badge" id="det-state">—</span>
-          <button class="btn-xs" onclick="copyMcpSnippet()">
-            <svg class="icon" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-            Copy Agent Setup
-          </button>
+  <section class="overview" aria-label="Host overview">
+    <dl class="metrics">
+      <div><dt>Running</dt><dd id="stat-running">—</dd></div>
+      <div><dt>Stopped</dt><dd id="stat-stopped">—</dd></div>
+      <div><dt>Host memory</dt><dd id="stat-rss">—</dd></div>
+      <div><dt>Approvals</dt><dd id="stat-pending">—</dd></div>
+    </dl>
+    <div class="connection">
+      <span id="host-state" class="host-state" role="status">Not connected</span>
+      <span class="hint" id="health-sub">Connect with your host API token.</span>
+    </div>
+  </section>
+  <div class="workspace">
+    <section class="panel" aria-labelledby="session-list-title">
+      <div class="queue-head bar"><h2 id="session-list-title">Session list</h2><span class="tag" id="stat-total" hidden></span></div>
+      <div class="session-list" id="sessions-grid"><div class="blank">Waiting for authentication…</div></div>
+    </section>
+    <div class="panel section muted" id="detail-empty">Select a session to view its controls.</div>
+    <section class="panel" id="detail-panel" aria-labelledby="det-name" hidden>
+      <div class="section detail-head">
+        <div>
+          <p class="eyebrow">Selected session</p>
+          <div class="bar"><h2 class="session-heading" id="det-name" tabindex="-1"></h2><span class="state" id="det-state"></span></div>
         </div>
+        <div class="detail-meta mono" id="det-meta"></div>
+        <div class="actions" id="det-actions"></div>
         <div class="endpoints" id="det-endpoints"></div>
       </div>
-      <div class="mode-wrap">
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-          <span style="font-size:12px;font-weight:600;color:var(--muted)">Egress Policy</span>
-          <div class="seg" id="mode-seg">
-            <button data-mode="enforce" onclick="setMode('enforce')">Enforce</button>
-            <button data-mode="ask" onclick="setMode('ask')">Freeze-on-Ask</button>
-            <button data-mode="audit" onclick="setMode('audit')">Audit</button>
+      <div class="section stack" aria-labelledby="egress-title">
+        <div class="bar"><h3 id="egress-title">Domain access</h3></div>
+        <p class="hint error" id="requests-error" hidden></p>
+        <div class="pending" id="det-pending-wrap" hidden>
+          <h3>Waiting for domain approval</h3>
+          <div id="det-pending-list"></div>
+        </div>
+        <div class="two-col">
+          <div class="subpanel">
+            <div class="field">
+              <label for="egress-mode">Egress policy</label>
+              <select id="egress-mode" aria-describedby="mode-hint" disabled>
+                <option value="" disabled>Policy unavailable</option>
+                <option value="enforce">Enforce</option>
+                <option value="ask">Freeze-on-Ask</option>
+                <option value="audit">Audit</option>
+              </select>
+              <p class="hint" id="mode-hint"></p>
+            </div>
+            <form id="allowlist-form" class="subpanel">
+              <div class="field">
+                <label for="det-allowlist">Domain allowlist</label>
+                <textarea id="det-allowlist" spellcheck="false" placeholder="example.gnx&#10;*.github.com" aria-describedby="allowlist-status" disabled></textarea>
+              </div>
+              <p class="hint" id="allowlist-status" role="status">Loading allowlist…</p>
+              <div class="actions"><button id="save-allowlist" class="compact" type="submit" disabled>Save allowlist</button></div>
+            </form>
+          </div>
+          <div class="subpanel">
+            <div><h3>Recently blocked <span class="tag" id="det-blocked-count">—</span></h3><div class="list-box" id="det-blocked-list"></div></div>
+            <div><h3>Audited public domains <span class="tag" id="det-audited-count">—</span></h3><div class="list-box" id="det-audited-list"></div></div>
           </div>
         </div>
-        <div class="mode-hint" id="mode-hint"></div>
       </div>
-    </div>
-
-    <div id="det-pending-wrap" style="display:none" class="pending-box">
-      <div class="section-title" style="color:var(--amber-fg)">
-        <span>Frozen Domain Requests Waiting for Approval</span>
-      </div>
-      <div id="det-pending-list"></div>
-    </div>
-
-    <div class="detail-grid">
-      <div>
-        <div class="section-title">
-          <span>Domain Allowlist</span>
-          <button class="btn-xs btn-primary" onclick="saveAllowlist()">Save Changes</button>
+      <div class="section two-col" aria-label="Snapshots and files">
+        <div class="subpanel">
+          <h3>Snapshots</h3>
+          <div class="list-box" id="det-snapshots"></div>
         </div>
-        <textarea id="det-allowlist" spellcheck="false" placeholder="example.gnx&#10;*.github.com"></textarea>
-
-        <div class="section-title" style="margin-top:18px">
-          <span>Out-of-Band Downloads Diff</span>
-          <div style="display:flex;gap:6px;align-items:center">
-            <select id="det-diff-snap" style="width:auto;padding:3px 9px;font-size:11.5px;border-radius:7px"></select>
-            <button class="btn-xs" onclick="runDiff()">Run Diff</button>
-          </div>
-        </div>
-        <div class="list-box" id="det-diff-out"><div class="empty">Compare /home/browser/Downloads against a snapshot without entering the VM.</div></div>
-      </div>
-
-      <div>
-        <div class="section-title">
-          <span>Recent Blocked Domains</span>
-          <span class="mono" id="det-blocked-count">0</span>
-        </div>
-        <div class="list-box" id="det-blocked-list"><div class="empty">None blocked</div></div>
-
-        <div class="section-title" style="margin-top:18px">
-          <span>Recent Audited Public Domains</span>
-          <span class="mono" id="det-audited-count">0</span>
-        </div>
-        <div class="list-box" id="det-audited-list"><div class="empty">No audited domains yet</div></div>
-      </div>
-    </div>
-
-    <div class="audit-wrap">
-      <div class="section-title" style="margin-bottom:10px">
-        <span>Live MCP &amp; CDP Action Audit Trail <span class="mono" id="det-audit-count" style="margin-left:6px">0</span></span>
-        <div class="audit-bar">
-          <select id="audit-src-filter" onchange="renderAudit()" style="width:auto;padding:3px 8px;font-size:11.5px;border-radius:7px">
-            <option value="all">All sources</option>
-            <option value="mcp">MCP only</option>
-            <option value="cdp">CDP only</option>
-            <option value="control">Control only</option>
-          </select>
-          <input id="audit-search" oninput="renderAudit()" placeholder="Filter actions/URLs…" style="width:170px;padding:4px 9px;font-size:11.5px;border-radius:7px">
-          <button class="btn-xs btn-ghost" onclick="clearAuditLog()">Clear</button>
+        <div class="subpanel">
+          <form class="audit-controls" id="diff-form">
+            <div class="field"><label for="det-diff-snap">Compare downloads with a snapshot</label><select id="det-diff-snap" disabled></select></div>
+            <button class="compact" id="diff-submit" type="submit" disabled>Run diff</button>
+          </form>
+          <div class="list-box" id="det-diff-out" role="status"></div>
         </div>
       </div>
-      <div class="audit-list" id="det-audit-list"><div class="empty">No MCP or CDP actions recorded for this session yet.</div></div>
-    </div>
+      <div class="section stack" aria-labelledby="audit-title">
+        <div class="bar"><h3 id="audit-title">Action audit <span class="tag" id="det-audit-count">—</span></h3></div>
+        <div class="audit-controls">
+          <div class="field"><label for="audit-src-filter">Source</label><select id="audit-src-filter">
+            <option value="all">All sources</option><option value="mcp">MCP</option><option value="cdp">CDP</option><option value="control">Control</option>
+          </select></div>
+          <div class="field"><label for="audit-search">Filter actions and URLs</label><input id="audit-search" type="search"></div>
+          <button id="clear-audit" class="compact danger" type="button" disabled>Clear log</button>
+        </div>
+        <div class="list-box" id="det-audit-list"></div>
+      </div>
+    </section>
   </div>
-</div>
-
-<!-- Token Auth Modal -->
-<div class="overlay" id="auth-modal">
-  <div class="modal">
-    <h2>Connect to Gnxbox</h2>
-    <p>Enter your <code>GNXBOX_API_TOKEN</code> (stored only in this browser's local storage).</p>
-    <div class="field">
-      <label>Bearer API Token</label>
-      <input type="password" id="token-input" placeholder="Paste token from /etc/gnxbox.env" onkeydown="if(event.key==='Enter')saveToken()">
+  <section class="panel section" id="routes-panel" aria-labelledby="routes-title" hidden>
+    <div class="bar">
+      <div><h2 id="routes-title">Domain routing</h2><p class="hint">With <code>gnxbox cdp-mcp --auto-route</code>, the first matching rule selects the session.</p></div>
+      <div class="field" id="default-route-field"><label for="route-default">Default session</label><select id="route-default" disabled></select></div>
     </div>
-    <div style="display:flex;justify-content:flex-end;gap:8px">
-      <button onclick="clearToken()" class="btn-red">Clear</button>
-      <button class="btn-primary" onclick="saveToken()">Connect</button>
+    <p class="hint error" id="routes-error" hidden></p>
+    <div id="route-chips" class="route-rules"></div>
+    <form id="route-form" class="route-form">
+      <div class="field"><label for="route-pattern">Domain pattern</label><input id="route-pattern" placeholder="*.example.com" required disabled></div>
+      <div class="field"><label for="route-target">Target session</label><select id="route-target" disabled></select></div>
+      <button id="route-add" type="submit" disabled>Add route</button>
+    </form>
+  </section>
+</main>
+<dialog id="auth-modal" aria-labelledby="auth-title">
+  <form id="auth-form">
+    <h2 id="auth-title">Connect to Quetzal</h2>
+    <p class="hint">Use <code>GNXBOX_API_TOKEN</code> from your host configuration. The token is stored in this browser.</p>
+    <div class="field"><label for="token-input">Bearer API token</label><input type="password" id="token-input" autocomplete="off" required autofocus></div>
+    <p class="hint error" id="auth-error" role="alert" hidden></p>
+    <div class="actions">
+      <button class="danger" id="clear-token" type="button">Clear token</button>
+      <button type="button" data-close="auth-modal">Cancel</button>
+      <button class="primary" id="connect-btn" type="submit">Connect</button>
     </div>
-  </div>
-</div>
-
-<!-- Create Session Modal -->
-<div class="overlay" id="create-modal">
-  <div class="modal">
-    <h2>New Firecracker MicroVM</h2>
-    <p>Spins up a hardware-isolated Chrome microVM on its own <code>/30</code> TAP and proxy.</p>
-    <div class="field">
-      <label>Session Name (lowercase a-z, 0-9, -, _)</label>
-      <input id="c-name" placeholder="e.g. research or linkedin">
+  </form>
+</dialog>
+<dialog id="create-modal" aria-labelledby="create-title">
+  <form id="create-form">
+    <h2 id="create-title">New Chrome session</h2>
+    <p class="hint">Create and boot a Firecracker microVM with its own network interface and egress policy.</p>
+    <div class="field"><label for="c-name">Session name</label><input id="c-name" maxlength="24" pattern="[a-z0-9_\-]+" placeholder="e.g. research" autocapitalize="none" spellcheck="false" aria-describedby="name-hint" required autofocus><p id="name-hint" class="hint">Lowercase letters, digits, hyphens or underscores.</p></div>
+    <div class="two-col">
+      <div class="field"><label for="c-template">Template</label><select id="c-template" disabled></select></div>
+      <div class="field"><label for="c-mode">Egress policy</label><select id="c-mode"><option value="ask">Freeze-on-Ask</option><option value="enforce">Enforce</option><option value="audit">Audit</option></select></div>
     </div>
-    <div class="row2">
-      <div class="field">
-        <label>Template</label>
-        <select id="c-template"><option value="chrome">chrome</option></select>
-      </div>
-      <div class="field">
-        <label>Egress Policy</label>
-        <select id="c-mode">
-          <option value="ask">Freeze-on-Ask</option>
-          <option value="enforce">Enforce (Allowlist)</option>
-          <option value="audit">Audit (Public OK)</option>
-        </select>
-      </div>
+    <div class="field"><label for="c-url">Start URL</label><input id="c-url" value="https://example.gnx"></div>
+    <div class="two-col">
+      <div class="field"><label for="c-vcpu">vCPUs</label><input id="c-vcpu" type="number" value="2" min="1" max="8" required></div>
+      <div class="field"><label for="c-mem">RAM (MiB)</label><input id="c-mem" type="number" value="2560" min="1024" max="16384" step="256" required></div>
     </div>
-    <div class="field">
-      <label>Start URL</label>
-      <input id="c-url" value="https://example.gnx">
-    </div>
-    <div class="row2">
-      <div class="field">
-        <label>vCPUs</label>
-        <input id="c-vcpu" type="number" value="2" min="1" max="8">
-      </div>
-      <div class="field">
-        <label>RAM (MiB)</label>
-        <input id="c-mem" type="number" value="2560" min="1024" max="16384" step="256">
-      </div>
-    </div>
-    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:8px">
-      <button onclick="closeCreateModal()">Cancel</button>
-      <button class="btn-primary" id="c-submit" onclick="createSession()">Create &amp; Boot</button>
-    </div>
-  </div>
-</div>
-
-<div id="toast"></div>
-
+    <p id="create-status" class="hint" role="status"></p>
+    <div class="actions"><button type="button" data-close="create-modal">Cancel</button><button class="primary" id="c-submit" type="submit" disabled>Create &amp; boot</button></div>
+  </form>
+</dialog>
+<dialog id="snapshot-modal" aria-labelledby="snapshot-title">
+  <form id="snapshot-form">
+    <h2 id="snapshot-title">Save snapshot</h2>
+    <p class="hint">Capture the session’s RAM and disk state. An existing snapshot of the same name will be replaced.</p>
+    <div class="field"><label for="snapshot-name">Snapshot name</label><input id="snapshot-name" value="clean" pattern="[a-z0-9_\-]+" maxlength="32" autocapitalize="none" spellcheck="false" required autofocus></div>
+    <p id="snapshot-status" class="hint" role="status"></p>
+    <div class="actions"><button type="button" data-close="snapshot-modal">Cancel</button><button class="primary" id="snapshot-submit" type="submit">Save snapshot</button></div>
+  </form>
+</dialog>
+<div id="toast" role="status" aria-atomic="true"></div>
 <script>
 const TOKEN_KEY = "gnxbox_api_token";
 const THEME_KEY = "gnxbox_theme";
-const ICONS = {
-  sun: `<svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>`,
-  moon: `<svg class="icon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>`,
-  zap: `<svg class="icon" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>`,
-  play: `<svg class="icon" viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"/></svg>`,
-  stop: `<svg class="icon" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>`,
-  screen: `<svg class="icon" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>`,
-  key: `<svg class="icon" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m21 2-9.6 9.6M15.5 7.5 19 11"/></svg>`,
-  camera: `<svg class="icon" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3Z"/><circle cx="12" cy="13" r="3"/></svg>`,
-  reset: `<svg class="icon" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>`,
-  copy: `<svg class="icon" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>`
-};
 const MODE_HINTS = {
-  enforce: "Strict allowlist only — all other domains are dropped.",
-  ask: "Unknown domains pause cleanly until you approve or deny.",
-  audit: "Public web allowed & logged — LAN, RFC1918 & raw IPs blocked."
+  enforce: "Only allowlisted domains are reachable.",
+  ask: "Unknown domains wait for an operator to approve or deny access.",
+  audit: "Public domains are allowed and logged. LAN, private networks and raw IPs are blocked."
 };
+const $ = id => document.getElementById(id);
+const readLocal = key => { try { return localStorage.getItem(key); } catch { return null; } };
+function writeLocal(key, value) {
+  try { value === null ? localStorage.removeItem(key) : localStorage.setItem(key, value); } catch {}
+}
 
-let token = localStorage.getItem(TOKEN_KEY) || "";
+let token = readLocal(TOKEN_KEY) || "";
+let auth = new AbortController();
+let ready = false;
 let sessions = [];
-let routesCfg = { default_session: "antigravity", rules: [] };
+let requests = new Map();
+let routesCfg = null;
+let routesError = "";
 let selected = null;
-let reqBySession = {};
-let auditEvents = [];
-let sseAbort = null;
+let selection = new AbortController();
+let allowLoaded = false;
+let auditEvents = null;
+let auditError = "";
+let sse = null;
+let refreshJob = null;
+let refreshAgain = false;
+let routesRevision = 0;
+let auditRevision = 0;
+const operations = new Set();
 
 function syncThemeBtn() {
-  const cur = document.documentElement.getAttribute("data-theme") || "dark";
-  const btn = document.getElementById("theme-btn");
-  btn.innerHTML = cur === "dark" ? `${ICONS.sun} Light` : `${ICONS.moon} Dark`;
+  applyTheme();
+  $("theme-btn").textContent = document.documentElement.dataset.theme === "dark" ? "Light mode" : "Dark mode";
 }
 function toggleTheme() {
-  const cur = document.documentElement.getAttribute("data-theme") || "dark";
-  const next = cur === "dark" ? "light" : "dark";
-  document.documentElement.setAttribute("data-theme", next);
-  localStorage.setItem(THEME_KEY, next);
+  themeOverride = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  writeLocal(THEME_KEY, themeOverride);
   syncThemeBtn();
 }
-
-function esc(s) {
-  return String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+function esc(value) {
+  return String(value ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
 }
-function fmtBytes(b) {
-  b = Number(b || 0);
-  if (b < 1024) return b + " B";
-  if (b < 1048576) return (b / 1024).toFixed(1) + " KiB";
-  return (b / 1048576).toFixed(1) + " MiB";
+const blank = (text, error = false) => `<div class="blank${error ? " error" : ""}">${esc(text)}</div>`;
+const markup = new WeakMap();
+function render(id, html) {
+  const el = $(id);
+  if (markup.get(el) === html) return;
+  markup.set(el, html);
+  const current = el.contains(document.activeElement) ? document.activeElement.dataset.key : undefined;
+  el.innerHTML = html;
+  if (current !== undefined) {
+    Array.from(el.querySelectorAll("[data-key]")).find(e => e.dataset.key === current)?.focus({ preventScroll: true });
+  }
+}
+function fmtBytes(value) {
+  const bytes = Number(value || 0);
+  if (bytes < 1024) return bytes + " B";
+  if (bytes < 1048576) return (bytes / 1024).toFixed(1) + " KiB";
+  return (bytes / 1048576).toFixed(1) + " MiB";
 }
 function toast(msg, isErr = false) {
-  const el = document.getElementById("toast");
+  const el = $("toast");
   el.textContent = msg;
-  el.className = "show" + (isErr ? " err" : "");
-  clearTimeout(el._t);
-  el._t = setTimeout(() => el.className = "", 4200);
+  el.classList.toggle("error", isErr);
+  clearTimeout(el.timer);
+  el.timer = setTimeout(() => { el.textContent = ""; }, 5000);
 }
-async function copyText(val, label) {
+function status(id, message, isErr = false) {
+  const el = $(id);
+  el.textContent = message;
+  el.classList.toggle("error", isErr);
+}
+async function copyText(value, label) {
   try {
-    await navigator.clipboard.writeText(val);
+    await navigator.clipboard.writeText(value);
     toast(`Copied ${label}`);
   } catch {
-    prompt(`Copy ${label}:`, val);
+    prompt(`Copy ${label}:`, value);
   }
 }
 
+const sessionPath = (name, path) => `/sessions/${encodeURIComponent(name)}/${path}`;
 async function api(path, opts = {}) {
-  const headers = Object.assign({ "Authorization": "Bearer " + token }, opts.headers || {});
-  if (opts.body && !headers["Content-Type"]) headers["Content-Type"] = "application/json";
-  const res = await fetch(path, Object.assign({}, opts, { headers }));
-  if (res.status === 401) {
-    openAuthModal();
-    throw new Error("Unauthorized — check Bearer token");
-  }
+  const context = auth;
+  const headers = { Authorization: `Bearer ${token}` };
+  if (opts.body !== undefined) headers["Content-Type"] = "application/json";
+  const res = await fetch(path, { ...opts, headers, signal: opts.signal || context.signal, cache: "no-store" });
   const text = await res.text();
-  let data = {};
-  try { data = text ? JSON.parse(text) : {}; } catch { data = { raw: text }; }
-  if (!res.ok) throw new Error(data.error || ("HTTP " + res.status));
+  context.signal.throwIfAborted();
+  opts.signal?.throwIfAborted();
+  let data;
+  try { data = text ? JSON.parse(text) : {}; } catch { data = {}; }
+  if (res.status === 401) {
+    const message = data.error === "server token not configured" ? data.error : "Token rejected. Check the host API token.";
+    resetConnection("");
+    openAuthModal(message);
+    throw new DOMException(message, "AbortError");
+  }
+  if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
   return data;
 }
+const send = (path, method, body) => api(path, { method, body: body === undefined ? undefined : JSON.stringify(body) });
+const getResult = promise => promise.then(value => ({ value }), error => ({ error: error.message }));
 
-function openAuthModal() {
-  document.getElementById("token-input").value = token;
-  document.getElementById("auth-modal").classList.add("open");
-  setTimeout(() => document.getElementById("token-input").focus(), 30);
+function hostState(state, title, detail) {
+  const label = $("host-state");
+  label.dataset.state = state;
+  if (label.textContent !== title) label.textContent = title;
+  if ($("health-sub").textContent !== detail) $("health-sub").textContent = detail;
 }
-function closeAuthModal() { document.getElementById("auth-modal").classList.remove("open"); }
-function saveToken() {
-  token = document.getElementById("token-input").value.trim();
-  if (!token) return toast("Token cannot be empty", true);
-  localStorage.setItem(TOKEN_KEY, token);
-  closeAuthModal();
-  refreshAll();
+function resetConnection(nextToken) {
+  auth.abort();
+  auth = new AbortController();
+  refreshJob = null;
+  refreshAgain = false;
+  token = nextToken;
+  writeLocal(TOKEN_KEY, null);
+  ready = false;
+  sessions = [];
+  requests = new Map();
+  routesCfg = null;
+  routesError = "";
+  operations.clear();
+  setSelection(null);
+  $("create-modal").close();
+  $("snapshot-modal").close();
+  $("refresh-btn").disabled = !token;
+  $("new-btn").disabled = true;
+  $("stat-total").hidden = true;
+  for (const id of ["stat-running", "stat-stopped", "stat-rss", "stat-pending"]) $(id).textContent = "—";
+  hostState("idle", "Not connected", "Connect with your host API token.");
+  render("sessions-grid", blank("Waiting for authentication…"));
+  renderRoutes();
+}
+function openAuthModal(message = "") {
+  const dlg = $("auth-modal");
+  if (!dlg.open) {
+    $("token-input").value = token;
+    dlg.showModal();
+  }
+  $("connect-btn").disabled = false;
+  $("connect-btn").textContent = "Connect";
+  $("auth-error").hidden = !message;
+  $("auth-error").textContent = message;
+}
+async function saveToken(event) {
+  event.preventDefault();
+  const next = $("token-input").value.trim();
+  if (!next) return openAuthModal("Enter the host API token.");
+  resetConnection(next);
+  const context = auth;
+  $("connect-btn").disabled = true;
+  $("connect-btn").textContent = "Connecting…";
+  $("auth-error").hidden = true;
+  try {
+    await api("/health");
+    writeLocal(TOKEN_KEY, token);
+    $("auth-modal").close();
+    $("token-input").value = "";
+    await refreshAll();
+  } catch (error) {
+    if (!context.signal.aborted) {
+      resetConnection("");
+      openAuthModal(error.message);
+    }
+  }
 }
 function clearToken() {
-  token = "";
-  localStorage.removeItem(TOKEN_KEY);
-  document.getElementById("token-input").value = "";
-  toast("Token cleared");
+  resetConnection("");
+  $("token-input").value = "";
+  openAuthModal();
+  $("token-input").focus();
 }
 
 async function openCreateModal() {
-  document.getElementById("create-modal").classList.add("open");
+  const dlg = $("create-modal");
+  dlg.showModal();
+  const context = auth;
+  const select = $("c-template");
+  select.disabled = true;
+  $("c-submit").disabled = true;
+  status("create-status", "Loading templates…");
   try {
-    const t = await api("/templates");
-    const sel = document.getElementById("c-template");
-    if (Array.isArray(t.templates) && t.templates.length) {
-      sel.innerHTML = t.templates.map(x => `<option value="${esc(x.name)}">${esc(x.name)}</option>`).join("");
-    }
-  } catch {}
-}
-function closeCreateModal() { document.getElementById("create-modal").classList.remove("open"); }
-
-async function createSession() {
-  const btn = document.getElementById("c-submit");
-  const name = document.getElementById("c-name").value.trim().toLowerCase();
-  if (!name) return toast("Enter a session name", true);
-  btn.disabled = true;
-  btn.textContent = "Booting…";
-  try {
-    await api("/sessions", {
-      method: "POST",
-      body: JSON.stringify({
-        name,
-        template: document.getElementById("c-template").value,
-        proxy_mode: document.getElementById("c-mode").value,
-        start_url: document.getElementById("c-url").value.trim(),
-        vcpu: Number(document.getElementById("c-vcpu").value) || 2,
-        mem_mib: Number(document.getElementById("c-mem").value) || 2560,
-        auto_start: true
-      })
-    });
-    closeCreateModal();
-    document.getElementById("c-name").value = "";
-    selected = name;
-    toast(`Created and started "${name}"`);
-    await refreshAll();
-  } catch (e) {
-    toast(e.message, true);
-  } finally {
-    btn.disabled = false;
-    btn.textContent = "Create & Boot";
+    const data = await api("/templates");
+    if (!dlg.open) return;
+    render("c-template", (data.templates || []).map(t => option(t.name)).join(""));
+    select.disabled = !select.value;
+    $("c-submit").disabled = !select.value;
+    status("create-status", select.value ? "" : "No templates are installed on this host.", !select.value);
+  } catch (error) {
+    if (!context.signal.aborted && dlg.open) status("create-status", error.message, true);
   }
 }
-
-async function refreshAll() {
-  if (!token) return openAuthModal();
+async function createSession(event) {
+  event.preventDefault();
+  const btn = $("c-submit");
+  if (btn.disabled) return;
+  const name = $("c-name").value.trim();
+  const context = auth;
+  setDialogBusy("create-modal", btn, true, "Booting…");
+  status("create-status", `Creating and booting ${name}…`);
   try {
-    const [health, list, rcfg] = await Promise.all([
-      api("/health"),
-      api("/sessions"),
-      api("/routes").catch(() => ({ default_session: "antigravity", rules: [] }))
-    ]);
-    routesCfg = rcfg || { default_session: "antigravity", rules: [] };
-    document.getElementById("ver-badge").textContent = "v" + (health.version || "?");
-    document.getElementById("health-sub").textContent =
-      `Firecracker Chrome MicroVMs · ${health.builtin_proxy ? "Built-in Zero-Trust Proxy" : "External Proxy"} · MCP ${health.mcp_endpoint || "/mcp"}`;
-    document.getElementById("stat-idle").textContent =
-      health.idle_freeze_min ? `Auto-idle freeze: ${health.idle_freeze_min}m` : "Auto-idle freeze: off";
+    await send("/sessions", "POST", {
+      name, template: $("c-template").value, proxy_mode: $("c-mode").value,
+      start_url: $("c-url").value.trim(), vcpu: Number($("c-vcpu").value), mem_mib: Number($("c-mem").value), auto_start: true
+    });
+    $("create-modal").close();
+    $("c-name").value = "";
+    toast(`Created and started ${name}`);
+    await refreshAll(true);
+    if (sessions.some(s => s.name === name)) selectSession(name);
+  } catch (error) {
+    if (!context.signal.aborted) status("create-status", error.message, true);
+  } finally {
+    setDialogBusy("create-modal", btn, false, "Create & boot");
+  }
+}
+function setDialogBusy(dialog, button, busy, label) {
+  $(dialog).dataset.busy = busy ? "yes" : "no";
+  $(dialog).querySelector("[data-close]").disabled = busy;
+  button.disabled = busy;
+  button.textContent = label;
+}
 
-    sessions = list.sessions || [];
-    if (!selected && sessions.length) selected = sessions[0].name;
-    if (selected && !sessions.some(s => s.name === selected)) selected = sessions[0]?.name || null;
-
-    await Promise.all(sessions.map(async s => {
-      try { reqBySession[s.name] = await api(`/sessions/${encodeURIComponent(s.name)}/requests`); }
-      catch {}
-    }));
-
+function refreshAll(force = false) {
+  if (!token) return;
+  if (refreshJob) {
+    refreshAgain ||= force;
+    return refreshJob;
+  }
+  const context = auth;
+  refreshJob = (async () => {
+    do {
+      refreshAgain = false;
+      await loadHost(context);
+    } while (!context.signal.aborted && refreshAgain);
+  })().finally(() => { if (context === auth) refreshJob = null; });
+  return refreshJob;
+}
+async function loadHost(context) {
+  const refresh = $("refresh-btn");
+  refresh.disabled = true;
+  refresh.textContent = "Refreshing…";
+  if (!ready) {
+    hostState("loading", "Connecting…", "Loading host and sessions.");
+    render("sessions-grid", blank("Loading sessions…"));
+  }
+  try {
+    const rev = routesRevision;
+    const [health, list, routing] = await Promise.all([api("/health"), api("/sessions"), getResult(api("/routes"))]);
+    if (context.signal.aborted) return;
+    const listSessions = list.sessions || [];
+    const listRequests = await Promise.all(listSessions.map(async s => [s.name, await getResult(api(sessionPath(s.name, "requests")))]));
+    if (context.signal.aborted) return;
+    ready = true;
+    sessions = listSessions;
+    requests = new Map(listRequests);
+    if (rev === routesRevision && !operations.has("routes")) {
+      routesCfg = routing.value || null;
+      routesError = routing.error || "";
+    }
+    if (!sessions.some(s => s.name === selected)) setSelection(sessions[0]?.name || null);
+    hostState("ready", "Host connected", [
+      health.version && `v${health.version}`, health.builtin_proxy ? "Built-in proxy" : "External proxy",
+      `MCP ${health.mcp_endpoint || "/mcp"}`, health.idle_freeze_min ? `Auto-idle ${health.idle_freeze_min}m` : "Auto-idle off"
+    ].filter(Boolean).join(" · "));
+    $("new-btn").disabled = false;
     renderStats();
     renderGrid();
     renderRoutes();
-    if (selected) await renderDetail(false);
-  } catch (e) {
-    toast(e.message, true);
+    renderDetail();
+    if (selected) {
+      connectSse(selected);
+      await loadDetail(selected);
+    }
+  } catch (error) {
+    if (context.signal.aborted) return;
+    hostState("error", "Could not refresh host", `${error.message}. ${ready ? "Showing last loaded data." : "Try refreshing or check the API token."}`);
+    if (!ready) render("sessions-grid", blank("Session list unavailable.", true));
+    $("new-btn").disabled = true;
+  } finally {
+    if (context === auth) {
+      refresh.disabled = false;
+      refresh.textContent = "Refresh";
+    }
   }
 }
-
 function renderStats() {
-  const running = sessions.filter(s => s.running).length;
-  const frozen = sessions.length - running;
-  const rss = sessions.reduce((acc, s) => acc + Number(s.host_rss_mib || 0), 0);
-  const pending = Object.values(reqBySession).reduce((acc, r) => acc + (r?.pending?.length || 0), 0);
-  document.getElementById("stat-running").textContent = running;
-  document.getElementById("stat-total").textContent = `${sessions.length} total session${sessions.length === 1 ? "" : "s"}`;
-  document.getElementById("stat-frozen").textContent = frozen;
-  document.getElementById("stat-rss").textContent = rss.toFixed(1) + " MiB";
-  document.getElementById("stat-pending").textContent = pending;
+  let running = 0, rss = 0, pending = 0, missing = false;
+  for (const s of sessions) {
+    if (s.running) running++;
+    rss += Number(s.host_rss_mib || 0);
+    const rq = requests.get(s.name)?.value;
+    if (!rq) missing = true;
+    else pending += rq.pending?.length || 0;
+  }
+  $("stat-running").textContent = running;
+  $("stat-stopped").textContent = sessions.length - running;
+  $("stat-rss").textContent = rss.toFixed(1) + " MiB";
+  $("stat-pending").textContent = missing ? "—" : pending;
+  $("stat-total").hidden = false;
+  $("stat-total").textContent = `${sessions.length} total`;
 }
-
 function renderGrid() {
-  const grid = document.getElementById("sessions-grid");
-  if (!sessions.length) {
-    grid.innerHTML = `<div class="empty">No Gnxbox sessions yet. Click <b>New MicroVM</b> to launch one.</div>`;
-    return;
-  }
-  grid.innerHTML = sessions.map(s => {
-    const rq = reqBySession[s.name] || {};
-    const mode = rq.proxy_mode || "enforce";
-    const pendingN = (rq.pending || []).length;
-    const isSel = s.name === selected;
-    const snaps = (s.snapshots || []).map(sn => `
-      <span class="snap-chip">
-        <span>${esc(sn)}</span>
-        <button onclick="event.stopPropagation();restoreSnap('${esc(s.name)}','${esc(sn)}')" title="Restore in ~5ms">${ICONS.zap}</button>
-      </span>
-    `).join("");
-
-    return `
-      <div class="card ${isSel ? "selected" : ""}" onclick="selectSession('${esc(s.name)}')">
-        <div class="card-head">
-          <div class="card-title">
-            <span>${esc(s.name)}</span>
-            <span class="badge ${s.running ? "badge-run" : "badge-frozen"}">
-              <span class="dot ${s.running ? "dot-pulse" : ""}"></span>
-              ${s.running ? "RUNNING" : "FROZEN"}
-            </span>
-          </div>
-          <div style="display:flex;gap:6px;align-items:center">
-            ${pendingN ? `<span class="badge badge-warn">${pendingN} pending</span>` : ""}
-            <span class="badge">${esc(mode)}</span>
-          </div>
-        </div>
-
-        <div class="meta-row">
-          <span>slot ${s.slot}</span>
-          <span>${esc(s.tap)}</span>
-          <span>${Number(s.host_rss_mib || 0).toFixed(1)} MiB</span>
-          ${s.pid ? `<span>PID ${s.pid}</span>` : ""}
-          <span>↓${fmtBytes(s.tap_rx_bytes)} ↑${fmtBytes(s.tap_tx_bytes)}</span>
-        </div>
-
-        <div class="actions" onclick="event.stopPropagation()">
-          ${s.running ? `
-            <a class="btn btn-green btn-sm" href="${esc(s.novnc)}" target="_blank" rel="noopener">${ICONS.screen} Open noVNC</a>
-            <button class="btn-sm" onclick="copyVncPw('${esc(s.name)}')">${ICONS.key} VNC Pass</button>
-            <button class="btn-sm btn-blue" onclick="promptSnapshot('${esc(s.name)}')">${ICONS.camera} Snapshot</button>
-            ${(s.snapshots || []).includes("clean") ? `<button class="btn-sm" onclick="restoreSnap('${esc(s.name)}','clean')" title="Reset RAM &amp; disk to 'clean' snapshot (~5ms)">${ICONS.reset} Reset</button>` : ""}
-            <button class="btn-sm btn-red" onclick="vmAction('${esc(s.name)}','stop')">${ICONS.stop} Freeze</button>
-          ` : `
-            <button class="btn-sm btn-primary" onclick="vmAction('${esc(s.name)}','thaw')">${ICONS.zap} Thaw (~5ms)</button>
-            ${(s.snapshots || []).includes("clean") ? `<button class="btn-sm" onclick="restoreSnap('${esc(s.name)}','clean')" title="Restore fresh 'clean' snapshot (~5ms)">${ICONS.reset} Reset</button>` : ""}
-            <button class="btn-sm" onclick="vmAction('${esc(s.name)}','start')">${ICONS.play} Cold Boot</button>
-          `}
-        </div>
-
-        <div class="snaps" onclick="event.stopPropagation()">
-          <span style="font-size:11.5px;color:var(--muted)">Snapshots</span>
-          ${snaps || `<span style="font-size:11.5px;color:var(--muted)">none</span>`}
-        </div>
-      </div>
-    `;
-  }).join("");
+  render("sessions-grid", sessions.length ? sessions.map(s => {
+    const rq = requests.get(s.name)?.value;
+    const pending = rq?.pending?.length || 0;
+    return `<button class="session-row" type="button" data-action="select" data-value="${esc(s.name)}" data-key="${esc(s.name)}" aria-current="${s.name === selected}" aria-controls="detail-panel">
+      <strong>${esc(s.name)}</strong><span class="row-meta"><span class="state${s.running ? " running" : ""}">${s.running ? "Running" : "Stopped"}</span>
+      ${pending ? `<span class="tag warn">${pending} pending</span>` : ""}<span>${esc(MODE_HINTS[rq?.proxy_mode] ? modeLabel(rq.proxy_mode) : "")}</span></span></button>`;
+  }).join("") : blank("No sessions yet. Choose New session to launch one."));
 }
-
-async function selectSession(name) {
+function modeLabel(mode) {
+  return mode === "ask" ? "Freeze-on-Ask" : mode === "audit" ? "Audit" : "Enforce";
+}
+function setSelection(name) {
+  if (selected === name) return;
+  selection.abort();
+  selection = new AbortController();
+  sse?.abort();
+  sse = null;
   selected = name;
-  renderGrid();
-  await renderDetail(true);
-  connectSse(name);
+  allowLoaded = false;
+  auditEvents = null;
+  auditError = "";
+  $("det-allowlist").value = "";
+  render("det-diff-out", blank("Compare /home/browser/Downloads without entering the VM."));
+  status("allowlist-status", "Loading allowlist…");
+  renderDetail();
+  $("det-diff-snap").selectedIndex = 0;
 }
-
-async function renderDetail(reloadAllowlist) {
-  const s = sessions.find(x => x.name === selected);
-  const panel = document.getElementById("detail-panel");
-  if (!s) { panel.style.display = "none"; return; }
-  panel.style.display = "block";
-
-  document.getElementById("det-name").textContent = s.name;
-  const st = document.getElementById("det-state");
-  st.className = "badge " + (s.running ? "badge-run" : "badge-frozen");
-  st.innerHTML = `<span class="dot ${s.running ? "dot-pulse" : ""}"></span> ${s.running ? "RUNNING" : "FROZEN"}`;
-
-  const wsProto = location.protocol === "https:" ? "wss:" : "ws:";
-  const cdpWs = `${wsProto}//${location.host}/sessions/${s.name}/cdp`;
-  document.getElementById("det-endpoints").innerHTML = `
-    <a class="pill-link" href="${esc(s.novnc)}" target="_blank" rel="noopener">${ICONS.screen} noVNC · ${esc(s.novnc.replace(/^https?:\/\//,""))}</a>
-    <span class="pill-link" onclick="copyText('${esc(cdpWs)}','CDP WebSocket URL')" title="Click to copy CDP WS URL">${ICONS.copy} CDP WS · /sessions/${esc(s.name)}/cdp</span>
-  `;
-
-  const rq = reqBySession[s.name] || {};
-  const mode = rq.proxy_mode || "enforce";
-  document.querySelectorAll("#mode-seg button").forEach(b => {
-    b.classList.toggle("active", b.dataset.mode === mode);
-  });
-  document.getElementById("mode-hint").textContent = MODE_HINTS[mode] || "";
-
-  const pending = rq.pending || [];
-  const pWrap = document.getElementById("det-pending-wrap");
-  if (pending.length) {
-    pWrap.style.display = "block";
-    document.getElementById("det-pending-list").innerHTML = pending.map(r => `
-      <div class="list-item">
-        <span class="mono"><b>${esc(r.host)}</b>:${r.port}</span>
-        <div style="display:flex;gap:5px">
-          <button class="btn-xs btn-green" onclick="resolveReq('${esc(s.name)}','${esc(r.id)}','allow_once')">Allow Once</button>
-          <button class="btn-xs btn-blue" onclick="resolveReq('${esc(s.name)}','${esc(r.id)}','allow_always')">Allow Always</button>
-          <button class="btn-xs btn-red" onclick="resolveReq('${esc(s.name)}','${esc(r.id)}','deny')">Deny</button>
-        </div>
-      </div>
-    `).join("");
-  } else {
-    pWrap.style.display = "none";
-  }
-
-  const blocked = rq.recent_blocked || [];
-  document.getElementById("det-blocked-count").textContent = blocked.length;
-  document.getElementById("det-blocked-list").innerHTML = blocked.length
-    ? blocked.map(b => `
-        <div class="list-item">
-          <span class="mono">${esc(b.host)}:${b.port} <span style="color:var(--muted)">(×${b.count})</span></span>
-          <button class="btn-xs" onclick="quickAllow('${esc(b.host)}')">+ Allow</button>
-        </div>
-      `).join("")
-    : `<div class="empty">None blocked</div>`;
-
-  const audited = rq.recent_audited || [];
-  document.getElementById("det-audited-count").textContent = audited.length;
-  document.getElementById("det-audited-list").innerHTML = audited.length
-    ? audited.map(b => `
-        <div class="list-item">
-          <span class="mono">${esc(b.host)}:${b.port} <span style="color:var(--muted)">(×${b.count})</span></span>
-          <button class="btn-xs" onclick="quickAllow('${esc(b.host)}')">+ Allow</button>
-        </div>
-      `).join("")
-    : `<div class="empty">No audited domains yet</div>`;
-
-  const diffSel = document.getElementById("det-diff-snap");
-  const curSnap = diffSel.value;
-  diffSel.innerHTML = (s.snapshots || []).map(sn => `<option value="${esc(sn)}">${esc(sn)}</option>`).join("")
-    || `<option value="">no snapshots</option>`;
-  if (curSnap && (s.snapshots || []).includes(curSnap)) diffSel.value = curSnap;
-
-  const ta = document.getElementById("det-allowlist");
-  if (reloadAllowlist || ta.dataset.loadedFor !== s.name) {
-    try {
-      const al = await api(`/sessions/${encodeURIComponent(s.name)}/allowlist`);
-      ta.value = al.allowlist || "";
-      ta.dataset.loadedFor = s.name;
-    } catch {}
-  }
-
+function selectSession(name) {
+  if (selected === name) return;
+  setSelection(name);
+  renderGrid();
+  if (window.matchMedia("(max-width: 44rem)").matches) $("det-name").focus();
+  connectSse(name);
+  void loadDetail(name);
+}
+function actionButton(action, label, value = "", options = {}) {
+  const { css = "compact", disabled = false, title = "", extra = "" } = options;
+  return `<button type="button" class="${css}" data-action="${action}" data-value="${esc(value)}" data-key="${esc(action + ":" + value + extra)}"${title ? ` aria-label="${esc(title)}"` : ""}${extra ? ` data-extra="${esc(extra)}"` : ""}${disabled ? ' aria-disabled="true"' : ""}>${esc(label)}</button>`;
+}
+function httpUrl(value) {
   try {
-    const au = await api(`/sessions/${encodeURIComponent(s.name)}/audit?limit=120`);
-    auditEvents = au.events || [];
-  } catch {
-    auditEvents = [];
-  }
+    const url = new URL(value);
+    if (["http:", "https:"].includes(url.protocol) && !url.username && !url.password) return url;
+  } catch {}
+  return null;
+}
+function renderDetail() {
+  const s = sessions.find(x => x.name === selected);
+  $("detail-panel").hidden = !s;
+  $("detail-empty").hidden = !!s;
+  if (!s) return;
+  const name = s.name;
+  const rq = requests.get(name);
+  const data = rq?.value;
+  const pending = data?.pending || [];
+  const snapshots = s.snapshots || [];
+  const busyVm = operations.has(`vm:${name}`);
+  const busyPolicy = operations.has(`policy:${name}`);
+  const busyAllow = operations.has(`allowlist:${name}`);
+  const busyDiff = operations.has(`diff:${name}`);
+  const novnc = httpUrl(s.novnc);
+  $("det-name").textContent = name;
+  $("det-state").className = `state${s.running ? " running" : ""}`;
+  $("det-state").textContent = s.running ? "Running" : "Stopped";
+  $("det-meta").textContent = [
+    `Slot ${s.slot}`, s.tap, `${Number(s.host_rss_mib || 0).toFixed(1)} MiB RSS`,
+    s.pid ? `PID ${s.pid}` : "", `RX ${fmtBytes(s.tap_rx_bytes)} / TX ${fmtBytes(s.tap_tx_bytes)}`
+  ].filter(Boolean).join(" · ");
+  const view = (css, label) => `<a class="button ${css} compact" href="${esc(novnc.href)}" target="_blank" rel="noopener noreferrer" data-key="novnc">${label}</a>`;
+  render("det-actions", (s.running ? [
+    novnc && view("primary", "Open noVNC"), actionButton("vnc-password", "Copy VNC password", "", { disabled: operations.has(`vnc:${name}`) }),
+    actionButton("snapshot", "Save snapshot", "", { disabled: busyVm }),
+    actionButton("vm", "Freeze", "stop", { css: "compact danger", disabled: busyVm })
+  ] : [
+    actionButton("vm", "Thaw", "thaw", { css: "compact primary", disabled: busyVm }),
+    actionButton("vm", "Cold boot", "start", { disabled: busyVm })
+  ]).concat(snapshots.includes("clean") ? [actionButton("restore", "Reset to clean", "clean", { disabled: busyVm, extra: "reset" })] : []).filter(Boolean).join(""));
+  const ws = location.protocol === "https:" ? "wss:" : "ws:";
+  render("det-endpoints", [
+    !s.running && novnc && view("", "noVNC address"),
+    novnc && `<span class="hint endpoint mono">${esc(novnc.host)}</span>`,
+    actionButton("copy", "Copy CDP URL", `${ws}//${location.host}${sessionPath(name, "cdp")}`),
+    actionButton("mcp", "Copy MCP setup")
+  ].filter(Boolean).join(""));
+
+  $("egress-mode").value = Object.hasOwn(MODE_HINTS, data?.proxy_mode) ? data.proxy_mode : "";
+  $("egress-mode").disabled = !$("egress-mode").value || busyPolicy;
+  $("mode-hint").textContent = MODE_HINTS[$("egress-mode").value] || "";
+  $("requests-error").hidden = !rq?.error;
+  $("requests-error").textContent = rq?.error ? `Domain status unavailable: ${rq.error}` : "";
+  $("det-pending-wrap").hidden = !pending.length;
+  render("det-pending-list", pending.map(r => `<div class="list-item"><span class="mono">${esc(r.host)}:${esc(r.port)}</span><div class="actions">${[
+    ["allow_once", "Allow once"], ["allow_always", "Allow always"], ["deny", "Deny"]
+  ].map(([action, label]) => actionButton("resolve", label, r.id, { extra: action, title: `${label} for ${r.host}:${r.port}`, disabled: operations.has(`request:${name}`) || busyAllow })).join("")}</div></div>`).join(""));
+  const updatingAllowlist = busyAllow || operations.has(`request:${name}`);
+  $("det-allowlist").disabled = !allowLoaded || updatingAllowlist;
+  $("save-allowlist").disabled = !allowLoaded || updatingAllowlist;
+  renderDomains("blocked", data?.recent_blocked, "No recently blocked domains.", !allowLoaded || updatingAllowlist);
+  renderDomains("audited", data?.recent_audited, "No recently audited domains.", !allowLoaded || updatingAllowlist);
+
+  render("det-snapshots", snapshots.length ? snapshots.map(snap => `<div class="list-item"><span class="mono">${esc(snap)}</span>${actionButton("restore", "Restore", snap, { title: `Restore ${snap}`, disabled: busyVm })}</div>`).join("") : blank("No snapshots saved."));
+  const previous = $("det-diff-snap").value;
+  render("det-diff-snap", snapshots.length ? snapshots.map(snap => option(snap)).join("") : option("", "No snapshots"));
+  if (snapshots.includes(previous)) $("det-diff-snap").value = previous;
+  $("det-diff-snap").disabled = busyDiff || !snapshots.length;
+  $("diff-submit").disabled = busyDiff || !snapshots.length;
+  $("diff-submit").textContent = busyDiff ? "Comparing…" : "Run diff";
   renderAudit();
 }
-
-function fmtTime(unix) {
-  if (!unix) return "—";
-  const d = new Date(Number(unix) * 1000);
-  return d.toLocaleTimeString([], { hour12: false });
+function renderDomains(kind, entries, empty, disabled) {
+  $(`det-${kind}-count`).textContent = entries?.length ?? "—";
+  render(`det-${kind}-list`, entries?.length ? entries.map((b, i) => `<div class="list-item">
+    <span class="mono">${esc(b.host)}:${esc(b.port)} <span class="muted">(×${esc(b.count)})</span></span>
+    ${actionButton("quick-allow", "Allow", b.host, { extra: String(i), title: `Add ${b.host} to allowlist`, disabled })}</div>`).join("") : blank(entries ? empty : "Domain status unavailable."));
 }
-
-function actionClass(act) {
-  if (act === "AUTO_ROUTE") return "act-route";
-  if (act === "NAVIGATE" || act === "NEW_TAB" || act === "CLOSE_TAB") return "act-nav";
-  if (act === "CLICK" || act === "TYPE" || act === "UPLOAD" || act === "EVAL" || act === "COOKIES") return "act-input";
-  if (act === "THAW" || act === "SNAPSHOT" || act === "RESTORE" || act === "SCREENSHOT" || act === "APPROVAL") return "act-ok";
-  return "";
+async function loadDetail(name) {
+  const signal = selection.signal;
+  const root = auth.signal;
+  const rev = auditRevision;
+  const [allowlist, audit] = await Promise.all([
+    allowLoaded || operations.has(`allowlist:${name}`) ? null : getResult(api(sessionPath(name, "allowlist"), { signal })),
+    operations.has(`audit:${name}`) ? null : getResult(api(sessionPath(name, "audit?limit=120"), { signal }))
+  ]);
+  if (signal.aborted || root.aborted) return;
+  if (allowlist && !allowLoaded && !operations.has(`allowlist:${name}`)) {
+    if (allowlist.value) {
+      allowLoaded = true;
+      $("det-allowlist").value = allowlist.value.allowlist || "";
+      status("allowlist-status", "One domain or wildcard per line.");
+    } else status("allowlist-status", `Allowlist unavailable: ${allowlist.error}`, true);
+  }
+  if (audit && rev === auditRevision && !operations.has(`audit:${name}`)) {
+    auditEvents = audit.value?.events || null;
+    auditError = audit.error || "";
+  }
+  renderDetail();
 }
-
 function renderAudit() {
-  const srcFilter = document.getElementById("audit-src-filter").value;
-  const q = (document.getElementById("audit-search").value || "").trim().toLowerCase();
-  const rows = auditEvents.filter(e => {
-    if (srcFilter !== "all" && e.source !== srcFilter) return false;
-    if (q && !(String(e.action).toLowerCase().includes(q) || String(e.detail).toLowerCase().includes(q))) return false;
+  const source = $("audit-src-filter").value;
+  const query = $("audit-search").value.trim().toLowerCase();
+  const rows = auditEvents?.filter(e => (source === "all" || source === e.source) &&
+    (!query || e.action.toLowerCase().includes(query) || e.detail.toLowerCase().includes(query)));
+  $("det-audit-count").textContent = rows?.length ?? "—";
+  $("clear-audit").disabled = !auditEvents?.length || operations.has(`audit:${selected}`);
+  render("det-audit-list", rows?.length ? rows.map(e => `<div class="audit-row">
+    <time class="mono">${esc(e.ts_unix ? new Date(Number(e.ts_unix) * 1000).toLocaleTimeString([], { hour12: false }) : "—")}</time>
+    <span class="tag">${esc(e.source)}</span><b class="mono">${esc(e.action)}</b><span class="audit-detail mono">${esc(e.detail)}</span></div>`).join("") :
+    blank(auditError ? `Audit unavailable: ${auditError}` : !rows ? "Loading audit…" : auditEvents.length ? "No matching actions." : "No MCP, CDP or control actions recorded.", !!auditError));
+}
+
+async function operate(key, label, run, update = renderDetail) {
+  if (operations.has(key)) return false;
+  const context = auth;
+  operations.add(key);
+  update();
+  if (label) toast(label);
+  try {
+    await run();
     return true;
+  } catch (error) {
+    if (!context.signal.aborted) toast(error.message, true);
+    return false;
+  } finally {
+    if (context === auth) {
+      operations.delete(key);
+      update();
+    }
+  }
+}
+async function vmAction(name, action, snap) {
+  const label = { start: "Cold boot", stop: "Freeze", thaw: "Thaw", restore: "Restore", snapshot: "Save snapshot" }[action];
+  if (action === "restore" && !confirm(`Restore ${name} to “${snap}”? This replaces its current RAM and disk state.`)) return;
+  const body = action === "restore" ? { snap } : action === "snapshot" ? { snap, stay_paused: false } : undefined;
+  const ok = await operate(`vm:${name}`, `${label}: ${name}…`, async () => {
+    await send(sessionPath(name, action), "POST", body);
+    toast(`${label} complete for ${name}`);
   });
-  document.getElementById("det-audit-count").textContent = rows.length;
-  const el = document.getElementById("det-audit-list");
-  el.innerHTML = rows.length
-    ? rows.map(e => `
-        <div class="audit-row" title="${esc(e.detail)}">
-          <span class="audit-ts">${esc(fmtTime(e.ts_unix))}</span>
-          <span class="audit-src">${esc(e.source)}</span>
-          <span class="act-badge ${actionClass(e.action)}">${esc(e.action)}</span>
-          <span class="audit-detail">${esc(e.detail)}</span>
-        </div>
-      `).join("")
-    : `<div class="empty">No matching MCP/CDP actions recorded yet.</div>`;
+  if (ok) await refreshAll(true);
+  return ok;
 }
-
-async function clearAuditLog() {
-  if (!selected) return;
-  try {
-    await api(`/sessions/${encodeURIComponent(selected)}/audit`, { method: "DELETE" });
-    auditEvents = [];
-    renderAudit();
-    toast(`Cleared audit log for "${selected}"`);
-  } catch (e) { toast(e.message, true); }
+function openSnapshot() {
+  $("snapshot-modal").dataset.session = selected;
+  $("snapshot-name").value = "clean";
+  status("snapshot-status", "");
+  $("snapshot-modal").showModal();
 }
-
-async function vmAction(name, action) {
-  try {
-    toast(`${action} "${name}"…`);
-    const res = await api(`/sessions/${encodeURIComponent(name)}/${action}`, { method: "POST" });
-    toast(res.output || `${action} complete`);
-    await refreshAll();
-  } catch (e) { toast(e.message, true); }
+async function saveSnapshot(event) {
+  event.preventDefault();
+  const btn = $("snapshot-submit");
+  if (btn.disabled) return;
+  setDialogBusy("snapshot-modal", btn, true, "Saving…");
+  const ok = await vmAction($("snapshot-modal").dataset.session, "snapshot", $("snapshot-name").value);
+  setDialogBusy("snapshot-modal", btn, false, "Save snapshot");
+  if (ok) $("snapshot-modal").close();
+  else status("snapshot-status", "Snapshot could not be saved. Check the host response and try again.", true);
 }
-
-async function promptSnapshot(name) {
-  const snap = prompt(`Snapshot name for "${name}" (lowercase a-z, 0-9, -, _):`, "clean");
-  if (!snap) return;
-  try {
-    toast(`Snapshotting "${name}" → "${snap}"…`);
-    const res = await api(`/sessions/${encodeURIComponent(name)}/snapshot`, {
-      method: "POST",
-      body: JSON.stringify({ snap: snap.trim(), stay_paused: false })
-    });
-    toast(res.output || "Snapshot saved");
-    await refreshAll();
-  } catch (e) { toast(e.message, true); }
-}
-
-async function restoreSnap(name, snap) {
-  try {
-    const res = await api(`/sessions/${encodeURIComponent(name)}/restore`, {
-      method: "POST",
-      body: JSON.stringify({ snap })
-    });
-    toast(res.output || `Restored ${snap}`);
-    await refreshAll();
-  } catch (e) { toast(e.message, true); }
-}
-
-async function copyVncPw(name) {
-  try {
-    const res = await api(`/sessions/${encodeURIComponent(name)}/vnc-password`);
-    await copyText(res.password || "", `VNC password for "${name}"`);
-  } catch (e) { toast(e.message, true); }
-}
-
 async function setMode(mode) {
-  if (!selected) return;
-  try {
-    await api(`/sessions/${encodeURIComponent(selected)}/proxy-mode`, {
-      method: "PUT",
-      body: JSON.stringify({ proxy_mode: mode })
-    });
-    toast(`"${selected}" egress policy → ${mode}`);
-    await refreshAll();
-  } catch (e) { toast(e.message, true); }
+  const name = selected;
+  if (!name) return;
+  const ok = await operate(`policy:${name}`, "Saving egress policy…", async () => {
+    const result = await send(sessionPath(name, "proxy-mode"), "PUT", { proxy_mode: mode });
+    const rq = requests.get(name)?.value;
+    if (rq) rq.proxy_mode = result.proxy_mode;
+    renderGrid();
+    toast(`${name}: ${modeLabel(mode)} policy saved`);
+  });
+  if (ok) await refreshAll(true);
 }
-
-async function saveAllowlist() {
-  if (!selected) return;
-  const allowlist = document.getElementById("det-allowlist").value;
-  try {
-    await api(`/sessions/${encodeURIComponent(selected)}/allowlist`, {
-      method: "PUT",
-      body: JSON.stringify({ allowlist })
-    });
-    toast(`Saved allowlist for "${selected}"`);
-    await refreshAll();
-  } catch (e) { toast(e.message, true); }
+async function saveAllowlist(host) {
+  const name = selected;
+  if (!name || !allowLoaded) return;
+  const editor = $("det-allowlist");
+  const line = editor.value.split("\n").some(l => l.trim() === host);
+  if (host && !line) editor.value = (editor.value.trimEnd() ? editor.value.trimEnd() + "\n" : "") + host + "\n";
+  const current = selection.signal;
+  const value = editor.value;
+  const ok = await operate(`allowlist:${name}`, "Saving domain allowlist…", async () => {
+    const result = await send(sessionPath(name, "allowlist"), "PUT", { allowlist: value });
+    if (!current.aborted) editor.value = result.allowlist ?? value;
+    toast(`Saved allowlist for ${name}`);
+  });
+  if (ok) await refreshAll(true);
 }
-
-async function quickAllow(host) {
-  const ta = document.getElementById("det-allowlist");
-  const lines = ta.value.split("\n").map(x => x.trim()).filter(Boolean);
-  if (!lines.includes(host)) {
-    ta.value = (ta.value.trimEnd() ? ta.value.trimEnd() + "\n" : "") + host + "\n";
-  }
-  await saveAllowlist();
-}
-
 async function resolveReq(name, id, action) {
-  try {
-    await api(`/sessions/${encodeURIComponent(name)}/requests/${encodeURIComponent(id)}`, {
-      method: "POST",
-      body: JSON.stringify({ action })
-    });
-    toast(`${action} applied`);
-    await refreshAll();
-    if (action === "allow_always") await renderDetail(true);
-  } catch (e) { toast(e.message, true); }
+  const current = selection.signal;
+  const ok = await operate(`request:${name}`, "Resolving domain request…", async () => {
+    const result = await send(sessionPath(name, `requests/${encodeURIComponent(id)}`), "POST", { action });
+    if (action === "allow_always" && !current.aborted && allowLoaded) {
+      const editor = $("det-allowlist");
+      const host = result.request.host.toLowerCase().replace(/\.$/, "");
+      if (!editor.value.split("\n").some(line => line.trim() === host)) {
+        editor.value = (editor.value.trimEnd() ? editor.value.trimEnd() + "\n" : "") + host + "\n";
+      }
+    }
+    toast(`Domain request ${action === "deny" ? "denied" : "approved"}`);
+  });
+  if (ok) await refreshAll(true);
+}
+async function clearAuditLog() {
+  const name = selected;
+  if (!name || !confirm(`Clear the action audit for ${name}?`)) return;
+  const current = selection.signal;
+  const ok = await operate(`audit:${name}`, "Clearing action audit…", async () => {
+    await send(sessionPath(name, "audit"), "DELETE");
+    auditRevision++;
+    if (!current.aborted) { auditEvents = []; auditError = ""; }
+    toast(`Cleared audit log for ${name}`);
+  });
+  if (ok) await refreshAll(true);
+}
+async function runDiff(event) {
+  event.preventDefault();
+  const name = selected;
+  const snap = $("det-diff-snap").value;
+  if (!name || !snap) return;
+  const current = selection.signal;
+  await operate(`diff:${name}`, "", async () => {
+    render("det-diff-out", blank(`Comparing downloads against ${snap}…`));
+    try {
+      const rep = await api(sessionPath(name, `diff?snap=${encodeURIComponent(snap)}`), { signal: current });
+      if (current.aborted) return;
+      const rows = ["added", "modified", "removed"].flatMap(kind => (rep[kind] || []).map(file => `
+        <div class="list-item diff-row" data-kind="${kind}"><span class="mono"><b>${kind}</b> ${esc(file.path)}</span><span class="mono muted">${fmtBytes(file.size)}</span></div>`));
+      render("det-diff-out", rows.length ? rows.join("") : blank(`No file changes compared with ${snap}.`));
+    } catch (error) {
+      if (!current.aborted) render("det-diff-out", blank(error.message, true));
+    }
+  });
 }
 
-async function runDiff() {
-  if (!selected) return;
-  const snap = document.getElementById("det-diff-snap").value;
-  if (!snap) return toast("No snapshot available", true);
-  const out = document.getElementById("det-diff-out");
-  out.innerHTML = `<div class="empty">Scanning ext4 image out-of-band…</div>`;
-  try {
-    const rep = await api(`/sessions/${encodeURIComponent(selected)}/diff?snap=${encodeURIComponent(snap)}`);
-    const rows = [
-      ...(rep.added || []).map(f => ({ kind: "+ added", color: "var(--green-fg)", ...f })),
-      ...(rep.modified || []).map(f => ({ kind: "~ modified", color: "var(--amber-fg)", ...f })),
-      ...(rep.removed || []).map(f => ({ kind: "- removed", color: "var(--red-fg)", ...f })),
-    ];
-    out.innerHTML = rows.length
-      ? rows.map(r => `
-          <div class="list-item">
-            <span class="mono"><span style="color:${r.color}">${r.kind}</span> ${esc(r.path)}</span>
-            <span class="mono" style="color:var(--muted)">${fmtBytes(r.size)}</span>
-          </div>
-        `).join("")
-      : `<div class="empty">Clean — no file changes vs. "${esc(snap)}"</div>`;
-  } catch (e) {
-    out.innerHTML = `<div class="empty" style="color:var(--red-fg)">${esc(e.message)}</div>`;
-  }
-}
-
-async function copyMcpSnippet() {
-  if (!selected) return;
-  const snippet = `gnxbox login --url ${location.origin} --session ${selected}\ngnxbox install-mcp antigravity --auto-route`;
-  await copyText(snippet, `Auto-route CLI setup`);
-}
-
+function option(value, label = value) { return `<option value="${esc(value)}">${esc(label)}</option>`; }
 function renderRoutes() {
-  const panel = document.getElementById("routes-panel");
-  if (!sessions.length) { panel.style.display = "none"; return; }
-  panel.style.display = "block";
+  const visible = ready && sessions.length > 0;
+  $("routes-panel").hidden = !visible;
+  $("routes-link").hidden = !visible;
+  if (!visible) return;
   const names = sessions.map(s => s.name);
-  const defSel = document.getElementById("route-default");
-  const tgtSel = document.getElementById("route-target");
-  const curTarget = tgtSel.value;
-  defSel.innerHTML = names.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join("");
-  tgtSel.innerHTML = names.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join("");
-  if (names.includes(routesCfg.default_session)) defSel.value = routesCfg.default_session;
-  if (curTarget && names.includes(curTarget)) tgtSel.value = curTarget;
-
-  const chips = document.getElementById("route-chips");
-  const rules = routesCfg.rules || [];
-  chips.innerHTML = rules.length
-    ? rules.map((r, i) => `
-        <span class="route-chip">
-          <span>${esc(r.pattern)}</span>
-          <span class="route-arrow">→</span>
-          <span class="route-target">${esc(r.session)}</span>
-          <button class="btn-xs btn-ghost" onclick="removeRouteRule(${i})" title="Remove route">×</button>
-        </span>
-      `).join("")
-    : `<span style="color:var(--muted);font-size:12px">No domain rules yet — all URLs route to <b>${esc(routesCfg.default_session)}</b>.</span>`;
+  const current = $("route-target").value;
+  const options = names.map(n => option(n)).join("");
+  const fallback = routesCfg?.default_session;
+  render("route-default", (fallback && !names.includes(fallback) ? option(fallback, `${fallback} (not on this host)`) : "") + options);
+  $("route-default").value = fallback || "";
+  render("route-target", options);
+  if (names.includes(current)) $("route-target").value = current;
+  const disabled = !routesCfg || operations.has("routes");
+  for (const id of ["route-default", "route-target", "route-pattern", "route-add"]) $(id).disabled = disabled;
+  $("routes-error").hidden = !routesError;
+  $("routes-error").textContent = routesError ? `Routing unavailable: ${routesError}` : "";
+  const rules = routesCfg?.rules;
+  render("route-chips", rules?.length ? `<div class="list-box">${rules.map((r, i) => `<div class="route-rule list-item"><span class="mono">${esc(r.pattern)} → ${esc(r.session)}</span>
+    ${actionButton("remove-route", "Remove", i, { title: `Remove route for ${r.pattern}`, disabled })}</div>`).join("")}</div>` :
+    rules ? `<p class="hint">No domain rules yet. Unmatched domains use the default session.</p>` : "");
 }
-
 async function saveRoutesCfg(next) {
-  try {
-    routesCfg = await api("/routes", { method: "PUT", body: JSON.stringify(next) });
-    renderRoutes();
+  if (!routesCfg) return false;
+  return operate("routes", "Saving domain routing…", async () => {
+    routesCfg = await send("/routes", "PUT", next);
+    routesRevision++;
+    routesError = "";
     toast("Saved domain routing rules");
-  } catch (e) { toast(e.message, true); }
+  }, renderRoutes);
 }
-
-async function saveDefaultRoute() {
-  const def = document.getElementById("route-default").value;
-  await saveRoutesCfg({ default_session: def, rules: routesCfg.rules || [] });
-}
-
-async function addRouteRule() {
-  const pat = document.getElementById("route-pattern").value.trim().toLowerCase();
-  const sess = document.getElementById("route-target").value;
-  if (!pat) return toast("Enter a domain pattern (e.g. *.linkedin.com)", true);
-  const nextRules = [...(routesCfg.rules || []), { pattern: pat, session: sess }];
-  document.getElementById("route-pattern").value = "";
-  await saveRoutesCfg({ default_session: routesCfg.default_session || sess, rules: nextRules });
-}
-
-async function removeRouteRule(idx) {
-  const nextRules = (routesCfg.rules || []).filter((_, i) => i !== idx);
-  await saveRoutesCfg({ default_session: routesCfg.default_session, rules: nextRules });
+async function addRouteRule(event) {
+  event.preventDefault();
+  if (!routesCfg) return;
+  const input = $("route-pattern");
+  const pattern = input.value.trim().toLowerCase();
+  if (!pattern) return toast("Enter a domain pattern.", true);
+  const ok = await saveRoutesCfg({ ...routesCfg, rules: [...routesCfg.rules, { pattern, session: $("route-target").value }] });
+  if (ok) input.value = "";
 }
 
 function connectSse(name) {
-  if (sseAbort) sseAbort.abort();
-  if (!token || !name) return;
-  sseAbort = new AbortController();
-  (async () => {
+  if (!token || !name || sse) return;
+  const controller = new AbortController();
+  sse = controller;
+  void (async () => {
     try {
-      const res = await fetch(`/sessions/${encodeURIComponent(name)}/events`, {
-        headers: { "Authorization": "Bearer " + token },
-        signal: sseAbort.signal
-      });
+      const res = await fetch(sessionPath(name, "events"), { headers: { Authorization: `Bearer ${token}` }, signal: controller.signal });
       if (!res.ok || !res.body) return;
       const reader = res.body.getReader();
-      const dec = new TextDecoder();
+      const decoder = new TextDecoder();
+      let tail = "";
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
-        const chunk = dec.decode(value, { stream: true });
-        if (chunk.includes("event: domain_request")) await refreshAll();
+        const lines = (tail + decoder.decode(value, { stream: true })).split("\n");
+        tail = lines.pop();
+        if (lines.some(line => line.trimEnd() === "event: domain_request")) void refreshAll(true);
       }
-    } catch {}
+    } catch { /* The normal refresh loop also retrieves requests. */ }
+    finally { if (sse === controller) sse = null; }
   })();
 }
 
-syncThemeBtn();
-if (!token) {
-  openAuthModal();
-} else {
-  refreshAll().then(() => { if (selected) connectSse(selected); });
+$("theme-btn").addEventListener("click", toggleTheme);
+themePreference.addEventListener("change", syncThemeBtn);
+$("token-btn").addEventListener("click", () => openAuthModal());
+$("clear-token").addEventListener("click", clearToken);
+$("refresh-btn").addEventListener("click", () => refreshAll(true));
+$("new-btn").addEventListener("click", openCreateModal);
+$("auth-form").addEventListener("submit", saveToken);
+$("create-form").addEventListener("submit", createSession);
+$("snapshot-form").addEventListener("submit", saveSnapshot);
+$("egress-mode").addEventListener("change", e => setMode(e.target.value));
+$("allowlist-form").addEventListener("submit", e => { e.preventDefault(); void saveAllowlist(); });
+$("diff-form").addEventListener("submit", runDiff);
+$("audit-src-filter").addEventListener("change", renderAudit);
+$("audit-search").addEventListener("input", renderAudit);
+$("clear-audit").addEventListener("click", clearAuditLog);
+$("route-default").addEventListener("change", e => {
+  if (routesCfg) void saveRoutesCfg({ ...routesCfg, default_session: e.target.value });
+});
+$("route-form").addEventListener("submit", addRouteRule);
+for (const dlg of document.querySelectorAll("dialog")) {
+  dlg.addEventListener("cancel", e => { if (dlg.dataset.busy === "yes" || (dlg.id === "auth-modal" && $("connect-btn").disabled)) e.preventDefault(); });
 }
-setInterval(() => { if (token && !document.hidden) refreshAll(); }, 4000);
+document.addEventListener("click", e => {
+  const button = e.target.closest("button");
+  if (!button || button.getAttribute("aria-disabled") === "true") return;
+  const { close, action, value, extra } = button.dataset;
+  if (close) {
+    if (close === "auth-modal" && $("connect-btn").disabled) clearToken();
+    $(close).close();
+    return;
+  }
+  const name = selected;
+  switch (action) {
+    case "select": selectSession(value); break;
+    case "vm": void vmAction(name, value); break;
+    case "restore": void vmAction(name, "restore", value); break;
+    case "snapshot": openSnapshot(); break;
+    case "copy": void copyText(value, "CDP WebSocket URL"); break;
+    case "mcp": void copyText(`gnxbox login --url ${location.origin} --session ${name}\ngnxbox install-mcp antigravity --auto-route`, "MCP setup commands"); break;
+    case "vnc-password": void operate(`vnc:${name}`, "", async () => {
+      const result = await api(sessionPath(name, "vnc-password"));
+      await copyText(result.password, `VNC password for ${name}`);
+    }); break;
+    case "quick-allow": void saveAllowlist(value); break;
+    case "resolve": void resolveReq(name, value, extra); break;
+    case "remove-route": if (routesCfg) void saveRoutesCfg({ ...routesCfg, rules: routesCfg.rules.filter((_, i) => i !== Number(value)) }); break;
+  }
+});
+
+syncThemeBtn();
+if (token) void refreshAll();
+else openAuthModal();
+setInterval(() => { if (token && !document.hidden && !$("connect-btn").disabled) void refreshAll(); }, 4000);
 </script>
 </body>
 </html>

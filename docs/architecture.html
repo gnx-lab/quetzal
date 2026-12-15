@@ -68,7 +68,7 @@ footer{padding:18px 0 28px;border-top:1px solid var(--line);flex-wrap:wrap}
   <path fill="url(#quetzal-crest)" d="M47 47c2-15 12-26 25-33l-2 8 12-7-2 8c11 4 17 12 17 23l-8 25-17-8-17 8Z"/>
   <path fill="#113951" d="m54 44 14 5-8 4Zm36-2-14 7 8 3Z"/>
   <path fill="url(#quetzal-bill)" d="m72 49 8 9-8 11-8-11Z"/>
-</svg>Quetzal</a><h1>Arquitectura de producto · 0.1.0-beta.3</h1></header>
+</svg>Quetzal</a><h1>Arquitectura de producto · 0.1.0-beta.4</h1></header>
 
 <nav aria-label="Presentación"><select aria-label="Ir a un capítulo"></select><progress aria-label="Progreso"></progress><div class="tools"><output aria-live="polite"></output><button aria-label="Anterior" aria-keyshortcuts="ArrowLeft">←</button><button class="next" aria-label="Siguiente" aria-keyshortcuts="ArrowRight">→</button></div></nav>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -393,7 +393,7 @@ footer{padding:18px 0 28px;border-top:1px solid var(--line);flex-wrap:wrap}
 <div><dt>Servidor en Linux x86_64</dt><dd>Con KVM, systemd y las herramientas del sistema disponibles, ejecuta <code>sudo ./install.sh</code> desde la carpeta extraída.</dd></div>
 <div><dt>Instalación sin red</dt><dd>El instalador usa Firecracker, el kernel y la imagen de Chrome de <code>host/</code>. Si falta un archivo, recupera el paquete íntegro.</dd></div>
 </dl>
-<details><summary>Preparación y entrega</summary>El flujo manual Offline build de GitHub Actions genera artefactos desde main sin publicar una versión. El instalador configura el servicio con <code>gnxbox init --bundle ./host</code>.</details>
+<details><summary>Preparación y entrega</summary><code>scripts/package.py build</code> ensambla el paquete en una máquina nativa a partir de insumos locales. Puedes transferirlo directamente al destino; no depende de un servicio de CI.</details>
 </article>
 
 <article id="novnc" data-title="Compartir Chrome">
@@ -431,7 +431,7 @@ footer{padding:18px 0 28px;border-top:1px solid var(--line);flex-wrap:wrap}
 <details><summary>Qué se comparte</summary>La entrada novnc utiliza un puerto temporal de loopback. La API del host, MCP, CDP y la contraseña VNC quedan fuera de la publicación. Fungi controla qué dispositivos son de confianza en el perfil.</details>
 </article>
 </main>
-<footer><span>Quetzal / Arquitectura · 0.1.0-beta.3</span><a href="#mapa">Volver al mapa ↑</a></footer>
+<footer><span>Quetzal / Arquitectura · 0.1.0-beta.4</span><a href="#mapa">Volver al mapa ↑</a></footer>
 <script>
 const pages = [...document.querySelectorAll('article')];
 const [prev, next] = document.querySelectorAll('button');

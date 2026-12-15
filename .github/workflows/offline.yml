@@ -2,14 +2,6 @@ name: Offline build
 
 on:
   workflow_dispatch:
-  workflow_call:
-  pull_request:
-    paths:
-      - '.github/workflows/offline.yml'
-      - 'scripts/offline.py'
-      - 'scripts/prepare-host.sh'
-      - 'scripts/install.sh'
-      - 'apps/browser-host/templates/chrome/**'
 
 permissions:
   contents: read
@@ -45,8 +37,12 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: |
-            . -> target/ci/gnxbox
-            apps/service-access -> ../../target/ci/quetzal-access
+            . -> target/package/gnxbox
+            apps/service-access -> ../../target/package/quetzal-access
+      - name: Fetch locked Cargo dependencies
+        run: |
+          cargo fetch --locked
+          cargo fetch --locked --manifest-path apps/service-access/Cargo.toml
       - name: Prepare Firecracker, Linux kernel and clean Chrome image
         if: matrix.platform == 'linux-x86_64'
         run: sudo bash scripts/prepare-host.sh "$RUNNER_TEMP/kvm"
@@ -56,14 +52,15 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PLATFORM: ${{ matrix.platform }}
         run: gh release download v0.8.1 --repo enbop/fungi --pattern "fungi-${PLATFORM/arm64/aarch64}.tar.gz" --output "$RUNNER_TEMP/fungi.tar.gz"
-      - name: Assemble and test native offline package
+      - name: Build and verify native offline package
         shell: bash
         env:
           PLATFORM: ${{ matrix.platform }}
         run: |
           args=()
           if [[ "$PLATFORM" == linux-x86_64 ]]; then args=(--host-dir "$RUNNER_TEMP/kvm"); fi
-          python scripts/ci.py release "$PLATFORM" "$RUNNER_TEMP/fungi.tar.gz" target/dist "${args[@]}"
+          python scripts/package.py build "$PLATFORM" "$RUNNER_TEMP/fungi.tar.gz" target/dist "${args[@]}"
+          python scripts/package.py verify target/dist --platform "$PLATFORM"
       - uses: actions/upload-artifact@v4
         with:
           name: gnxbox-${{ matrix.platform }}

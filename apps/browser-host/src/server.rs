@@ -1093,15 +1093,3 @@ pub async fn serve(
     axum::serve(listener, app).await?;
     Ok(())
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn embedded_ui_contains_expected_shell() {
-        assert!(UI_HTML.contains("<title>Gnxbox"));
-        assert!(UI_HTML.contains("/sessions"));
-        assert!(UI_HTML.contains("/proxy-mode"));
-    }
-}

@@ -15,13 +15,18 @@ Descarga cualquiera de las dos presentaciones HTML y ábrela sin conexión. Usa 
 
 ## Usar el paquete sin conexión
 
-Descarga el instalable desde [Latest](https://github.com/mayas-alas/quetzal/releases/latest) o fija una [versión concreta](https://github.com/mayas-alas/quetzal/releases) para repetir un despliegue. El paquete único se distribuye a partir de `v0.1.0-beta.2`. En GitHub Actions, **Offline build** también permite [construir el paquete](CONTRIBUITE.md#construir-los-paquetes) sin publicar una versión.
+[Construye el instalable localmente](CONTRIBUITE.md#construir-los-paquetes) o usa un paquete ya verificado de [Releases](https://github.com/mayas-alas/quetzal/releases). No necesitas GitHub Actions para construir, verificar ni instalar.
 
 1. Elige un solo archivo `gnxbox-vVERSION-PLATFORM.tar.gz` para `linux-x86_64`, `linux-arm64` o `macos-arm64`, o `gnxbox-vVERSION-windows-x86_64.zip` para Windows.
 2. Antes de extraerlo, compara su SHA-256 con el archivo `ARCHIVO.sha256` de la misma ejecución, obtenido de una fuente de confianza. Usa `sha256sum -c ARCHIVO.sha256` en Linux, `shasum -a 256 -c ARCHIVO.sha256` en macOS o `Get-FileHash ARCHIVO -Algorithm SHA256` en PowerShell. Si difiere, detente.
 3. Extrae todo y abre una terminal en la carpeta de `gnxbox`. Prueba `./gnxbox --help` o `.\gnxbox.exe --help` en Windows. Usa ese prefijo en los ejemplos que empiezan por `gnxbox`. Conserva al lado `libexec/`, con los auxiliares privados `quetzal-access` y `fungi` (con `.exe` en Windows) y `libexec/SHA256SUMS.txt`. Si falta un componente, vuelve a extraer el paquete verificado: el programa no lo descarga.
 
-Las cuatro plataformas funcionan como clientes. Solo Linux x86_64 incluye además `host/` e `install.sh` para [instalar el anfitrión KVM](apps/browser-host/README.md#instalar-sin-conexión) con `sudo ./install.sh`. En las demás plataformas ejecuta el cliente directamente.
+| Paquete | Qué funciona sin descargar componentes en destino |
+| --- | --- |
+| Linux x86_64 | Cliente y [anfitrión KVM](apps/browser-host/README.md#instalar-sin-conexión). Incluye Firecracker, kernel, imagen de Chrome e `install.sh`; requiere KVM y herramientas del sistema preinstaladas. |
+| Linux ARM64, macOS ARM64 y Windows x86_64 | Cliente de control y acceso a Fungi, con los auxiliares incluidos. No alojan una microVM ni incluyen su imagen. |
+
+En `v0.1.0-beta.3` los clientes ocupan entre 17,6 y 19,4 MiB; el paquete con la microVM ocupa 562,6 MiB. Instalar sin internet no vuelve offline un sitio público ni sustituye la conexión entre pares de Fungi.
 
 ## Compartir una sesión
 
@@ -49,7 +54,7 @@ cargo build --release --locked
 cargo test --locked --manifest-path apps/service-access/Cargo.toml
 ```
 
-Consulta [qué verifica CI](CONTRIBUITE.md#qué-verifica-ci) antes de publicar.
+Consulta [qué verificar](CONTRIBUITE.md#qué-verifica-ci) antes de distribuir.
 
 ## Licencia
 
