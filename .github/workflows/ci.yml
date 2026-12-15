@@ -12,10 +12,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python scripts/release-plan.py --check-version
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy
@@ -30,7 +31,35 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: |
-            . -> target/ci/gnxbox
-            apps/service-access -> ../../target/ci/quetzal-access
-      - run: python scripts/ci.py check
-      - run: python scripts/test-release-plan.py
+            .
+            apps/service-access
+      - name: Check release version
+        run: python scripts/package.py version
+      - name: Lint host
+        run: cargo clippy --locked -p gnxbox --all-targets -- -D warnings
+      - name: Test host
+        run: cargo test --locked -p gnxbox
+      - name: Build host
+        run: cargo build --locked -p gnxbox
+      - name: Test package fixtures and integrity
+        run: python scripts/package.py smoke target/debug/gnxbox
+      - name: Test service access
+        working-directory: apps/service-access
+        run: cargo test --locked
+      - name: Vet and test Go SDK
+        working-directory: sdk/go
+        run: |
+          go vet ./...
+          go test -race ./...
+      - name: Smoke-test Python SDK
+        env:
+          PYTHONPATH: sdk/python
+        run: |
+          python -m compileall -q sdk/python
+          python -c "from gnxbox import GnxboxClient; assert GnxboxClient('http://127.0.0.1:18085', 'tok').session('demo').name == 'demo'"
+      - name: Check Bash syntax
+        shell: bash
+        run: |
+          for script in scripts/install.sh scripts/prepare-host.sh apps/browser-host/templates/chrome/build.sh; do
+            bash -n "$script"
+          done
