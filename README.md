@@ -15,7 +15,7 @@ Descarga cualquiera de las dos presentaciones HTML y ábrela sin conexión. Usa 
 
 ## Usar el paquete sin conexión
 
-En GitHub Actions, el flujo manual **Offline build** de `main` genera artefactos sin crear un tag ni publicar una versión. Las versiones anteriores no incluyen este formato. También puedes [construir el paquete](CONTRIBUITE.md#construir-los-paquetes).
+Descarga el instalable desde [Latest](https://github.com/mayas-alas/quetzal/releases/latest) o fija una [versión concreta](https://github.com/mayas-alas/quetzal/releases) para repetir un despliegue. El paquete único se distribuye a partir de `v0.1.0-beta.2`. En GitHub Actions, **Offline build** también permite [construir el paquete](CONTRIBUITE.md#construir-los-paquetes) sin publicar una versión.
 
 1. Elige un solo archivo `gnxbox-vVERSION-PLATFORM.tar.gz` para `linux-x86_64`, `linux-arm64` o `macos-arm64`, o `gnxbox-vVERSION-windows-x86_64.zip` para Windows.
 2. Antes de extraerlo, compara su SHA-256 con el archivo `ARCHIVO.sha256` de la misma ejecución, obtenido de una fuente de confianza. Usa `sha256sum -c ARCHIVO.sha256` en Linux, `shasum -a 256 -c ARCHIVO.sha256` en macOS o `Get-FileHash ARCHIVO -Algorithm SHA256` en PowerShell. Si difiere, detente.
