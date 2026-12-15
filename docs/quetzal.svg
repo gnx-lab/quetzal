@@ -1,7 +1,18 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 42" width="64" height="67" role="img" aria-labelledby="name">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="64" height="64" role="img" aria-labelledby="name">
   <title id="name">Quetzal</title>
-  <path fill="#006956" d="M2 40V21A19 19 0 0 1 21 2Q30 2 34 12H22Q22 30 2 40"/>
-  <path fill="#10263b" d="M2 40Q25 36 27 16L2 32Z"/>
-  <path fill="#bf4a32" d="M23 12H40L24 19Z"/>
-  <circle cx="23" cy="8" r="2.3" fill="#f5f8fa"/>
+  <defs>
+    <linearGradient id="quetzal-left" x2="100%" y2="75%"><stop stop-color="#8a73f8"/><stop offset="1" stop-color="#244697"/></linearGradient>
+    <linearGradient id="quetzal-right" x1="100%" x2="0" y2="75%"><stop stop-color="#51e5ad"/><stop offset="1" stop-color="#007992"/></linearGradient>
+    <linearGradient id="quetzal-tail" x2="75%" y2="100%"><stop stop-color="#244b96"/><stop offset="1" stop-color="#25b79f"/></linearGradient>
+    <linearGradient id="quetzal-chest" x2="35%" y2="100%"><stop stop-color="#ff795f"/><stop offset="1" stop-color="#bf276c"/></linearGradient>
+    <linearGradient id="quetzal-crest" x2="70%" y2="95%"><stop stop-color="#baff8e"/><stop offset=".48" stop-color="#36d59b"/><stop offset="1" stop-color="#007c8a"/></linearGradient>
+    <linearGradient id="quetzal-bill" x2="50%" y2="100%"><stop stop-color="#fff29c"/><stop offset="1" stop-color="#efa43a"/></linearGradient>
+  </defs>
+  <path fill="url(#quetzal-tail)" d="m62 96 12 7-9 19-16 13 10-26Zm18 6 10-8 5 19 14 16-16-5Z"/>
+  <path fill="url(#quetzal-left)" d="M8 44h30l28 18 8 22-24-7-22-17H20Zm10 22h8l25 18 21 6-7 14-23-12Z"/>
+  <path fill="url(#quetzal-right)" d="M136 38h-30L78 56l-8 22 24-7 22-17h8Zm-10 22h-8L93 78l-21 6 7 14 23-12Z"/>
+  <path fill="url(#quetzal-chest)" d="m72 55 19 21-5 22-14 17-14-17-5-22Z"/>
+  <path fill="url(#quetzal-crest)" d="M47 47c2-15 12-26 25-33l-2 8 12-7-2 8c11 4 17 12 17 23l-8 25-17-8-17 8Z"/>
+  <path fill="#113951" d="m54 44 14 5-8 4Zm36-2-14 7 8 3Z"/>
+  <path fill="url(#quetzal-bill)" d="m72 49 8 9-8 11-8-11Z"/>
 </svg>
