@@ -18,19 +18,24 @@ El [workflow de CI](.github/workflows/ci.yml) valida cada PR en Ubuntu. El check
 | Aplicaciones Rust | Tests de ambas aplicaciones y Clippy con advertencias como errores en `gnxbox` | Que arranque una microVM o se conecten dos dispositivos reales |
 | SDK | `go vet`, tests de Go con `-race`, compilación de Python y creación local de un objeto de sesión | Que un servidor acepte la autenticación y cree la sesión |
 | Instalación | Sintaxis Bash, verificación de un paquete de host con archivos de prueba y rechazo de insumos corruptos | Que un host sin internet pueda arrancar Chrome |
-| Publicación | En [Release](.github/workflows/release.yml), tests en modo release, versiones de los binarios, lista exacta de archivos y SHA-256 | Que `gnxbox-*` incluya el entorno KVM |
 
-La matriz de publicación cubre Linux x86_64 y ARM64, macOS ARM64 y Windows x86_64. Cada plataforma aporta un paquete `gnxbox-*` y otro `quetzal-access-*`. Los SDK y el [paquete completo del host](apps/browser-host/README.md#instalar-sin-conexión) quedan fuera de esa matriz.
+## Construir los paquetes
 
-## Publicar una versión
+En GitHub Actions, selecciona **Offline build**, pulsa **Run workflow** y elige `main`. El flujo genera artefactos, sin crear un tag ni publicar una versión. Las entregas anteriores no contienen este paquete. Conserva el identificador de la ejecución y el commit para reproducirla.
 
-1. En un PR, alinea la versión de los dos `Cargo.toml` de `apps/` y sus lockfiles. Para una beta usa `0.1.0-beta.1`; para una candidata, `0.1.0-rc.1`. Antes de la primera estable, valida una sesión real de Chrome en Firecracker, incluida la intervención por noVNC.
-2. Tras el merge, actualiza `origin/main` con `git fetch origin --tags`. Comprueba el commit aprobado y etiqueta ese commit, por ejemplo `git tag v0.1.0-beta.1 origin/main`. Publica solo ese tag con `git push origin refs/tags/v0.1.0-beta.1`.
-3. [Release](.github/workflows/release.yml) comprueba que el tag coincide con Cargo y apunta al último commit de `main`, antes y después de construir los paquetes. Espera a que termine antes de fusionar otro PR. Las betas y candidatas son *pre-releases*. Solo las versiones sin sufijo actualizan **Latest**.
-4. Si falla la construcción, revisa la ejecución y reinténtala en Actions. Si queda un borrador, revísalo antes de reintentar. Nunca desplaces un tag publicado: para corregir el código, prepara otra versión.
+Para trabajar en local, `python scripts/ci.py check` requiere Python 3.11+, Rust con Clippy, `protoc`, Go con soporte para `-race` y Bash. La máquina de construcción puede obtener dependencias e imágenes por red. El equipo de destino no necesita hacerlo.
 
-## Receta portable de CI y release
+Ejecuta la receta en cada plataforma nativa. Sustituye `PLATFORM` por `linux-x86_64`, `linux-arm64`, `macos-arm64` o `windows-x86_64`, `FUNGI_ARCHIVE` por la ruta del archivo oficial de Fungi para ese destino y `OUTPUT` por el directorio de salida:
 
-`python scripts/ci.py check` ejecuta los checks sin leer el estado de Git ni usar credenciales. Requiere Python 3.11+, Rust con Clippy, `protoc`, Go con soporte para `-race` y Bash. Cada runner nativo puede ejecutar `python scripts/ci.py release <plataforma> <archivo-fungi-oficial> target/dist`; la receta verifica el insumo de Fungi y las versiones de ambos binarios. Junta las cuatro salidas en una carpeta y ejecuta `python scripts/ci.py verify target/dist` para validar los ocho paquetes y generar `SHA256SUMS.txt`. El build y el empaquetado no suben nada ni crean tags.
+```sh
+python scripts/ci.py release PLATFORM FUNGI_ARCHIVE OUTPUT [--host-dir DIR]
+```
 
-Para reproducir una instalación, usa el tag de la [entrega](https://github.com/mayas-alas/quetzal/releases) y verifica `SHA256SUMS.txt`. La punta de `main` puede contener cambios aún no publicados.
+Solo en Linux x86_64 es obligatorio preparar `DIR` y pasarlo a la receta. Usa un directorio dedicado y una imagen limpia, sin datos de sesiones reales:
+
+```sh
+sudo bash scripts/prepare-host.sh DIR
+python scripts/ci.py release linux-x86_64 FUNGI_ARCHIVE OUTPUT --host-dir DIR
+```
+
+En las otras tres plataformas omite `--host-dir`. Reúne los cuatro archivos `gnxbox-vVERSION-PLATFORM.tar.gz` (`.zip` en Windows) en `target/dist` y ejecuta `python scripts/ci.py verify target/dist` para verificar los paquetes y generar el `SHA256SUMS.txt` externo. Entrega al usuario el archivo de su plataforma y las [instrucciones de verificación](README.md#usar-el-paquete-sin-conexión).

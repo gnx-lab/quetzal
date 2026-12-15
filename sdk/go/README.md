@@ -1,11 +1,11 @@
-# Browser Host SDK for Go
+# SDK de Go para Quetzal
 
-Client for the `gnxbox` HTTP API. No third-party Go dependencies. It is independent of `quetzal-access` and Fungi.
+Cliente de la API HTTP de `gnxbox`, sin dependencias externas de Go. No requiere `gnxbox access` ni el daemon de Fungi.
 
 ```go
 import "github.com/mayas-alas/quetzal/sdk/go"
 ```
 
-The package name is `gnxbox`. If upgrading from the original tree, replace `github.com/mayas-alas/quetzal/go/gnxbox` with the new import and run `go mod tidy`. Use a revision that contains `sdk/go`; the old beta tag does not contain this module path.
+El paquete se llama `gnxbox`. Si usabas `github.com/mayas-alas/quetzal/go/gnxbox`, sustituye la importación por la anterior y ejecuta `go mod tidy`. Elige una revisión que incluya `sdk/go`.
 
-Run `go test ./...` from this directory.
+Ejecuta `go test ./...` desde este directorio.

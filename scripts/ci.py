@@ -2,13 +2,14 @@
 """Portable checks, release builds and integrity gates; no Git or CI credentials."""
 
 import argparse
-import hashlib
+import os
 from pathlib import Path
 import platform
 import subprocess
 import sys
-import tarfile
-import zipfile
+import tempfile
+
+from offline import checksum, digest, pack, prepare, smoke
 
 from release_version import ROOT, version
 
@@ -16,18 +17,18 @@ PLATFORMS = ("linux-x86_64", "linux-arm64", "macos-arm64", "windows-x86_64")
 ACCESS = ROOT / "apps/service-access/Cargo.toml"
 
 
-def run(*command, cwd=ROOT):
-    subprocess.run(command, cwd=cwd, check=True)
+def run(*command, cwd=ROOT, env=None):
+    subprocess.run(command, cwd=cwd, env=env, check=True)
 
 
 def python(script, *args):
     run(sys.executable, ROOT / "scripts" / script, *args)
 
 
-def rust(command, app, mode=()):
+def rust(command, app, mode=(), env=None):
     target = ROOT / "target/ci" / app
     package = ("-p", app) if app == "gnxbox" else ("--manifest-path", ACCESS)
-    run("cargo", command, "--locked", *package, "--target-dir", target, *mode)
+    run("cargo", command, "--locked", *package, "--target-dir", target, *mode, env=env)
     return target
 
 
@@ -41,55 +42,52 @@ def check():
     run("go", "test", "-race", "./...", cwd=ROOT / "sdk/go")
     run(sys.executable, "-m", "compileall", "-q", "sdk/python")
     run(sys.executable, "-c", "import sys; sys.path.insert(0, 'sdk/python'); from gnxbox import GnxboxClient; assert GnxboxClient('http://127.0.0.1:18085', 'tok').session('demo').name == 'demo'")
-    for script in ("scripts/install.sh", "scripts/setup.sh", "apps/browser-host/templates/chrome/build.sh"):
+    for script in ("scripts/install.sh", "scripts/prepare-host.sh", "apps/browser-host/templates/chrome/build.sh"):
         run("bash", "-n", script)
 
 
-def names(tag, target):
+def package_name(tag, target):
     ext = "zip" if target.startswith("windows-") else "tar.gz"
-    return f"gnxbox-{tag}-{target}.{ext}", f"quetzal-access-{tag}-{target}.tar.gz"
+    return f"gnxbox-{tag}-{target}.{ext}"
 
 
-def checksum(path):
-    with path.open("rb") as stream:
-        return f"{hashlib.file_digest(stream, 'sha256').hexdigest()}  {path.name}\n"
-
-
-def release(target, fungi, output):
+def release(target, fungi, output, host_dir):
     system = {"darwin": "macos", "win32": "windows", "linux": "linux"}.get(sys.platform)
     arch = {"amd64": "x86_64", "aarch64": "arm64"}.get(platform.machine().lower(), platform.machine().lower())
     if target != f"{system}-{arch}":
         raise ValueError(f"expected a native {target} runner, got {system}-{arch}")
     output.mkdir(parents=True, exist_ok=True)
-    tag = f"v{version(ROOT)}"
-    host_name, access_name = names(tag, target)
+    number = version(ROOT)
+    name = package_name(f"v{number}", target)
     suffix = ".exe" if system == "windows" else ""
-    binaries = {}
+    destination = output / name
+    sidecar = output / (name + ".sha256")
+    if destination.exists() or sidecar.exists():
+        raise ValueError(f"refusing to overwrite {name} or its checksum")
     for app in ("gnxbox", "quetzal-access"):
         rust("test", app, ("--release",))
-        binary = rust("build", app, ("--release",)) / "release" / (app + suffix)
-        actual = subprocess.check_output([binary, "--version"], text=True).strip()
-        if actual != f"{app} {tag[1:]}":
-            raise ValueError(f"unexpected binary version: {actual}")
-        binaries[app] = binary
-    host = output / host_name
-    files = [binaries["gnxbox"], ROOT / "LICENSE-MIT", ROOT / "LICENSE-APACHE"]
-    if suffix:
-        with zipfile.ZipFile(host, "x", zipfile.ZIP_DEFLATED) as archive:
-            for path in files:
-                archive.write(path, path.name)
-    else:
-        with host.open("xb") as stream, tarfile.open(fileobj=stream, mode="w:gz") as archive:
-            for path in files:
-                archive.add(path, arcname=path.name)
-    with (output / (host.name + ".sha256")).open("x", encoding="ascii", newline="\n") as sums:
-        sums.write(checksum(host))
-    python("package-offline.py", "access", "--platform", target.replace("arm64", "aarch64"),
-           "--binary", binaries["quetzal-access"], "--fungi-archive", fungi, "--output", output / access_name)
+    access = rust("build", "quetzal-access", ("--release",)) / "release" / f"quetzal-access{suffix}"
+    with tempfile.TemporaryDirectory(dir=output) as tmp:
+        work = Path(tmp)
+        files = prepare(target, work, access, fungi, host_dir)
+        env = dict(os.environ, GNXBOX_HELPERS_SHA256=digest(files["libexec/SHA256SUMS.txt"]))
+        env.pop("GNXBOX_HOST_SHA256", None)
+        if host_dir:
+            env["GNXBOX_HOST_SHA256"] = digest(files["host/SHA256SUMS.txt"])
+        binary = rust("build", "gnxbox", ("--release",), env=env) / "release" / f"gnxbox{suffix}"
+        files[binary.name] = binary
+        archive = work / name
+        pack(archive, files)
+        smoke(archive, number)
+        sums = work / sidecar.name
+        sums.write_text(checksum(archive), encoding="ascii", newline="\n")
+        archive.rename(destination)
+        sums.rename(sidecar)
 
 
 def verify(output):
-    expected = {name for target in PLATFORMS for name in names(f"v{version(ROOT)}", target)}
+    tag = f"v{version(ROOT)}"
+    expected = {package_name(tag, target) for target in PLATFORMS}
     manifest = output / "SHA256SUMS.txt"
     files = {entry.name for entry in output.iterdir() if entry.name != manifest.name}
     required = expected | {item + ".sha256" for item in expected}
@@ -113,13 +111,14 @@ def main():
     build.add_argument("platform", choices=PLATFORMS)
     build.add_argument("fungi_archive", type=Path)
     build.add_argument("output", type=Path)
+    build.add_argument("--host-dir", type=Path, help="prepared KVM assets (Linux x86_64 only)")
     tasks.add_parser("verify").add_argument("output", type=Path)
     args = parser.parse_args()
     try:
         if args.task == "check":
             check()
         elif args.task == "release":
-            release(args.platform, args.fungi_archive.resolve(), args.output.resolve())
+            release(args.platform, args.fungi_archive.resolve(), args.output.resolve(), args.host_dir)
         else:
             verify(args.output)
     except (OSError, ValueError, subprocess.CalledProcessError) as error:

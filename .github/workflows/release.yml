@@ -24,53 +24,9 @@ jobs:
         run: python scripts/release-plan.py --plan
 
   package:
-    name: Package (${{ matrix.platform }})
     needs: plan
     if: needs.plan.outputs.publish == 'true'
-    runs-on: ${{ matrix.runner }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - runner: ubuntu-latest
-            platform: linux-x86_64
-          - runner: ubuntu-24.04-arm
-            platform: linux-arm64
-          - runner: macos-latest
-            platform: macos-arm64
-          - runner: windows-latest
-            platform: windows-x86_64
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: arduino/setup-protoc@v3
-        with:
-          version: '33.5'
-          repo-token: ${{ github.token }}
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: |
-            . -> target/ci/gnxbox
-            apps/service-access -> ../../target/ci/quetzal-access
-      - name: Fetch pinned packaging input and run portable recipe
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RELEASE_PLATFORM: ${{ matrix.platform }}
-        run: |
-          set -euo pipefail
-          INPUT="fungi-${RELEASE_PLATFORM/arm64/aarch64}.tar.gz"
-          gh release download v0.8.1 --repo enbop/fungi --pattern "$INPUT" --dir "$RUNNER_TEMP"
-          python scripts/ci.py release "$RELEASE_PLATFORM" "$RUNNER_TEMP/$INPUT" target/dist
-      - uses: actions/upload-artifact@v4
-        with:
-          name: release-${{ matrix.platform }}
-          path: target/dist/*
-          compression-level: 0
-          if-no-files-found: error
+    uses: ./.github/workflows/offline.yml
 
   publish:
     name: Publish verified release
@@ -93,7 +49,7 @@ jobs:
       - uses: actions/download-artifact@v4
         if: steps.check.outputs.publish == 'true'
         with:
-          pattern: release-*
+          pattern: gnxbox-*
           path: target/dist
           merge-multiple: true
       - name: Verify and publish by release channel

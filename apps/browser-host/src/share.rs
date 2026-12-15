@@ -96,10 +96,7 @@ async fn fungi(
     name: &str,
     recipe: Option<&Path>,
 ) -> Result<()> {
-    let mut command = Command::new("fungi");
-    command
-        .env_remove("GNXBOX_API_TOKEN")
-        .env_remove("FC_BROWSER_API_TOKEN");
+    let mut command = Command::from(crate::bundle::Helper::Fungi.command()?);
     #[cfg(unix)]
     command.process_group(0);
     if let Some(dir) = profile {
@@ -117,7 +114,7 @@ async fn fungi(
     let status = timeout(Duration::from_secs(30), command.status())
         .await
         .context("Fungi timed out")?
-        .context("run fungi from PATH")?;
+        .context("run bundled Fungi")?;
     ensure!(
         status.success(),
         "fungi service {action} {name} failed: {status}"
@@ -153,7 +150,7 @@ async fn publish(
     let result = async {
         fungi(profile, "apply", &name, Some(recipe.path())).await?;
         println!("{name}");
-        eprintln!("Open with: quetzal-access novnc {name}@DEVICE · Ctrl+C to stop sharing");
+        eprintln!("Open with: gnxbox access novnc {name}@DEVICE · Ctrl+C to stop sharing");
         tokio::select! {
             _ = finished => Ok(()),
             result = forward(listener, target) => result,
@@ -161,7 +158,9 @@ async fn publish(
     }
     .await;
     if let Err(error) = fungi(profile, "remove", &name, None).await {
-        eprintln!("Check the publishing profile and run `fungi service remove {name}`: {error:#}");
+        eprintln!(
+            "Check the publishing profile and run `gnxbox fungi service remove {name}`: {error:#}"
+        );
         result?;
         return Err(error);
     }

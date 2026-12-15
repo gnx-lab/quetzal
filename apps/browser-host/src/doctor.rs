@@ -85,7 +85,7 @@ pub fn run_doctor(cfg: &HostConfig) -> DoctorReport {
                 path.display().to_string()
             } else {
                 format!(
-                    "missing at {} (run sudo ./scripts/setup.sh)",
+                    "missing at {} (run sudo ./install.sh from the extracted Linux package)",
                     path.display()
                 )
             },
