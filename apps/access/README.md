@@ -53,6 +53,19 @@ El daemon mantiene el acceso local al terminar el comando. Para desconectarlo, e
 
 `service open` imprime el nombre de cada entrada y su dirección TCP local, separados por un tabulador. Para una aplicación HTTP, abre `http://` seguido de la dirección. `service close` desconecta el acceso local, pero conserva las preferencias guardadas de Fungi. Para eliminarlas usa `gnxbox fungi`.
 
+## Otra red con clientes Fungi
+
+**Caso:** un equipo Linux en la oficina aloja una aplicación HTTP en `127.0.0.1:8080`; un operador en otra red abre solo esa aplicación desde Windows. El host puede ser un equipo sin Runtime: se publica el servicio de Fungi, no el anfitrión ni la API de Quetzal.
+
+1. En el host usa `gnxbox fungi` si ya tienes Quetzal, o el [CLI oficial de Fungi](https://fungi.rs/docs/install) si solo necesitas conectividad. En Windows puedes usar el cliente de Quetzal o el [binario Windows x86_64 de Fungi v0.8.1](https://github.com/enbop/fungi/releases/tag/v0.8.1). Inicia un daemon por equipo. Guarda sus identidades verificadas y da confianza al operador **en el equipo que publica**.
+2. Aplica en la oficina el `panel.fungi.md` de la sección anterior. Para el caso entre redes, usa una dirección directa alcanzable o configura un [relay Fungi](https://fungi.rs/docs/self-hosted-relay) si no hay ruta entre pares. El descubrimiento mDNS no sustituye esta configuración. No expongas el puerto HTTP de la aplicación.
+3. Con el cliente Fungi nativo ejecuta `fungi service connect panel@nas web`. Con Quetzal, el equivalente es `gnxbox access service open panel@nas --entry web`. Abre la dirección loopback que devuelve el cliente.
+4. Comprueba la ruta activa mientras se usa el servicio: `fungi connection overview --verbose` y `fungi connection streams --verbose`. Una dirección configurada no prueba el transporte activo. Prueba también el rechazo antes de autorizar y la retirada al finalizar.
+
+**Evidencia de referencia:** cliente Fungi nativo para Windows y publicador Linux/WSL con identidades distintas: rechazo sin confianza, HTTP 200 con QUIC directo y pérdida de acceso tras retirar la receta. La prueba usó el enlace virtual de un solo anfitrión físico; no valida dos redes de internet ni un relay. Para aceptar el caso remoto, repite con dos redes físicas y registra la ruta activa y la retirada.
+
+**Android ARM64:** [Fungi v0.8.1](https://github.com/enbop/fungi/releases/tag/v0.8.1) publica `fungi-android-aarch64.tar.gz`; [su build Android](https://github.com/enbop/fungi/blob/v0.8.1/.github/workflows/android-release.yml) empaqueta el ejecutable del CLI como `libfungi.so`, no como APK. Es una base para un piloto con el cliente upstream: verificar que el daemon se mantiene activo, que el navegador del teléfono alcanza el puerto local y que la apertura, reconexión y retirada funcionan entre Wi‑Fi y datos móviles. Quetzal no distribuye un cliente Android ni certifica ese flujo. No hace falta portar el Runtime ni escribir otro transporte para probarlo.
+
 ## Probar el cliente
 
 Requiere Rust estable y `protoc` (o `PROTOC` apuntando al ejecutable). Desde la raíz de Quetzal:

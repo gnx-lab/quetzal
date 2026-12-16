@@ -1,8 +1,8 @@
 # <img src="docs/quetzal.svg" width="38" alt=""> Quetzal
 
-Quetzal da a un equipo el control sobre dónde actúa un agente, a qué destinos se conecta y quién puede intervenir. Su capacidad de ejecución actual son sesiones web en microVMs aisladas. El acceso privado permite intervenir en ese escritorio o abrir otro servicio autorizado, sin publicar la API de control.
+**Automatiza tareas web sin ceder el control del entorno.** Quetzal ejecuta cada sesión en una microVM aislada, aplica su política de salida y permite que una persona autorizada tome el control del mismo escritorio, sin reiniciar la tarea.
 
-[Ejemplo de uso](docs/quetzal.html) · [Arquitectura interactiva](docs/architecture.html) · [Resumen técnico](docs/architecture.md)
+[Pitch y casos de uso](docs/quetzal.html) · [Arquitectura interactiva](docs/architecture.html) · [Capacidades y prioridades](docs/architecture.md)
 
 Descarga cualquiera de las dos presentaciones HTML y ábrela sin conexión. Usa ← → para avanzar o retroceder.
 
@@ -11,7 +11,7 @@ Descarga cualquiera de las dos presentaciones HTML y ábrela sin conexión. Usa 
 | Aislar cuentas o proyectos web | [Crear una sesión en Linux con KVM](apps/runtime/README.md#primera-sesión) |
 | Compartir el escritorio de esa microVM | [Publicar noVNC con Fungi y comprobar QUIC](apps/runtime/README.md#compartir-una-sesión-con-otra-persona) |
 | Automatizar desde tu equipo | [SDK de Python](sdk/python/README.md), [Go](sdk/go/README.md) o [MCP](apps/runtime/README.md#automatizar-y-revisar) |
-| Conectar un servicio privado por nombre | [Abrir un servicio de Fungi](apps/access/README.md) |
+| Llevar un servicio privado a otro dispositivo | [Caso entre redes con clientes Fungi](apps/access/README.md#otra-red-con-clientes-fungi) |
 
 ## Usar el paquete sin conexión
 
@@ -26,7 +26,7 @@ Descarga cualquiera de las dos presentaciones HTML y ábrela sin conexión. Usa 
 | Linux x86_64 | Cliente y [anfitrión KVM](apps/runtime/README.md#instalar-sin-conexión). Incluye Firecracker, kernel, imagen de Chromium e `install.sh`; requiere KVM y herramientas del sistema preinstaladas. |
 | Linux ARM64, macOS ARM64 y Windows x86_64 | Cliente de control y acceso a Fungi, con los auxiliares incluidos. No alojan una microVM ni incluyen su imagen. |
 
-En `v0.1.0-beta.3` los clientes ocupan entre 17,6 y 19,4 MiB; el paquete con la microVM ocupa 562,6 MiB. Instalar sin internet no vuelve offline un sitio público ni sustituye la conexión entre pares de Fungi.
+Instalar sin internet no vuelve offline un sitio público ni sustituye la conexión entre pares de Fungi.
 
 ## Componentes
 

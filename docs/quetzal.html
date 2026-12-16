@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Quetzal · Comparte la sesión, no tu equipo</title>
+<title>Quetzal · Automatiza sin ceder el control</title>
 <style>
-/* brand.css · incrustado para lectura offline */
+/* Tokens de docs/brand.css, incrustados para abrir el HTML por sí solo. */
 :root {
   --ink: #10263b;
   --jade: #006956;
@@ -18,309 +18,606 @@
   --display: Georgia, serif;
   --sans: system-ui, sans-serif;
   --mono: ui-monospace, Consolas, monospace;
+  --bg: var(--paper);
+  --surface: #fff;
+  --text: var(--ink);
+  --brand: var(--jade);
+  --on-brand: #fff;
+  --signal: #75500f;
+  --diagram-accent: var(--accent);
+  --chrome-tint: color-mix(in srgb, var(--surface) 93%, var(--brand));
+  color-scheme: light;
+  font: 100%/1.5 var(--sans);
 }
-html {
-  font-family:var(--sans);
-  color:var(--ink); background:var(--paper);
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0d1d29;
+    --surface: #152938;
+    --text: #e4edf3;
+    --muted: #b0c2cf;
+    --line: #405a6c;
+    --brand: var(--mint);
+    --on-brand: var(--ink);
+    --signal: var(--gold);
+    --diagram-accent: color-mix(in srgb, var(--accent) 38%, var(--gold));
+    color-scheme: dark;
+  }
 }
-* { box-sizing:border-box }
+*, *::before, *::after { box-sizing: border-box; }
 body {
-  width:min(90%,80rem); margin:auto; min-height:100vh; min-height:100svh;
-  display:grid; grid-template-rows:auto 1fr auto;
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  color: var(--text);
 }
-h1,h2,p,figure { margin:0 }
-svg { display:block }
-header,nav:not([hidden]),.brand,.controls,.position { display:flex; align-items:center }
-header,nav { justify-content:space-between; padding-block:clamp(.85rem,2.7vh,1.6rem) }
-header { border-bottom:1px solid var(--line) }
-.brand { gap:.6rem; font-size:1.55rem; font-weight:750; letter-spacing:-.05em }
-.brand svg { width:1.55em }
-small,code,kbd,.position { font: .9em/1.5 var(--mono) }
-small,.position { color:var(--muted) }
-main { display:grid; align-content:center }
-.slide:not([hidden]) {
-  display:grid; grid-template-columns:1.05fr 1fr; align-items:center;
-  gap:5%; padding-block:clamp(1.5rem,5vh,4rem);
+header, nav { background: var(--surface); color: var(--text); }
+header { border-bottom: 1px solid var(--line); }
+.bar, .layout, .fullscreen-note { width: min(100% - 2 * var(--gutter), 72rem); margin-inline: auto; }
+.bar {
+  min-height: 3.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem 1rem;
+  flex-wrap: wrap;
+  padding-block: .4rem;
 }
-.slide:not([hidden]) + .slide:not([hidden]) { border-top:1px solid var(--line) }
-.copy,.visual { min-width:0 }
-.label {
-  display:flex; align-items:center; gap:.8rem; color:var(--jade);
-  font-size:.78rem; font-weight:750; text-transform:uppercase; letter-spacing:.13em;
-}
-.label::before { content:""; width:1.8rem; height:3px; background:var(--accent) }
-h1,h2 {
-  margin:.35em 0 .42em; font-size:clamp(2.6rem,5vw,4.6rem); line-height:1.06;
-  font-weight:710; letter-spacing:-.06em; text-wrap:balance;
-}
-em { display:block; color:var(--jade); font:italic 1.08em/1.08 var(--display); letter-spacing:-.045em }
-.copy p { max-width:43ch; font-size:clamp(1.06rem,1.52vw,1.35rem); line-height:1.55; color:var(--muted); text-wrap:pretty }
-.copy .note { margin-top:1.2em; font-size:clamp(.95rem,1.15vw,1.05rem); color:var(--ink) }
-strong { color:var(--ink) }
-.visual {
-  border-radius:1.35rem; background-color:var(--ink);
-  background-image:radial-gradient(color-mix(in srgb,var(--mint) 15%,transparent) 1px,transparent 1px); background-size:20px 20px;
-  color:var(--paper); overflow:hidden;
-}
-.visual svg { width:100%; height:auto }
-svg text { fill:var(--ink); font-size:18px; font-weight:600 }
-svg .title { font-size:26px; font-weight:730; letter-spacing:-.8px }
-svg .micro { font:600 14px var(--mono); letter-spacing:1.2px }
-.visual .light { fill:var(--paper) }
-.visual .green { fill:var(--jade) }
-.wire { stroke:var(--mint); fill:none; stroke-width:2; stroke-dasharray:5 6 }
-.commands { padding:clamp(1.25rem,3vw,3rem); background-image:none }
-.commands h3 { font-size:1.1rem; margin:0 0 .6rem; color:var(--mint) }
-.commands p { font-size:1rem; line-height:1.5 }
-.commands p + h3,.commands .route { margin-top:1.3rem; border-top:1px solid var(--muted); padding-top:1.2rem }
-.commands .route { font-size:.92rem; color:var(--line) }
-.command { display:block; overflow-wrap:anywhere; color:var(--gold); margin-bottom:.7em; font-size:clamp(.9rem,1.21vw,1.05rem) }
-.note .command { color:var(--jade); margin:.35rem 0 .8rem; font-weight:650 }
-kbd { font-weight:bold; white-space:nowrap }
-nav { border-top:1px solid var(--line); background:var(--paper) }
-.controls { gap:.7rem }
-.position { gap:1.2rem; font-variant-numeric:tabular-nums }
-progress { appearance:none; border:none; background:var(--line); height:4px; width:min(22vw,14rem); color:var(--jade) }
-progress::-webkit-progress-bar { background:var(--line) }
-progress::-webkit-progress-value { background:var(--jade) }
-progress::-moz-progress-bar { background:var(--jade) }
+body { --gutter: clamp(1rem, 5vw, 4rem); }
+.brand, .controls, .position { display: flex; align-items: center; gap: .6rem; }
+.brand { font-weight: 750; }
+.brand svg { width: 2rem; height: 2rem; flex: none; }
+.version { margin-inline-start: .3rem; color: var(--brand); font-size: .75rem; font-weight: 500; }
 button {
-  display:grid; place-items:center; width:3rem; height:3rem; border-radius:50%; cursor:pointer;
-  border:1px solid var(--jade); background:var(--jade); color:var(--paper);
+  min-height: 2.75rem;
+  border: 1px solid var(--line);
+  border-radius: .25rem;
+  padding: .25rem .7rem;
+  background: transparent;
+  color: inherit;
+  font: 650 .875rem/1.25 var(--sans);
+  cursor: pointer;
 }
-button svg { width:1.45rem; stroke:currentColor; stroke-width:2; fill:none }
-button:hover:enabled { background:var(--ink) }
-button:disabled { color:var(--muted); border-color:var(--line); background:none; cursor:default }
-button:focus-visible { outline:3px solid var(--accent); outline-offset:3px }
-.sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
-@media screen and (min-width:851px) and (max-height:760px) {
-  body { width:min(90%,155vh); min-width:765px }
-  h1,h2 { font-size:clamp(2.4rem,min(5vw,8.5vh),4rem) }
-  .copy p { font-size:1.05rem }
-  .slide:not([hidden]) { padding-block:1.2rem }
-  .commands { padding:1.5rem }
+button:not(:disabled):hover { background: var(--chrome-tint); }
+button:disabled { color: var(--muted); border-color: var(--line); cursor: default; }
+#next:not(:disabled) { background: var(--brand); border-color: var(--brand); color: var(--on-brand); }
+#next:not(:disabled):hover { background: color-mix(in srgb, var(--brand) 92%, var(--text)); }
+:focus-visible { outline: 2px solid currentColor; outline-offset: .2rem; }
+header :focus-visible, nav :focus-visible { outline-color: var(--brand); }
+.fullscreen-note { padding-block: .2rem .65rem; color: var(--signal); font-size: .875rem; }
+main { flex: 1; display: grid; }
+.slide { display: grid; align-items: center; padding-block: clamp(2rem, 6vh, 5rem); background: var(--bg); }
+.slide + .slide { border-top: 1px solid var(--line); }
+.slide[hidden] + .slide { border-top: 0; }
+.layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(1.5rem, 4vw, 3.5rem); }
+.layout.editorial { gap: clamp(1.2rem, 3vw, 2rem); }
+.split { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); align-items: center; }
+.kicker {
+  margin: 0 0 .6rem;
+  color: var(--brand);
+  font-size: .75rem;
+  font-weight: 800;
+  letter-spacing: .11em;
+  text-transform: uppercase;
 }
-@media screen and (max-width:850px) {
-  body { width:min(90%,36rem) }
-  .slide:not([hidden]) { grid-template-columns:100%; gap:1.7rem; padding:2rem 0 }
-  h1,h2 { font-size:clamp(2.2rem,9.1vw,3.4rem) }
-  .brand { font-size:1.3rem }
-  nav { position:sticky; bottom:0; padding-block:.7rem }
+h1, h2, h3, p, figure, dl, dd { margin: 0; }
+h1, h2 { line-height: 1.03; letter-spacing: -.045em; }
+h1 { max-width: 16ch; font-size: clamp(2.45rem, 5.4vw, 5.25rem); }
+h2 { font-size: clamp(2rem, 4vw, 3.7rem); }
+h3 { line-height: 1.25; }
+h1 em { color: var(--brand); font-style: normal; }
+.lead { margin-block-start: 1rem; max-width: 47ch; font-size: clamp(1.05rem, 1.65vw, 1.35rem); }
+.hero .lead { color: var(--muted); }
+.decision {
+  border: 1px solid var(--line);
+  border-top: .3rem solid var(--brand);
+  padding: clamp(1rem, 2.7vw, 1.75rem);
+  background: var(--chrome-tint);
 }
-@page { size:landscape; margin:12mm }
+.decision figcaption, .sequence-title { margin-block-end: .85rem; font-weight: 750; }
+.decision figcaption { font-family: var(--display); font-size: 1.15rem; }
+.decision ol, .sequence, .priorities { list-style: none; padding: 0; margin: 0; }
+.decision li { position: relative; padding: .65rem 0 .65rem 1.55rem; }
+.decision li:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  inset: 1.4rem auto -.92rem .28rem;
+  border-inline-start: 1px solid var(--line);
+}
+.decision li::after {
+  content: "";
+  position: absolute;
+  inset: 1.02rem auto auto 0;
+  width: .62rem;
+  height: .62rem;
+  border-radius: 50%;
+  background: var(--brand);
+}
+.decision .gate::after { background: var(--signal); }
+.decision .gate strong { color: var(--signal); }
+.decision strong, .decision span { display: block; }
+.decision span { color: var(--muted); font-size: .875rem; }
+.decision-note { margin-block-start: .8rem; padding-block-start: .75rem; border-top: 1px solid var(--line); font-size: .84rem; }
+.pitch-grid, .facts, .case-notes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem clamp(1.25rem, 4vw, 3rem); }
+.pitch-grid { grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); }
+.pitch-grid article { padding-block-start: 1rem; border-top: .25rem solid var(--brand); }
+.pitch-grid article + article { border-color: var(--signal); }
+.pitch-grid h3, .facts h3, .case-notes h3 { margin-block-end: .45rem; }
+.pitch-grid p + p, .case-notes p + p { margin-block-start: .65rem; }
+.alternatives { display: grid; grid-template-columns: minmax(9rem, .8fr) minmax(0, 2.4fr); }
+.alternatives dt, .alternatives dd { border-top: 1px solid var(--line); padding-block: .55rem; }
+.alternatives dt { font-weight: 750; padding-inline-end: 1rem; }
+.sequence li, .priorities li {
+  display: grid;
+  grid-template-columns: 1.9rem minmax(0, 1fr);
+  align-items: start;
+  gap: .7rem;
+  padding-block: .75rem;
+  border-top: 1px solid var(--line);
+}
+.sequence li:last-child, .priorities li:last-child { border-bottom: 1px solid var(--line); }
+.step {
+  display: grid;
+  place-items: center;
+  width: 1.85rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--brand);
+  color: var(--on-brand);
+  font-size: .75rem;
+  font-weight: 800;
+}
+.step.gold { background: var(--gold); color: var(--ink); }
+.sequence strong, .priorities strong { display: block; }
+.facts article, .case-notes article { padding-block-start: .8rem; border-top: 1px solid var(--line); }
+.conditions { border-top: 1px solid var(--line); padding-block-start: .8rem; }
+.sources { margin-block-start: .5rem; color: var(--muted); font-size: .875rem; }
+a { color: var(--brand); text-underline-offset: .15em; }
+code { font-family: var(--mono); overflow-wrap: anywhere; }
+.editorial-figure { display: grid; gap: .45rem; min-width: 0; }
+.editorial-figure figcaption { color: var(--muted); font-size: .9rem; }
+.diagram-scroll { max-width: 100%; min-width: 0; overflow-x: auto; }
+.diagram-scroll > svg { display: block; width: 100%; min-width: 800px; max-width: 56rem; }
+.diagram-scroll:focus-visible { outline-offset: -2px; }
+.diagram-scroll text { fill: var(--text); font-size: 16px; font-weight: 650; }
+.diagram-scroll .detail { fill: var(--muted); font-size: 14px; font-weight: 400; }
+.diagram-scroll .label { fill: var(--muted); font-size: 12px; font-weight: 750; letter-spacing: .06em; }
+.diagram-scroll .technical { font-family: var(--mono); }
+.diagram-scroll .node { fill: var(--surface); stroke: var(--muted); }
+.diagram-scroll .zone { fill: var(--surface); stroke: var(--line); stroke-dasharray: 4 4; }
+.diagram-scroll .optional { stroke-dasharray: 4 4; }
+.diagram-scroll .lane, .diagram-scroll .mask { fill: var(--bg); }
+.diagram-scroll .lane { stroke: var(--line); }
+.diagram-scroll .rule { fill: none; stroke: var(--line); }
+.diagram-scroll .edge { fill: none; stroke: var(--muted); stroke-width: 1.4; }
+.diagram-scroll .arrow { fill: var(--muted); }
+.diagram-scroll .focal { stroke: var(--diagram-accent); stroke-width: 1.8; }
+.diagram-scroll .arrow-focal { fill: var(--diagram-accent); }
+.diagram-help { display: none; }
+nav { position: sticky; bottom: 0; border-top: 1px solid var(--line); }
+nav .bar { padding-bottom: max(.4rem, env(safe-area-inset-bottom)); }
+.position { font-size: .875rem; }
+#counter { font-variant-numeric: tabular-nums; }
+.key-hint { color: var(--muted); }
+[hidden] { display: none !important; }
+@media (max-width: 56rem) {
+  .diagram-help { display: block; color: var(--muted); font-size: .8rem; }
+}
+@media (max-width: 44rem) {
+  .split, .pitch-grid, .facts, .case-notes, .alternatives { grid-template-columns: minmax(0, 1fr); }
+  .alternatives dt { padding-block-end: 0; }
+  .alternatives dd { border-top: 0; padding-block-start: .15rem; }
+  .key-hint { display: none; }
+}
 @media print {
-  :root { print-color-adjust:exact; -webkit-print-color-adjust:exact; background:white }
-  body,main { display:block; width:100%; min-height:0 }
-  header { padding:0 0 3mm }
-  nav:not([hidden]) { display:none }
-  main .slide { display:grid; grid-template-columns:1.05fr 1fr; gap:5%; align-items:center; height:145mm; padding:0; break-inside:avoid }
-  .slide:not(:last-child) { break-after:page }
-  .slide:not([hidden]) + .slide:not([hidden]) { border:none }
-  h1,h2 { font-size:34pt }
-  .copy p { font-size:13pt }
-  .copy .note,.commands p { font-size:11pt }
-  .commands { padding:7mm }
-  .command { font-size:10pt }
+  .diagram-scroll { overflow: visible; }
+  .diagram-scroll > svg { min-width: 0; }
+  .diagram-help { display: none; }
 }
 </style>
 </head>
 <body>
 <header>
-  <div class="brand"><svg viewBox="0 0 144 144" aria-hidden="true">
-    <defs>
-      <linearGradient id="quetzal-left" x2="100%" y2="75%"><stop stop-color="#8a73f8"/><stop offset="1" stop-color="#244697"/></linearGradient>
-      <linearGradient id="quetzal-right" x1="100%" x2="0" y2="75%"><stop stop-color="#51e5ad"/><stop offset="1" stop-color="#007992"/></linearGradient>
-      <linearGradient id="quetzal-tail" x2="75%" y2="100%"><stop stop-color="#244b96"/><stop offset="1" stop-color="#25b79f"/></linearGradient>
-      <linearGradient id="quetzal-chest" x2="35%" y2="100%"><stop stop-color="#ff795f"/><stop offset="1" stop-color="#bf276c"/></linearGradient>
-      <linearGradient id="quetzal-crest" x2="70%" y2="95%"><stop stop-color="#baff8e"/><stop offset=".48" stop-color="#36d59b"/><stop offset="1" stop-color="#007c8a"/></linearGradient>
-      <linearGradient id="quetzal-bill" x2="50%" y2="100%"><stop stop-color="#fff29c"/><stop offset="1" stop-color="#efa43a"/></linearGradient>
-    </defs>
-    <path fill="url(#quetzal-tail)" d="m62 96 12 7-9 19-16 13 10-26Zm18 6 10-8 5 19 14 16-16-5Z"/>
-    <path fill="url(#quetzal-left)" d="M8 44h30l28 18 8 22-24-7-22-17H20Zm10 22h8l25 18 21 6-7 14-23-12Z"/>
-    <path fill="url(#quetzal-right)" d="M136 38h-30L78 56l-8 22 24-7 22-17h8Zm-10 22h-8L93 78l-21 6 7 14 23-12Z"/>
-    <path fill="url(#quetzal-chest)" d="m72 55 19 21-5 22-14 17-14-17-5-22Z"/>
-    <path fill="url(#quetzal-crest)" d="M47 47c2-15 12-26 25-33l-2 8 12-7-2 8c11 4 17 12 17 23l-8 25-17-8-17 8Z"/>
-    <path fill="#113951" d="m54 44 14 5-8 4Zm36-2-14 7 8 3Z"/>
-    <path fill="url(#quetzal-bill)" d="m72 49 8 9-8 11-8-11Z"/>
-  </svg>Quetzal</div>
-  <small>0.1.0-beta.6</small>
+  <div class="bar">
+    <div class="brand">
+      <svg viewBox="0 0 144 144" aria-hidden="true">
+        <defs>
+          <linearGradient id="quetzal-left" x2="100%" y2="75%"><stop stop-color="#8a73f8"/><stop offset="1" stop-color="#244697"/></linearGradient>
+          <linearGradient id="quetzal-right" x1="100%" x2="0" y2="75%"><stop stop-color="#51e5ad"/><stop offset="1" stop-color="#007992"/></linearGradient>
+          <linearGradient id="quetzal-tail" x2="75%" y2="100%"><stop stop-color="#244b96"/><stop offset="1" stop-color="#25b79f"/></linearGradient>
+          <linearGradient id="quetzal-chest" x2="35%" y2="100%"><stop stop-color="#ff795f"/><stop offset="1" stop-color="#bf276c"/></linearGradient>
+          <linearGradient id="quetzal-crest" x2="70%" y2="95%"><stop stop-color="#baff8e"/><stop offset=".48" stop-color="#36d59b"/><stop offset="1" stop-color="#007c8a"/></linearGradient>
+          <linearGradient id="quetzal-bill" x2="50%" y2="100%"><stop stop-color="#fff29c"/><stop offset="1" stop-color="#efa43a"/></linearGradient>
+        </defs>
+        <path fill="url(#quetzal-tail)" d="m62 96 12 7-9 19-16 13 10-26Zm18 6 10-8 5 19 14 16-16-5Z"/>
+        <path fill="url(#quetzal-left)" d="M8 44h30l28 18 8 22-24-7-22-17H20Zm10 22h8l25 18 21 6-7 14-23-12Z"/>
+        <path fill="url(#quetzal-right)" d="M136 38h-30L78 56l-8 22 24-7 22-17h8Zm-10 22h-8L93 78l-21 6 7 14 23-12Z"/>
+        <path fill="url(#quetzal-chest)" d="m72 55 19 21-5 22-14 17-14-17-5-22Z"/>
+        <path fill="url(#quetzal-crest)" d="M47 47c2-15 12-26 25-33l-2 8 12-7-2 8c11 4 17 12 17 23l-8 25-17-8-17 8Z"/>
+        <path fill="#113951" d="m54 44 14 5-8 4Zm36-2-14 7 8 3Z"/>
+        <path fill="url(#quetzal-bill)" d="m72 49 8 9-8 11-8-11Z"/>
+      </svg>
+      Quetzal <span class="version">v0.1.0-beta.6</span>
+    </div>
+    <button type="button" id="fullscreen" hidden>Pantalla completa</button>
+  </div>
+  <p class="fullscreen-note" id="fullscreen-note" role="status" hidden>La pantalla completa no está disponible en esta vista. Puedes seguir con los controles inferiores.</p>
 </header>
-<svg class="sr" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
-  <defs>
-    <g id="dots" fill="var(--muted)"><circle r="4"/><circle cx="15" r="4"/><circle cx="30" r="4"/></g>
-    <g id="order">
-      <rect x="54" y="61" width="392" height="262" rx="15" fill="var(--mint)"/>
-      <path fill="var(--paper)" d="M54 100H446V308Q446 323 431 323H69Q54 323 54 308Z"/>
-      <use href="#dots" x="78" y="81"/>
-      <text class="micro" x="421" y="86" text-anchor="end">ENVÍOS</text>
-      <text class="title" x="82" y="146">Pedido 184</text>
-      <text class="micro" x="82" y="179">DESTINO</text>
-      <circle cx="105" cy="218" r="10" fill="none" stroke="var(--muted)" stroke-width="2"/>
-      <text x="131" y="224">Central · Oficinas</text>
-      <rect x="82" y="247" width="336" height="52" rx="8" fill="currentColor"/>
-      <circle cx="105" cy="273" r="10" fill="none" stroke="var(--jade)" stroke-width="2"/>
-      <text x="131" y="279">Central · Muelle 3</text>
-    </g>
-    <g id="account">
-      <rect width="376" height="124" rx="13" fill="var(--paper)"/>
-      <path d="M0 36V13Q0 0 13 0H363Q376 0 376 13V36Z" fill="currentColor"/>
-      <use href="#dots" x="23" y="18"/>
-      <path d="M315 74V64a10 10 0 0 1 20 0v10M309 74H341V99H309Z" stroke="var(--muted)" fill="none" stroke-width="3" stroke-linejoin="round"/>
-      <circle cx="325" cy="86" r="3" fill="var(--muted)"/>
-    </g>
-  </defs>
-</svg>
 <main id="slides">
-  <section class="slide" aria-labelledby="inicio">
-    <div class="copy">
-      <div class="label">Personas y agentes</div>
-      <h1 id="inicio">Una sesión <em>para cada tarea.</em></h1>
-      <p>Quetzal aísla cada tarea en su propio navegador. Cuando el agente necesita ayuda, una persona puede entrar por <strong>noVNC</strong> desde un dispositivo autorizado en <strong>Fungi</strong> y seguir en la misma página.</p>
-    </div>
-    <figure class="visual">
-      <svg viewBox="0 0 500 430" role="img" aria-label="Un pedido abierto en el navegador espera que alguien elija entre dos destinos. El acceso se realiza por noVNC.">
-        <path d="M-40 309Q220 -12 531 49M-25 360Q252 18 524 94" fill="none" stroke="var(--jade)" stroke-width="2"/>
-        <use href="#order" color="var(--paper)"/>
-        <path d="M349 291V375H258" class="wire"/>
-        <path d="M322 261L376 287L354 293L348 315Z" fill="var(--gold)" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round"/>
-        <rect x="54" y="354" width="207" height="42" rx="21" fill="var(--jade)"/>
-        <circle cx="77" cy="375" r="6" fill="var(--mint)"/>
-        <text x="95" y="381" class="light">Fungi · noVNC</text>
-      </svg>
-    </figure>
-  </section>
-  <section class="slide" aria-labelledby="direccion">
-    <div class="copy">
-      <div class="label">Aislamiento</div>
-      <h2 id="direccion">Dos clientes. <em>Dos navegadores.</em></h2>
-      <p>Tu equipo puede tramitar pedidos de varias marcas en un mismo servidor sin mezclar sus cuentas. Quetzal da a cada marca un navegador con disco y red propios. Si hay una excepción, compartes solo la sesión de la marca afectada.</p>
-    </div>
-    <figure class="visual">
-      <svg viewBox="0 0 500 430" role="img" aria-label="La marca Norte y la marca Sur trabajan en sesiones de navegador independientes.">
-        <use href="#account" x="46" y="59" color="var(--mint)"/>
-        <text x="72" y="147" class="title">Marca Norte</text>
-        <path d="M0 215H500" class="wire"/>
-        <use href="#account" x="78" y="247" color="var(--gold)"/>
-        <text x="104" y="335" class="title">Marca Sur</text>
-      </svg>
-    </figure>
-  </section>
-  <section class="slide" aria-labelledby="operaciones">
-    <div class="copy">
-      <div class="label">Permisos de red</div>
-      <h2 id="operaciones">¿Por qué no sale <em>la etiqueta?</em></h2>
-      <p>El portal de envíos necesita conectarse a un dominio nuevo. En modo <strong>Ask</strong>, Quetzal deja la conexión en espera y te muestra qué sesión la pide. Puedes dar permiso durante cinco minutos para generar la etiqueta sin abrir el acceso de forma permanente.</p>
-    </div>
-    <figure class="visual">
-      <svg viewBox="0 0 500 430" role="img" aria-label="Ejemplo de permiso temporal para etiquetas.example en la sesión envios.">
-        <path d="M78 53H422V368L407 358L391 368L376 358L360 368L344 358L328 368L312 358L296 368L280 358L264 368L248 358L232 368L216 358L200 368L184 358L168 368L152 358L136 368L120 358L104 368L90 358L78 368Z" fill="var(--paper)"/>
-        <text x="108" y="97" class="micro">SESIÓN · envios</text>
-        <path d="M78 121H422M78 231H422" fill="none" stroke="var(--line)" stroke-width="2" stroke-dasharray="6 5"/>
-        <text x="108" y="162">Dominio solicitado</text>
-        <text x="108" y="201" class="title">etiquetas.example</text>
-        <circle cx="139" cy="290" r="31" fill="var(--gold)"/>
-        <path d="M139 270V290L155 298" fill="none" stroke="var(--ink)" stroke-width="4" stroke-linecap="round"/>
-        <text x="191" y="281" class="micro green">PERMITIR POR</text>
-        <text x="191" y="312" class="title green">5 minutos</text>
-      </svg>
-    </figure>
-  </section>
-  <section class="slide" aria-labelledby="integradores">
-    <div class="copy">
-      <div class="label">Automatización</div>
-      <h2 id="integradores">Del código <em>al teclado.</em></h2>
-      <p>Creas una sesión con el SDK de Python o Go. Tu agente rellena el formulario con Playwright. Si una decisión requiere criterio humano, compartes ese mismo escritorio por noVNC.</p>
-    </div>
-    <figure class="visual">
-      <svg viewBox="0 0 500 430" role="img" aria-label="El SDK crea una sesión de navegador. El agente usa Playwright y la persona accede por noVNC a la misma sesión.">
-        <path d="M250 87V149M250 234V278H139V321M250 278H361V321" class="wire"/>
-        <text x="250" y="72" text-anchor="middle" class="light">SDK · Python o Go</text>
-        <rect x="100" y="142" width="300" height="97" rx="12" fill="var(--paper)"/>
-        <use href="#dots" x="123" y="164"/>
-        <text x="250" y="211" class="title" text-anchor="middle">Navegador · envios</text>
-        <rect x="44" y="316" width="190" height="72" rx="12" fill="var(--mint)"/>
-        <rect x="266" y="316" width="190" height="72" rx="12" fill="var(--gold)"/>
-        <g text-anchor="middle">
-          <text x="139" y="344" class="micro">AGENTE</text><text x="139" y="371">Playwright</text>
-          <text x="361" y="344" class="micro">PERSONA</text><text x="361" y="371">noVNC</text>
-        </g>
-      </svg>
-    </figure>
-  </section>
-  <section class="slide" aria-labelledby="pedido">
-    <div class="copy">
-      <div class="label">Demo · Pedido 184</div>
-      <h2 id="pedido">¿Oficinas <em>o almacén?</em></h2>
-      <p>El pedido dice «Central» y hay dos destinos. Ana pausa la automatización y llama a Luis, del almacén. Cada uno usa el paquete de su plataforma y ejecuta <code>gnxbox fungi daemon</code>. Verifican los ID y Ana autoriza el equipo de Luis.</p>
-      <p class="note">Ana comparte solo el puente noVNC de la sesión activa. La publicación no incluye la contraseña VNC ni expone la API, MCP o CDP.</p>
-    </div>
-    <div class="visual commands">
-      <h3>Ana · Oficina</h3>
-      <code class="command">gnxbox share-novnc envios</code>
-      <p>Deja el comando en ejecución y comunica a Luis el nombre de servicio que genera Quetzal.</p>
-      <h3>Luis · Almacén</h3>
-      <code class="command">gnxbox access novnc SERVICIO@oficina</code>
-      <p>Sustituye <code>SERVICIO</code> por ese nombre. Aquí, <code>oficina</code> es el alias del equipo de Ana en Fungi.</p>
-      <p class="route">Con una dirección UDP/QUIC guardada, Fungi puede usar QUIC directo si la red lo permite. También admite retransmisión.</p>
+  <section class="slide hero" aria-labelledby="inicio">
+    <div class="layout split">
+      <div>
+        <p class="kicker">Quetzal en 10 segundos</p>
+        <h1 id="inicio" tabindex="-1">Automatiza tareas web <em>sin ceder el control de la sesión.</em></h1>
+        <p class="lead">El agente trabaja en una microVM aislada. Tú decides a qué puede conectarse y puedes intervenir en el mismo escritorio sin compartir el anfitrión.</p>
+      </div>
+      <figure class="decision">
+        <figcaption>Una tarea, tres puntos de control</figcaption>
+        <ol>
+          <li><strong>Aislar</strong><span>Una microVM con disco y red propios.</span></li>
+          <li class="gate"><strong>Decidir</strong><span>En modo Ask, la conexión espera una decisión.</span></li>
+          <li><strong>Intervenir</strong><span>Una persona autorizada entra al mismo escritorio.</span></li>
+        </ol>
+        <p class="decision-note">Compartir el escritorio no publica la API de control.</p>
+      </figure>
     </div>
   </section>
-  <section class="slide" aria-labelledby="destino">
-    <div class="copy">
-      <div class="label">Demo · Pedido 184</div>
-      <h2 id="destino">Al muelle 3, <em>no a oficinas.</em></h2>
-      <p>Luis abre la URL local que termina en <code>/vnc.html</code>, usa la contraseña VNC que recibió por separado y elige «Central · Muelle 3». Ana ve la selección y confirma el envío.</p>
-      <p class="note">Luis cierra la conexión:<code class="command">gnxbox access service close SERVICIO@oficina</code>Ana retira la publicación con <kbd>Ctrl+C</kbd>.</p>
+  <section class="slide" aria-labelledby="pitch">
+    <div class="layout editorial">
+      <div>
+        <p class="kicker">La primera propuesta de producto</p>
+        <h2 id="pitch" tabindex="-1">El agente opera. Tu equipo decide.</h2>
+      </div>
+      <div class="pitch-grid">
+        <article>
+          <h3>En 30 segundos</h3>
+          <p>Para equipos que automatizan tareas en portales de terceros, una excepción no debería obligar a empezar de nuevo ni a compartir todo el servidor. Quetzal separa las sesiones, pone reglas a sus conexiones y permite que una persona resuelva la excepción en la misma página.</p>
+        </article>
+        <article>
+          <h3>En 90 segundos</h3>
+          <p>Imagina dos cuentas de cliente en el mismo anfitrión. El agente usa una sesión aislada por cuenta. Si una conexión requiere revisión, decides sobre ese destino. Si hace falta criterio humano, coordinas el relevo y compartes solo el escritorio de esa sesión.</p>
+          <p><strong>Runtime</strong> ejecuta la carga y aplica las reglas de red. <strong>Access</strong> conecta dispositivos y servicios privados sin entregar la API de control. Los <strong>SDK de Go y Python</strong> reutilizan esa API; los <strong>workflows</strong> orquestan pasos sobre ella. Chromium es la primera carga, no el límite del producto.</p>
+        </article>
+      </div>
+      <div>
+        <h3 class="sequence-title">Cuándo elegir cada alternativa</h3>
+        <dl class="alternatives">
+          <dt>Script de navegador</dt>
+          <dd>Si la tarea es estable y los reintentos son baratos, un script basta. El aislamiento entre cuentas, las decisiones de salida y el relevo se resuelven aparte si llegan a hacer falta.</dd>
+          <dt>Escritorio remoto</dt>
+          <dd>Si el trabajo es manual y ya hay un escritorio dedicado, basta con conectarse a él. El visor no sustituye las reglas de salida por sesión ni decide cuándo debe ceder el agente.</dd>
+          <dt>Runtime + Access</dt>
+          <dd>Si las excepciones obligan a intervenir, conserva la sesión original. Runtime aplica las reglas de salida de la sesión; Access abre solo el servicio elegido al dispositivo autorizado por Fungi, sin darle el control del host. Si ya tienes el servicio y solo necesitas conectarlo en privado, usa Access sin Runtime.</dd>
+        </dl>
+      </div>
     </div>
-    <figure class="visual">
-      <svg viewBox="0 0 500 430" role="img" aria-label="El mismo pedido 184 con Central · Muelle 3 seleccionado.">
-        <use href="#order" color="var(--mint)"/>
-        <circle cx="105" cy="273" r="6" fill="var(--jade)"/>
-        <path d="M375 273L382 280L397 264" fill="none" stroke="var(--jade)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-        <rect x="123" y="354" width="254" height="42" rx="21" fill="var(--mint)"/>
-        <text x="250" y="381" text-anchor="middle">Destino confirmado</text>
-      </svg>
-    </figure>
+  </section>
+  <section class="slide" aria-labelledby="demo-aprobacion">
+    <div class="layout editorial">
+      <div class="layout split editorial">
+        <div>
+          <p class="kicker">Demo propuesta 01 · Operaciones financieras</p>
+          <h2 id="demo-aprobacion" tabindex="-1">Dos clientes, un permiso que no se cruza.</h2>
+          <p class="lead">Dos portales de facturación necesitan el mismo host. La excepción se ha configurado para Norte, no para Sur.</p>
+        </div>
+        <div>
+          <h3 class="sequence-title">Cómo se mostraría</h3>
+          <ol class="sequence">
+            <li><span class="step" aria-hidden="true">01</span><div><strong>Separar las cuentas.</strong> Abrir una microVM para Norte y otra para Sur, con listas del laboratorio distintas.</div></li>
+            <li><span class="step gold" aria-hidden="true">02</span><div><strong>Probar el mismo destino.</strong> En modo Ask, pedir el mismo host en ambas sesiones y comparar las decisiones del workflow.</div></li>
+            <li><span class="step" aria-hidden="true">03</span><div><strong>Repetir tras 300 s.</strong> Norte debe volver a pedir una decisión; Sur no debe heredar el permiso.</div></li>
+          </ol>
+        </div>
+      </div>
+      <figure class="editorial-figure">
+        <div class="diagram-scroll" role="region" aria-label="Comparación de aprobaciones" tabindex="0">
+          <svg viewBox="0 0 800 320" role="img" aria-labelledby="ask-title ask-desc">
+            <title id="ask-title">Mismo host, dos decisiones</title>
+            <desc id="ask-desc">Las dos peticiones quedan pendientes en modo Ask; la lista exacta del laboratorio permite el host para Norte durante 300 segundos y lo deniega para Sur sin llegar a crear una excepción.</desc>
+            <defs>
+              <marker id="ask-arrow" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><path class="arrow" d="M0 0 8 3 0 6Z"/></marker>
+            </defs>
+            <text class="label" x="24" y="32">MISMA PETICIÓN</text>
+            <text text-anchor="middle" x="420" y="32">Norte</text>
+            <text text-anchor="middle" x="656" y="32">Sur</text>
+            <path class="edge" marker-end="url(#ask-arrow)" d="M420 88V104"/>
+            <path class="edge" marker-end="url(#ask-arrow)" d="M656 88V104"/>
+            <path class="edge" marker-end="url(#ask-arrow)" d="M420 168V188"/>
+            <path class="edge" marker-end="url(#ask-arrow)" d="M420 224V256"/>
+            <path class="edge" marker-end="url(#ask-arrow)" d="M752 136H772Q780 136 780 144V268Q780 276 772 276H752"/>
+            <path class="rule focal" d="M300 104H288V168H300"/>
+            <text x="24" y="76">¿En modo Ask?</text>
+            <text x="24" y="132">¿Host exacto en la lista?</text>
+            <text class="label" x="24" y="154">PRIMERA DIVERGENCIA</text>
+            <text x="24" y="212">Ventana temporal</text>
+            <text x="24" y="282">Resultado</text>
+            <rect class="mask" x="428" y="170" width="24" height="16" rx="2"/>
+            <text class="label" x="440" y="182" text-anchor="middle">SÍ</text>
+            <rect class="mask" x="748" y="228" width="24" height="16" rx="2"/>
+            <text class="label" x="760" y="240" text-anchor="middle">NO</text>
+            <g text-anchor="middle">
+              <rect class="node" x="324" y="52" width="192" height="36" rx="6"/>
+              <rect class="node" x="560" y="52" width="192" height="36" rx="6"/>
+              <text x="420" y="76">✓ Sí · pendiente</text>
+              <text x="656" y="76">✓ Sí · pendiente</text>
+              <polygon class="node" points="420,104 516,136 420,168 324,136"/>
+              <polygon class="node" points="656,104 752,136 656,168 560,136"/>
+              <text x="420" y="142">✓ Coincide</text>
+              <text x="656" y="142">× No coincide</text>
+              <rect class="node" x="324" y="188" width="192" height="36" rx="6"/>
+              <rect class="node optional" x="560" y="188" width="192" height="36" rx="6"/>
+              <text class="technical" x="420" y="212">allow_once</text>
+              <text class="detail" x="656" y="211">— No se alcanza</text>
+              <rect class="node" x="324" y="256" width="192" height="40" rx="20"/>
+              <rect class="node" x="560" y="256" width="192" height="40" rx="20"/>
+              <text x="420" y="282">Host disponible 300 s</text>
+              <text x="656" y="282"><tspan class="technical">deny</tspan> · sin permiso</text>
+            </g>
+          </svg>
+        </div>
+        <p class="diagram-help">Desplaza el diagrama para ver ambas sesiones.</p>
+        <figcaption><code>allow_once</code> admite conexiones al host exacto de esa sesión durante 300 s: no es una única conexión, no incluye subdominios y no añade una regla permanente.</figcaption>
+      </figure>
+    </div>
+  </section>
+  <section class="slide" aria-labelledby="demo-relevo">
+    <div class="layout editorial">
+      <div class="layout split editorial">
+        <div>
+          <p class="kicker">Demo propuesta 02 · Logística</p>
+          <h2 id="demo-relevo" tabindex="-1">El almacén corrige el destino en la misma página.</h2>
+          <p class="lead">El pedido dice «Central», pero el portal ofrece oficinas y muelle 3. El equipo pausa la automatización y pide a almacén que elija.</p>
+        </div>
+        <div>
+          <h3 class="sequence-title">Cómo se mostraría</h3>
+          <ol class="sequence">
+            <li><span class="step" aria-hidden="true">01</span><div><strong>Autorizar el equipo.</strong> La oficina verifica el ID de Fungi del equipo de almacén y lo autoriza en el perfil que publica.</div></li>
+            <li><span class="step gold" aria-hidden="true">02</span><div><strong>Dar acceso al escritorio.</strong> La oficina publica solo noVNC de esa sesión. Almacén abre su URL local e introduce la contraseña VNC recibida por separado.</div></li>
+            <li><span class="step" aria-hidden="true">03</span><div><strong>Retirar el acceso.</strong> Almacén cierra su conexión y la oficina retira la publicación sin detener la microVM.</div></li>
+          </ol>
+        </div>
+      </div>
+      <figure class="editorial-figure">
+        <div class="diagram-scroll" role="region" aria-label="Carriles del relevo humano" tabindex="0">
+          <svg viewBox="0 0 800 288" role="img" aria-labelledby="handoff-title handoff-desc">
+            <title id="handoff-title">Quién lleva el pedido en cada paso</title>
+            <desc id="handoff-desc">El agente pausa la tarea, la oficina comparte el visor de esa sesión, almacén elige muelle 3 y la oficina confirma el cambio y retira el acceso.</desc>
+            <defs>
+              <marker id="handoff-arrow" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><path class="arrow" d="M0 0 8 3 0 6Z"/></marker>
+              <marker id="handoff-arrow-focal" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><path class="arrow-focal" d="M0 0 8 3 0 6Z"/></marker>
+            </defs>
+            <rect class="lane" x="24" y="32" width="752" height="228" rx="8"/>
+            <path class="rule" d="M24 108H776M24 184H776M112 32V260"/>
+            <text class="label" x="40" y="74">AGENTE</text>
+            <text class="label" x="40" y="150">OFICINA</text>
+            <text class="label" x="40" y="226">ALMACÉN</text>
+            <path class="edge" marker-end="url(#handoff-arrow)" d="M280 70H360Q368 70 368 78V120"/>
+            <path class="edge focal" marker-end="url(#handoff-arrow-focal)" d="M440 146H528Q536 146 536 154V196"/>
+            <path class="edge" marker-end="url(#handoff-arrow)" d="M616 222H696Q704 222 704 214V172"/>
+            <g text-anchor="middle">
+              <rect class="node" x="136" y="44" width="144" height="52" rx="6"/>
+              <text x="208" y="68">Pausa la tarea</text>
+              <text class="detail" x="208" y="86">«¿Qué destino?»</text>
+              <rect class="node" x="296" y="120" width="144" height="52" rx="6"/>
+              <text x="368" y="144">Publica noVNC</text>
+              <text class="detail" x="368" y="162">Solo esa sesión</text>
+              <rect class="node" x="456" y="196" width="160" height="52" rx="6"/>
+              <text x="536" y="220">Elige muelle 3</text>
+              <text class="detail" x="536" y="238">En la misma página</text>
+              <rect class="node" x="632" y="120" width="144" height="52" rx="6"/>
+              <text x="704" y="144">Confirma y retira</text>
+              <text class="detail" x="704" y="162">La sesión sigue</text>
+            </g>
+          </svg>
+        </div>
+        <p class="diagram-help">Desplaza el diagrama para seguir el relevo.</p>
+        <figcaption><strong>Qué comprobar:</strong> la oficina ve la selección en la misma página, sin iniciar otra sesión. El servicio compartido no da acceso a API, MCP ni CDP.</figcaption>
+      </figure>
+    </div>
+  </section>
+  <section class="slide" aria-labelledby="prueba">
+    <div class="layout">
+      <div>
+        <p class="kicker">Capacidades y condiciones · v0.1.0-beta.6</p>
+        <h2 id="prueba" tabindex="-1">Qué se puede demostrar con la beta</h2>
+      </div>
+      <div class="facts">
+        <article><h3>Ejecución aislada</h3><p>Una microVM Firecracker por sesión, con disco y red propios. El paquete anfitrión incluye Chromium para instalarlo sin descargas en Linux x86_64 con KVM y las herramientas del sistema ya preparadas.</p></article>
+        <article><h3>Salida controlada</h3><p>El proxy integrado aplica reglas por sesión con modo Ask y auditoría de dominios. La aprobación por host exacto durante 300 s ya tiene un workflow de laboratorio; no es una política de producción ni una certificación de cumplimiento.</p></article>
+        <article><h3>Visor para operadores</h3><p>El panel abre noVNC en el mismo origen, incluido el WebSocket, sin reenviar un puerto por sesión. El visor requiere la contraseña VNC de la sesión.</p></article>
+        <article><h3>Acceso privado y revocable</h3><p>Access abre el servicio en un puerto local del equipo autorizado. Fungi puede conectar por QUIC directo con una ruta UDP alcanzable; comprueba la ruta efectiva, porque también puede elegir TCP o retransmisión.</p></article>
+      </div>
+      <div class="conditions">
+        <p><strong>Paquetes cliente de Quetzal:</strong> Linux x86_64, Linux ARM64, macOS ARM64 y Windows x86_64. Instalar el paquete sin conexión no elimina la conectividad necesaria para los sitios remotos o entre pares.</p>
+        <p class="sources"><a href="../apps/runtime/README.md">Guía de Runtime</a> · <a href="../apps/access/README.md">Guía de Access</a> · <a href="../workflows/egress-control/domain-approval/README.md">Laboratorio de aprobación</a></p>
+      </div>
+    </div>
+  </section>
+  <section class="slide" aria-labelledby="otra-red">
+    <div class="layout editorial">
+      <div>
+        <p class="kicker">Caso de uso · Soporte desde otra red</p>
+        <h2 id="otra-red" tabindex="-1">Windows abre el visor, no el anfitrión.</h2>
+        <p class="lead">Un operador desde casa termina una tarea que sigue abierta en el Linux de la oficina. El cliente Fungi abre un servicio por nombre y el navegador usa el puerto local del operador.</p>
+      </div>
+      <figure class="editorial-figure">
+        <div class="diagram-scroll" role="region" aria-label="Recorrido privado del visor entre redes" tabindex="0">
+          <svg viewBox="0 0 800 232" role="img" aria-labelledby="remote-title remote-desc">
+            <title id="remote-title">Qué cruza la red cuando se comparte noVNC</title>
+            <desc id="remote-desc">El servicio Fungi conecta el navegador del operador Windows, mediante su puerto local, solo con noVNC de la microVM del anfitrión Linux; API, MCP y CDP quedan fuera de la publicación.</desc>
+            <defs>
+              <marker id="remote-arrow" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><path class="arrow-focal" d="M0 0 8 3 0 6Z"/></marker>
+            </defs>
+            <rect class="zone" x="24" y="24" width="264" height="184" rx="8"/>
+            <rect class="zone" x="512" y="24" width="264" height="184" rx="8"/>
+            <text class="label" x="48" y="53">CASA · WINDOWS X86_64</text>
+            <text class="label" x="536" y="53">OFICINA · LINUX X86_64 CON KVM</text>
+            <path class="edge focal" marker-end="url(#remote-arrow)" d="M264 108H536"/>
+            <rect class="mask" x="328" y="80" width="144" height="20" rx="2"/>
+            <text class="label" x="400" y="94" text-anchor="middle">SERVICIO FUNGI</text>
+            <rect class="node" x="48" y="76" width="216" height="64" rx="6"/>
+            <rect class="node" x="536" y="76" width="216" height="64" rx="6"/>
+            <text x="64" y="103">Navegador del operador</text>
+            <text class="detail" x="64" y="124">Fungi · puerto local</text>
+            <text x="552" y="103">noVNC de la microVM</text>
+            <text class="detail technical" x="552" y="124">share-novnc</text>
+            <path class="rule" d="M536 156H752"/>
+            <text x="552" y="180">API · MCP · CDP</text>
+            <text class="detail" x="552" y="198">Fuera de esta publicación</text>
+          </svg>
+        </div>
+        <p class="diagram-help">Desplaza el diagrama para ver ambas redes.</p>
+        <figcaption>El panel del anfitrión tiene su propio visor del mismo origen. Aquí se abre otro punto de entrada: el servicio privado de Fungi, no un reenvío de la API.</figcaption>
+      </figure>
+      <div class="case-notes">
+        <article>
+          <h3>Windows · receta con Fungi</h3>
+          <p>Instala Fungi en el cliente, verifica los ID y autoriza el equipo en el anfitrión que publica. Con <code>gnxbox share-novnc</code> activo, conecta el servicio por nombre (<code>fungi service connect SERVICIO@oficina</code>) y abre <code>/vnc.html</code> en el puerto local asignado. <code>gnxbox access novnc</code> es el atajo que imprime la URL del visor. La contraseña VNC viaja por separado.</p>
+          <p>Fuera de la LAN, QUIC directo requiere una ruta UDP alcanzable. Si no es viable, una retransmisión configurada puede dar acceso por otra ruta. Comprueba el transporte efectivo: que el visor abra no demuestra QUIC directo.</p>
+          <p><strong>Comprobado en el enlace virtual Windows–WSL de un mismo equipo:</strong> Fungi 0.8.1 rechazó al cliente sin confianza. Tras autorizarlo, <code>panel@nas</code> (entrada <code>web</code>) respondió HTTP 200 por QUIC directo y dejó de ser accesible al retirar la publicación. Esa prueba fue con el servicio HTTP de ejemplo, no con noVNC por una WAN física.</p>
+          <p><a href="../apps/access/README.md#otra-red-con-clientes-fungi">Seguir la receta para otra red con clientes Fungi</a></p>
+        </article>
+        <article>
+          <h3>Android · piloto de cliente</h3>
+          <p><a href="https://github.com/enbop/fungi/releases/tag/v0.8.1">Fungi v0.8.1</a> publica un CLI nativo ARM64 (<code>libfungi.so</code>), no un APK ni un paquete Android de Quetzal. Es una vía para ensayar el acceso, no compatibilidad confirmada en un teléfono.</p>
+          <p>En un teléfono y con datos de prueba: repetir la receta con ese cliente desde otra red, abrir el visor local, completar una corrección con teclado y toque, y comprobar qué ocurre con la conexión abierta y con un nuevo intento al retirar la publicación. La microVM sigue en Linux.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+  <section class="slide" aria-labelledby="prioridades">
+    <div class="layout editorial">
+      <div class="layout split editorial">
+        <div>
+          <p class="kicker">Siguiente decisión · Prioridades por evidencia</p>
+          <h2 id="prioridades" tabindex="-1">Validar una operación antes de ampliar el alcance.</h2>
+          <p class="lead">Empezar con un proceso web que ya tenga excepciones frecuentes y un equipo responsable de resolverlas.</p>
+        </div>
+        <div>
+          <h3 class="sequence-title">Qué entregable habilita el siguiente paso</h3>
+          <ol class="priorities">
+            <li><span class="step" aria-hidden="true">P0</span><div><strong>Incluido en la beta.</strong> Sesiones aisladas, salida por sesión, SDK y un visor que se puede compartir y retirar. El paquete no prueba por sí solo la ruta entre redes.</div></li>
+            <li><span class="step gold" aria-hidden="true">P1</span><div><strong>Primero: acta de un relevo real.</strong> Registrar la ruta desde Windows, la corrección sin reinicio, la denegación y la expiración del permiso, y la retirada del visor sin detener la sesión.</div></li>
+            <li><span class="step" aria-hidden="true">P2</span><div><strong>Después: ampliar solo ante necesidad observada.</strong> Ensayar Android si el operador necesita intervenir en movilidad; ampliar workflows u otras cargas solo ante una limitación concreta del piloto.</div></li>
+          </ol>
+        </div>
+      </div>
+      <figure class="editorial-figure">
+        <div class="diagram-scroll" role="region" aria-label="Mapa de historias del piloto" tabindex="0">
+          <svg viewBox="0 0 800 320" role="img" aria-labelledby="roadmap-title roadmap-desc">
+            <title id="roadmap-title">Hasta dónde llega el primer piloto</title>
+            <desc id="roadmap-desc">El operador prepara, resuelve y cierra una excepción. La beta aporta sesiones aisladas, el visor y su retirada; el primer piloto exige una ruta desde Windows, completar la corrección y registrar el cierre. El piloto Android queda después del corte.</desc>
+            <text class="label" x="24" y="36">OPERADOR</text>
+            <text x="192" y="32">Preparar</text>
+            <text class="detail" x="192" y="52">Ubicar la sesión</text>
+            <text x="388" y="32">Resolver</text>
+            <text class="detail" x="388" y="52">Corregir en el portal</text>
+            <text x="584" y="32">Cerrar</text>
+            <text class="detail" x="584" y="52">Dejar constancia</text>
+            <path class="rule" d="M24 64H776M24 136H776M24 288H776"/>
+            <path class="rule optional" d="M368 64V288M564 64V288"/>
+            <text class="label" x="24" y="98">P0 · BETA</text>
+            <text class="detail" x="24" y="117">Capacidad incluida</text>
+            <text class="label" x="24" y="170">P1 · PRIMERO</text>
+            <text class="detail" x="24" y="189">Relevo repetible</text>
+            <text class="label" x="24" y="254">P2 · DESPUÉS</text>
+            <text class="detail" x="24" y="273">Si hay demanda</text>
+            <rect class="node" x="184" y="80" width="172" height="44" rx="6"/>
+            <rect class="node" x="380" y="80" width="172" height="44" rx="6"/>
+            <rect class="node" x="576" y="80" width="172" height="44" rx="6"/>
+            <text x="196" y="108">Aislar la cuenta</text>
+            <text x="392" y="108">Abrir el escritorio</text>
+            <text x="588" y="108">Retirar noVNC</text>
+            <rect class="node focal optional" x="184" y="148" width="172" height="56" rx="6"/>
+            <rect class="node" x="380" y="148" width="172" height="56" rx="6"/>
+            <rect class="node" x="576" y="148" width="172" height="56" rx="6"/>
+            <text x="196" y="172">Abrir en Windows</text>
+            <text class="label" x="196" y="192">RIESGO · OTRA RED</text>
+            <text x="392" y="172">Corregir sin reiniciar</text>
+            <text class="detail" x="392" y="192">En la sesión original</text>
+            <text x="588" y="172">Documentar el cierre</text>
+            <text class="detail" x="588" y="192">Caducidad y retirada</text>
+            <path class="rule focal" d="M24 220H776"/>
+            <rect class="mask" x="620" y="210" width="132" height="20" rx="2"/>
+            <text class="label" x="686" y="224" text-anchor="middle">CORTE DEL PILOTO</text>
+            <rect class="node" x="380" y="236" width="172" height="44" rx="6"/>
+            <text x="392" y="264">Editar en Android</text>
+          </svg>
+        </div>
+        <p class="diagram-help">Desplaza el mapa para ver los tres pasos.</p>
+        <figcaption>El primer piloto se cierra al repetir una excepción completa, no al abrir el visor. Lo que queda bajo la línea no es un compromiso de entrega.</figcaption>
+      </figure>
+    </div>
   </section>
 </main>
-<nav hidden aria-label="Navegación de la presentación">
-  <div class="position">
-    <span role="status" aria-atomic="true"><span id="counter"></span><span id="current" class="sr"></span></span>
-    <progress aria-label="Avance de la presentación"></progress>
-  </div>
-  <div class="controls">
-    <button id="prev" type="button" aria-controls="slides" aria-label="Diapositiva anterior" aria-keyshortcuts="ArrowLeft"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4M11 5L4 12L11 19"/></svg></button>
-    <button id="next" type="button" aria-controls="slides" aria-label="Diapositiva siguiente" aria-keyshortcuts="ArrowRight"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12H20M13 5L20 12L13 19"/></svg></button>
+<nav id="navigation" aria-label="Navegación de la presentación" hidden>
+  <div class="bar">
+    <div class="position"><span id="counter"></span><span class="key-hint" aria-hidden="true">· Teclas ← →</span></div>
+    <div class="controls">
+      <button type="button" id="prev" aria-controls="slides" aria-keyshortcuts="ArrowLeft"><span aria-hidden="true">←</span> Anterior</button>
+      <button type="button" id="next" aria-controls="slides" aria-keyshortcuts="ArrowRight">Siguiente <span aria-hidden="true">→</span></button>
+    </div>
   </div>
 </nav>
 <script>
-const slides = document.querySelectorAll('.slide');
+const slides = [...document.querySelectorAll('.slide')];
 const prev = document.getElementById('prev');
 const next = document.getElementById('next');
-const progress = document.querySelector('progress');
 const counter = document.getElementById('counter');
-const current = document.getElementById('current');
 let index = 0;
-progress.max = slides.length;
-function show(i) {
-  if (i < 0 || i >= slides.length) return;
-  index = i;
-  slides.forEach((slide, j) => { slide.hidden = i !== j; });
-  prev.disabled = i === 0;
-  next.disabled = i === slides.length - 1;
-  progress.value = i + 1;
-  counter.textContent = `${i + 1} / ${slides.length}`;
-  current.textContent = ' · ' + slides[i].querySelector('h1,h2').textContent;
+
+function updateControls() {
+  prev.disabled = index === 0;
+  next.disabled = index === slides.length - 1;
+  counter.textContent = `${index + 1} / ${slides.length}`;
+  counter.setAttribute('aria-label', `Diapositiva ${index + 1} de ${slides.length}`);
+}
+
+function move(offset) {
+  const target = index + offset;
+  if (target < 0 || target >= slides.length) return;
+  slides[index].hidden = true;
+  index = target;
+  slides[index].hidden = false;
+  updateControls();
+  slides[index].querySelector('h1, h2').focus({ preventScroll: true });
   window.scrollTo(0, 0);
 }
-prev.onclick = () => show(index - 1);
-next.onclick = () => show(index + 1);
+
+slides.slice(1).forEach(slide => { slide.hidden = true; });
+prev.addEventListener('click', () => move(-1));
+next.addEventListener('click', () => move(1));
 document.addEventListener('keydown', event => {
-  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-  if (event.key === 'ArrowLeft') show(index - 1);
-  if (event.key === 'ArrowRight') show(index + 1);
+  if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
+      event.target.closest('.diagram-scroll')) return;
+  if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+  event.preventDefault();
+  move(event.key === 'ArrowLeft' ? -1 : 1);
 });
-show(0);
-document.querySelector('nav').hidden = false;
+updateControls();
+document.getElementById('navigation').hidden = false;
+
+const fullscreen = document.getElementById('fullscreen');
+const fullscreenNote = document.getElementById('fullscreen-note');
+if (document.fullscreenEnabled && document.documentElement.requestFullscreen) {
+  fullscreen.hidden = false;
+  document.addEventListener('fullscreenchange', () => {
+    fullscreen.textContent = document.fullscreenElement ? 'Salir de pantalla completa' : 'Pantalla completa';
+    fullscreenNote.hidden = true;
+  });
+  fullscreen.addEventListener('click', async () => {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await document.documentElement.requestFullscreen();
+    } catch {
+      fullscreenNote.hidden = false;
+    }
+  });
+} else {
+  fullscreenNote.hidden = false;
+}
 </script>
 </body>
 </html>

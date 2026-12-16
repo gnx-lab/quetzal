@@ -1,10 +1,11 @@
 <!doctype html>
 <html lang="es">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Quetzal · Arquitectura de producto</title>
+<title>Quetzal · Mapa de decisiones</title>
 <style>
-/* Tokens de brand.css para uso sin conexión */
+/* Tokens de brand.css incrustados para abrir este documento sin conexión. */
 :root {
   --ink: #10263b;
   --jade: #006956;
@@ -17,458 +18,753 @@
   --display: Georgia, serif;
   --sans: system-ui, sans-serif;
   --mono: ui-monospace, Consolas, monospace;
+  --bg: var(--paper);
+  --surface: #fff;
+  --text: var(--ink);
+  --brand: var(--jade);
+  --on-brand: #fff;
+  --signal: #75500f;
+  color-scheme: light;
 }
-*{box-sizing:border-box}
-body{margin:auto;max-width:1500px;padding:0 5%;background:var(--paper);color:var(--ink);font:16px/1.5 var(--sans)}
-h1,h2,p,figure,dl,dd{margin:0}
-header,nav,.brand,.tools,figcaption,footer,.key{display:flex;align-items:center;gap:14px}
-header,nav,footer{justify-content:space-between}
-header{padding:18px 0;border-bottom:1px solid var(--line)}
-a,em{color:var(--jade)}a{text-underline-offset:4px}.brand{gap:9px;color:inherit;text-decoration:none;font-weight:750;font-size:24px;letter-spacing:-1.2px}.brand svg{width:35px}
-h1,.index,output,footer,.zoom{font:12px/1.4 var(--mono);letter-spacing:.08em;text-transform:uppercase}
-h1,output,footer{color:var(--muted)}
-nav{display:none;position:sticky;top:0;background:var(--paper);border-bottom:1px solid var(--line);z-index:2;padding:11px 0}
-.ready nav{display:flex}button,select{cursor:pointer;font:inherit;color:inherit}select{background:transparent;font-weight:600;border:0;padding:10px 2px;min-width:0;max-width:47%}
-progress{appearance:none;height:3px;flex:1;max-width:370px;border:none;background:var(--line);accent-color:var(--jade)}progress::-webkit-progress-bar{background:var(--line)}progress::-webkit-progress-value{background:var(--jade)}
-.tools{gap:7px}output{white-space:nowrap;margin-right:12px}button{border-radius:100%;width:44px;height:44px;background:none;border:1px solid var(--line);font-size:22px}button.next{background:var(--jade);color:white;border:none}button:hover{background:var(--ink);color:white}:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
-article{padding:30px 0 42px;scroll-margin-top:75px}.intro{display:grid;grid-template-columns:1.35fr 1fr;align-items:center;gap:4vw;margin:12px 0 26px}
-.index{color:var(--jade);font-weight:bold;letter-spacing:.13em}.index:before{content:'';display:inline-block;background:var(--accent);width:24px;height:2px;vertical-align:middle;margin-right:12px}
-h2{font:normal clamp(38px,3.8vw,58px)/1.02 var(--display);letter-spacing:-.046em;text-wrap:balance}em{display:block}
-p{color:var(--muted);font-size:clamp(16px,1.26vw,19px);text-wrap:pretty}
-figure{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:white;box-shadow:0 5px 16px #10263b05}
-.canvas{overflow:auto;background:radial-gradient(#10263b16 .9px,transparent 1px) center/18px 18px;padding:1.65% 2%}
-.canvas svg{display:block;width:100%;max-width:1240px;margin:auto}
-text{fill:var(--ink);font:600 18px var(--sans)}.large{font-size:25px}.mono,.kind,.bound,.linktext{font:14px var(--mono);fill:var(--muted)}.kind,.bound,.linktext{font-size:12px;letter-spacing:.06em}.bound{font-weight:bold;letter-spacing:.1em}.linktext{paint-order:stroke;stroke:white;stroke-width:6px;stroke-linejoin:round}
-.zone,.life{stroke:var(--line);stroke-dasharray:5 5;fill:#f5f8fac9}.body,.vm,.chip,.token{fill:white;stroke:var(--muted)}.chip,.token{fill:var(--paper);stroke:var(--line)}.vm,.rule{stroke:var(--line)}.highlight,.focus .body{fill:#e0f7f0;stroke:var(--jade)}.focus .token{fill:var(--jade);stroke:var(--jade)}.focus .kind{fill:white}.open{fill:var(--jade)}svg a:hover .body,svg a:focus .body{stroke:var(--accent);stroke-width:2}
-.wire{stroke:var(--muted);stroke-width:1.6;fill:none;marker-end:url(#arrow)}.wire.main{stroke:var(--jade);stroke-width:2;marker-end:url(#flow)}.wire.ret{stroke-dasharray:6 5}.main-label{fill:var(--jade);font-weight:bold}
-figcaption{border-top:1px solid var(--line);flex-wrap:wrap;padding:14px 2.5%;gap:10px 32px;color:var(--muted);font-size:13px}.key{gap:9px}.key i{display:inline-block;width:20px;height:12px;border:1px solid;border-radius:3px}.key .zone{border:dashed 1px var(--muted);background:var(--paper)}.key .chip{background:var(--paper);border-color:var(--line)}.key .focus{background:#e0f7f0;color:var(--jade)}.key .jump,.key .life{border:0;height:auto;width:auto}.key .jump:before{content:'↗';color:var(--jade)}.key .life{border-left:1px dashed;height:16px}.key .main,.key .ret,.key .call{position:relative;border:0;border-top:2px solid;height:0;width:26px}.key .main{color:var(--jade)}.key .ret{border-top-style:dashed}.key .main:after,.key .ret:after,.key .call:after{content:'';position:absolute;right:-1px;top:-5px;border:4px solid transparent;border-left:7px solid;border-right:0}
-.zoom{display:none;width:auto;height:36px;border-radius:6px;padding:0 12px}
-dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:22px 3%;margin:28px 0}dt{font-weight:650;line-height:1.3;letter-spacing:-.025em;margin-bottom:7px}dd,details{font-size:15px;color:var(--muted);overflow-wrap:anywhere}
-code{font: .92em var(--mono);color:var(--jade)}details{border-top:1px solid var(--line)}summary{cursor:pointer;font-weight:600;color:var(--jade);padding:14px 0}details code{display:block;margin:0 0 8px}
-footer{padding:18px 0 28px;border-top:1px solid var(--line);flex-wrap:wrap}
-@media(max-width:1140px){dl{grid-template-columns:1fr 1fr}.ready .zoom{display:block;margin-left:auto}.expanded svg,body:not(.ready) .canvas svg{min-width:960px}}
-@media(max-width:800px){.intro{display:block}p{margin-top:16px}progress{display:none}header{padding:12px 0}h1{max-width:48%;text-align:right;font-size:10px}article{padding:22px 0}.index,output{font-size:11px}.tools{gap:5px}output{margin:0}select{font-size:14px;flex:1;max-width:60%}figcaption{font-size:12px;gap:9px 16px;padding:12px}.canvas{padding:10px 4px}.ready .canvas:not(.expanded) svg{min-width:0}.zoom{font-size:11px}.brand{font-size:21px}nav{padding:8px 0}}
-@media(max-width:570px){dl{grid-template-columns:1fr;gap:18px}.intro{margin-bottom:18px}.index{letter-spacing:.07em}h2{font-size:clamp(32px,8vw,41px)}.key{flex-basis:100%}.ready .zoom{width:100%}.tools output{position:absolute;clip-path:inset(50%)}}
-@page{size:A4;margin:14mm}
-@media print{body{padding:0;print-color-adjust:exact}header,.ready nav,footer,.ready .zoom{display:none}article,article[hidden]{display:block;break-before:page;padding:0}article:first-child{break-before:auto}.intro{display:block}h2{font-size:31pt}p{margin-top:13px;font-size:12pt}dl{grid-template-columns:1fr 1fr;gap:12px 20px;margin:18px 0}dt,dd,details{font-size:10pt}figcaption{font-size:9pt;gap:8px 20px}.key{flex:auto}.canvas{overflow:visible}.canvas svg,body:not(.ready) .canvas svg{min-width:0}details::details-content{content-visibility:visible}}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0d1d29;
+    --surface: #152938;
+    --text: #e4edf3;
+    --muted: #b0c2cf;
+    --line: #405a6c;
+    --brand: var(--mint);
+    --on-brand: var(--ink);
+    --signal: var(--gold);
+    color-scheme: dark;
+  }
+}
+* {box-sizing:border-box}
+[hidden] {display:none}
+html {scroll-padding-top:8.5rem}
+body {margin:0;background:var(--bg);color:var(--text);font:1rem/1.52 var(--sans)}
+a {color:var(--brand);text-underline-offset:.22em}
+a:hover {color:var(--signal)}
+button {font:inherit;color:inherit}
+:focus-visible {outline:3px solid var(--brand);outline-offset:4px}
+h1,h2,h3,p,figure {margin:0}
+code,kbd {font:.88em var(--mono);overflow-wrap:anywhere}
+code {color:var(--brand)}
+kbd {padding:.1em .32em;border:1px solid var(--line);border-radius:.25rem}
+.wrap {width:min(100% - 3rem,78rem);margin-inline:auto}
+.skip {position:fixed;top:.75rem;left:.75rem;z-index:4;transform:translateY(-160%);background:var(--surface);color:var(--text);padding:.65rem}
+.skip:focus {transform:none}
+.masthead {position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line)}
+.mastrow,.lockup,.controls,.footer {display:flex;align-items:center;gap:.8rem}
+.mastrow,.footer {justify-content:space-between}
+.mastrow {padding:.8rem 0 .55rem}
+.lockup {min-width:0}
+.brand {display:flex;align-items:center;gap:.45rem;color:inherit;text-decoration:none;font-size:1.25rem;font-weight:760;letter-spacing:-.04em}
+.brand svg {width:2rem;height:2rem;flex:none}
+h1,.tag,.kicker,.stamp,.counter,.rail b {font:.76rem/1.35 var(--mono);letter-spacing:.08em;text-transform:uppercase}
+h1 {color:var(--muted);border-left:1px solid var(--line);padding-left:.8rem}
+.controls {gap:.4rem}
+.controls button {min-height:2.6rem;min-width:2.6rem;padding:.42rem .7rem;background:transparent;border:1px solid var(--line);border-radius:.4rem;cursor:pointer}
+.controls button:not(:disabled):hover {color:var(--on-brand);background:var(--brand)}
+.controls button:disabled {color:var(--muted);opacity:.55;cursor:default}
+.controls .step {padding:.42rem;font-size:1.15rem}
+.counter,.notice {color:var(--muted)}
+.notice {font-size:.84rem;padding:.35rem 0}
+.notice:empty {display:none}
+.chapters {display:flex;gap:.22rem;flex-wrap:wrap}
+.chapters a {border-bottom:2px solid transparent;color:var(--muted);padding:.56rem .7rem;text-decoration:none;font-size:.86rem;white-space:nowrap}
+.chapters a span {font:.72rem var(--mono);padding-right:.34rem}
+.chapters a:hover {color:var(--text)}
+.chapters a[aria-current] {border-bottom-color:var(--brand);color:var(--brand);background:var(--surface)}
+.chapter {padding:clamp(1.3rem,3vw,2.6rem) 0}
+.chapter + .chapter {border-top:1px solid var(--line)}
+.stage {padding:clamp(1.2rem,3.5vw,2.7rem);border:1px solid var(--line);border-top:3px solid var(--brand);border-radius:.6rem;
+  background:linear-gradient(105deg,var(--surface) 50%,color-mix(in srgb,var(--surface),var(--brand) 8%))}
+.chapter.proposals .stage {border-top-color:var(--signal)}
+.stage-top,.figure-head {display:flex;align-items:baseline;justify-content:space-between;gap:.45rem 1rem;flex-wrap:wrap}
+.stage-top {margin-bottom:.72rem}
+.kicker,.tag {font-weight:650;color:var(--brand)}
+.stamp {border:1px solid var(--line);padding:.34rem .5rem;border-radius:.25rem;color:var(--text)}
+.proposals .stamp,.proposals .kicker,.tag.gold {color:var(--signal)}
+h2 {max-width:22ch;font:500 clamp(2rem,5.1vw,4.45rem)/1.01 var(--display);letter-spacing:-.054em;text-wrap:balance}
+.lead {max-width:70ch;margin-top:.85rem;color:var(--muted);font-size:clamp(1rem,1.7vw,1.2rem)}
+.grid {display:grid;gap:.85rem;margin-top:.85rem}
+.grid.two {grid-template-columns:repeat(2,minmax(0,1fr))}
+.grid.three {grid-template-columns:repeat(3,minmax(0,1fr))}
+.panel {min-width:0;padding:clamp(.9rem,2vw,1.4rem);border:1px solid var(--line);border-radius:.5rem;background:var(--surface)}
+.panel h3,.figure-head h3,.subhead {font-size:clamp(1.04rem,1.65vw,1.35rem);line-height:1.22;letter-spacing:-.02em}
+.panel h3 {margin:.32rem 0 .5rem}
+.subhead {margin:1.2rem 0 .4rem}
+.panel p+p {margin-top:.55rem}
+.panel p,.panel li {color:var(--muted)}
+.panel strong,.evidence strong {color:var(--text)}
+.rail {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem .8rem;border-top:1px solid var(--line);margin-top:.8rem;padding-top:.7rem}
+.rail b {display:block;margin-bottom:.28rem;color:var(--brand)}
+.rail div {font-size:.92rem;color:var(--muted)}
+.evidence {display:grid;grid-template-columns:minmax(7rem,max-content) 1fr;align-items:start;gap:.35rem 1.2rem;margin-top:.85rem;padding:.82rem 1rem;border-left:3px solid var(--signal);background:var(--surface);color:var(--muted)}
+.evidence .tag {padding-top:.25rem}
+.evidence p + p {margin-top:.35rem}
+.sequence {display:grid;gap:.55rem;margin:.7rem 0 0;padding:0;list-style:none}
+.sequence li {padding:.54rem .65rem;background:var(--bg);border-left:2px solid var(--line)}
+.sequence code {display:block}
+.matrix {width:100%;border-collapse:collapse;margin-top:.66rem;text-align:left;font-size:.93rem;overflow-wrap:anywhere}
+.matrix th,.matrix td {padding:.52rem .65rem;vertical-align:top;border-top:1px solid var(--line)}
+.matrix thead {background:var(--bg)}
+.matrix th {font-weight:650}
+.matrix td {color:var(--muted)}
+.matrix td.focal {border-left:2px solid var(--accent);color:var(--text);font-weight:650}
+.refs {display:flex;flex-wrap:wrap;gap:.35rem 1.25rem;margin-top:.85rem;font-size:.9rem}
+.diagram {margin-top:1rem;min-width:0;border-block:1px solid var(--line)}
+.figure-head {padding:.8rem 0}
+.figure-head .tag {color:var(--muted)}
+.figure-note,.note {color:var(--muted);font-size:.92rem}
+.figure-note {padding:.6rem 0 .85rem}
+.note {margin-top:.75rem}
+.graphic {overflow-x:auto}
+.graphic svg {display:block;width:100%;min-width:var(--canvas);font-family:var(--sans);fill:var(--text)}
+.canvas,.mask {fill:var(--bg)}
+.block {fill:var(--surface);stroke:var(--muted)}
+.container {fill:color-mix(in srgb,var(--bg),var(--text) 3%);stroke:var(--line)}
+.boundary {fill:color-mix(in srgb,var(--bg),var(--text) 3%);stroke:var(--muted);stroke-dasharray:5 4}
+.focus-box {fill:color-mix(in srgb,var(--surface),var(--accent) 7%);stroke:var(--accent);stroke-width:1.5}
+.rule {stroke:var(--line)}
+.wire,.lifeline {fill:none;stroke:var(--muted);stroke-width:1.5}
+.lifeline,.optional {stroke-dasharray:5 4}
+.link-wire {stroke:var(--brand);stroke-width:2}
+.focal-wire {stroke:var(--accent);stroke-width:2}
+.arrowhead {fill:var(--muted)}
+.arrowhead.brand-head {fill:var(--brand)}
+.arrowhead.focal-head {fill:var(--accent)}
+.node-name {font-size:16px;font-weight:650}
+.sub-label {font-size:12px;fill:var(--muted)}
+.eyebrow,.edge-label {font:600 12px var(--mono);letter-spacing:.04em;fill:var(--muted)}
+.small-label {font:11px var(--mono);fill:var(--muted)}
+.priority {list-style:none;margin:.85rem 0 0;padding:0;border-top:1px solid var(--line)}
+.priority li {display:grid;grid-template-columns:minmax(12rem,1fr) 2fr;gap:.35rem 1.5rem;padding:.78rem 0;border-bottom:1px solid var(--line)}
+.priority h3 {font-size:1rem;line-height:1.4}
+.priority p {color:var(--muted)}
+.footer {flex-wrap:wrap;border-top:1px solid var(--line);padding:1rem 0 1.5rem;color:var(--muted);font-size:.84rem}
+@media (max-width:780px) {
+  html {scroll-padding-top:1rem}
+  .masthead {position:static}
+  .wrap {width:calc(100% - 2rem)}
+  .grid.three {grid-template-columns:1fr}
+}
+@media (max-width:540px) {
+  .mastrow,.controls {flex-wrap:wrap}
+  .chapters a {padding:.46rem .4rem}
+  .grid.two,.evidence,.priority li {grid-template-columns:1fr}
+  .matrix th,.matrix td {padding:.42rem .26rem}
+  .footer .keyboard {display:none}
+}
+@media print {
+  :root {color-scheme:light;--bg:#fff;--surface:#fff;--text:var(--ink);--muted:#425b70;--line:#cbd6df;--brand:var(--jade);--on-brand:#fff;--signal:#75500f}
+  .wrap {width:100%}
+  .masthead,.footer,.skip {display:none}
+  .chapter,.chapter[hidden] {display:block;break-after:page;padding:0;border:0}
+  .chapter:last-child {break-after:auto}
+  .stage {background:none;padding:1rem}
+  .panel,.evidence,.diagram {break-inside:avoid}
+  .graphic {overflow:visible}
+  .graphic svg {min-width:0}
+  h2 {font-size:2.4rem}
+}
 </style>
-<header><a class="brand" href="#mapa"><svg viewBox="0 0 144 144" aria-hidden="true">
-  <defs>
-    <linearGradient id="quetzal-left" x2="100%" y2="75%"><stop stop-color="#8a73f8"/><stop offset="1" stop-color="#244697"/></linearGradient>
-    <linearGradient id="quetzal-right" x1="100%" x2="0" y2="75%"><stop stop-color="#51e5ad"/><stop offset="1" stop-color="#007992"/></linearGradient>
-    <linearGradient id="quetzal-tail" x2="75%" y2="100%"><stop stop-color="#244b96"/><stop offset="1" stop-color="#25b79f"/></linearGradient>
-    <linearGradient id="quetzal-chest" x2="35%" y2="100%"><stop stop-color="#ff795f"/><stop offset="1" stop-color="#bf276c"/></linearGradient>
-    <linearGradient id="quetzal-crest" x2="70%" y2="95%"><stop stop-color="#baff8e"/><stop offset=".48" stop-color="#36d59b"/><stop offset="1" stop-color="#007c8a"/></linearGradient>
-    <linearGradient id="quetzal-bill" x2="50%" y2="100%"><stop stop-color="#fff29c"/><stop offset="1" stop-color="#efa43a"/></linearGradient>
-  </defs>
-  <path fill="url(#quetzal-tail)" d="m62 96 12 7-9 19-16 13 10-26Zm18 6 10-8 5 19 14 16-16-5Z"/>
-  <path fill="url(#quetzal-left)" d="M8 44h30l28 18 8 22-24-7-22-17H20Zm10 22h8l25 18 21 6-7 14-23-12Z"/>
-  <path fill="url(#quetzal-right)" d="M136 38h-30L78 56l-8 22 24-7 22-17h8Zm-10 22h-8L93 78l-21 6 7 14 23-12Z"/>
-  <path fill="url(#quetzal-chest)" d="m72 55 19 21-5 22-14 17-14-17-5-22Z"/>
-  <path fill="url(#quetzal-crest)" d="M47 47c2-15 12-26 25-33l-2 8 12-7-2 8c11 4 17 12 17 23l-8 25-17-8-17 8Z"/>
-  <path fill="#113951" d="m54 44 14 5-8 4Zm36-2-14 7 8 3Z"/>
-  <path fill="url(#quetzal-bill)" d="m72 49 8 9-8 11-8-11Z"/>
-</svg>Quetzal</a><h1>Arquitectura de producto · 0.1.0-beta.6</h1></header>
+</head>
+<body>
+<a class="skip" href="#contenido">Saltar al contenido</a>
+<header class="masthead">
+  <div class="wrap">
+    <div class="mastrow">
+      <div class="lockup">
+        <a class="brand" href="#mapa"><svg viewBox="0 0 144 144" aria-hidden="true" focusable="false">
+          <defs>
+            <linearGradient id="quetzal-left" x2="100%" y2="75%"><stop stop-color="#8a73f8"/><stop offset="1" stop-color="#244697"/></linearGradient>
+            <linearGradient id="quetzal-right" x1="100%" x2="0" y2="75%"><stop stop-color="#51e5ad"/><stop offset="1" stop-color="#007992"/></linearGradient>
+            <linearGradient id="quetzal-tail" x2="75%" y2="100%"><stop stop-color="#244b96"/><stop offset="1" stop-color="#25b79f"/></linearGradient>
+            <linearGradient id="quetzal-chest" x2="35%" y2="100%"><stop stop-color="#ff795f"/><stop offset="1" stop-color="#bf276c"/></linearGradient>
+            <linearGradient id="quetzal-crest" x2="70%" y2="95%"><stop stop-color="#baff8e"/><stop offset=".48" stop-color="#36d59b"/><stop offset="1" stop-color="#007c8a"/></linearGradient>
+            <linearGradient id="quetzal-bill" x2="50%" y2="100%"><stop stop-color="#fff29c"/><stop offset="1" stop-color="#efa43a"/></linearGradient>
+          </defs>
+          <path fill="url(#quetzal-tail)" d="m62 96 12 7-9 19-16 13 10-26Zm18 6 10-8 5 19 14 16-16-5Z"/>
+          <path fill="url(#quetzal-left)" d="M8 44h30l28 18 8 22-24-7-22-17H20Zm10 22h8l25 18 21 6-7 14-23-12Z"/>
+          <path fill="url(#quetzal-right)" d="M136 38h-30L78 56l-8 22 24-7 22-17h8Zm-10 22h-8L93 78l-21 6 7 14 23-12Z"/>
+          <path fill="url(#quetzal-chest)" d="m72 55 19 21-5 22-14 17-14-17-5-22Z"/>
+          <path fill="url(#quetzal-crest)" d="M47 47c2-15 12-26 25-33l-2 8 12-7-2 8c11 4 17 12 17 23l-8 25-17-8-17 8Z"/>
+          <path fill="#113951" d="m54 44 14 5-8 4Zm36-2-14 7 8 3Z"/>
+          <path fill="url(#quetzal-bill)" d="m72 49 8 9-8 11-8-11Z"/>
+        </svg>Quetzal</a>
+        <h1>Mapa de decisiones</h1>
+      </div>
+      <div class="controls" id="controles" hidden>
+        <span class="counter" id="contador"></span>
+        <button type="button" class="step" id="anterior" aria-label="Capítulo anterior" aria-keyshortcuts="ArrowLeft" title="Anterior (←)">←</button>
+        <button type="button" class="step" id="siguiente" aria-label="Capítulo siguiente" aria-keyshortcuts="ArrowRight" title="Siguiente (→)">→</button>
+        <button type="button" id="pantalla">Pantalla completa</button>
+      </div>
+    </div>
+    <p class="notice" id="aviso" role="status"></p>
+    <nav class="chapters" aria-label="Capítulos de arquitectura">
+      <a href="#mapa"><span>01</span>Mapa</a>
+      <a href="#sesiones"><span>02</span>Sesiones</a>
+      <a href="#dominios"><span>03</span>Salida</a>
+      <a href="#agentes"><span>04</span>Integración</a>
+      <a href="#acceso"><span>05</span>Acceso</a>
+      <a href="#entrega"><span>06</span>Entrega</a>
+      <a href="#prioridades"><span>07</span>Prioridades</a>
+    </nav>
+  </div>
+</header>
+<main id="contenido" class="wrap" tabindex="-1">
+  <article id="mapa" class="chapter" aria-labelledby="titulo-mapa">
+    <div class="stage">
+      <div class="stage-top"><p class="kicker">01 / Mapa de decisiones</p><p class="stamp">Primera versión de producto · 0.1.0-beta.6</p></div>
+      <h2 id="titulo-mapa" tabindex="-1">El Runtime decide. Access conecta.</h2>
+      <p class="lead">Aísla dónde trabaja el agente, controla adónde sale la sesión y permite que otra persona intervenga sin darle el control del host. Chromium es la primera carga de trabajo, no la frontera del producto.</p>
+    </div>
+    <figure class="diagram">
+      <figcaption class="figure-head" id="alcance-caption"><h3>Dónde termina una sesión</h3><span class="tag">Contención · Runtime</span></figcaption>
+      <div class="graphic" tabindex="0" role="group" aria-labelledby="alcance-caption" style="--canvas:960px">
+        <svg viewBox="0 0 960 300" role="img" aria-labelledby="alcance-title alcance-desc">
+          <title id="alcance-title">Límites de ejecución por sesión</title>
+          <desc id="alcance-desc">El Runtime en un host con KVM controla dos microVM hermanas, sin compartir entre ellas disco, red ni política de salida; Access no es parte de ese límite.</desc>
+          <rect class="canvas" width="960" height="300"/>
+          <rect class="container" x="40" y="36" width="880" height="228" rx="8"/>
+          <rect class="mask" x="56" y="24" width="228" height="24" rx="2"/>
+          <text class="eyebrow" x="68" y="40">HOST LINUX x86_64 · KVM</text>
+          <rect class="block" x="68" y="84" width="824" height="152" rx="8"/>
+          <rect class="mask" x="84" y="72" width="264" height="24" rx="2"/>
+          <text class="eyebrow" x="96" y="88">RUNTIME · CICLO DE VIDA Y SALIDA</text>
+          <rect class="focus-box" x="96" y="128" width="372" height="80" rx="8"/>
+          <rect class="block" x="492" y="128" width="372" height="80" rx="8"/>
+          <text class="node-name" x="116" y="160">Sesión envios</text>
+          <text class="node-name" x="512" y="160">Sesión facturas</text>
+          <text class="sub-label" x="116" y="184">MicroVM Firecracker · disco, red y reglas propios</text>
+          <text class="sub-label" x="512" y="184">MicroVM Firecracker · disco, red y reglas propios</text>
+        </svg>
+      </div>
+      <p class="figure-note">Las sesiones son hermanas, no pestañas del mismo navegador. El servicio privado que pueda abrir Access no crea una nueva frontera de salida ni cambia este aislamiento.</p>
+    </figure>
+    <div class="grid two">
+      <section class="panel" aria-labelledby="plano-control">
+        <p class="tag">Plano de ejecución y control</p>
+        <h3 id="plano-control"><a href="#sesiones">Runtime</a> administra la sesión</h3>
+        <p>Un cliente autenticado solicita operaciones; el host ejecuta el ciclo de vida y hace cumplir la política de salida.</p>
+        <div class="rail">
+          <div><b><a href="#api">SDK</a></b>Go y Python reutilizan el contrato HTTP autenticado.</div>
+          <div><b><a href="#dominios">Workflows</a></b>Orquestan decisiones con esa API. Hoy: un laboratorio de aprobación por dominio.</div>
+        </div>
+      </section>
+      <section class="panel" aria-labelledby="plano-acceso">
+        <p class="tag">Plano de conectividad privada</p>
+        <h3 id="plano-acceso"><a href="#acceso">Access</a> abre un servicio privado</h3>
+        <p>El cliente abre una entrada en loopback. Fungi gestiona la confianza y el transporte. El servicio puede ser un visor noVNC o una aplicación que no usa el Runtime.</p>
+        <div class="rail">
+          <div><b>Qué atraviesa</b>Solo el servicio que se publica y se abre.</div>
+          <div><b>Qué queda fuera</b>El control del host y las reglas de salida de la microVM.</div>
+        </div>
+      </section>
+    </div>
+    <div class="evidence"><p class="tag gold">Decisión principal</p><p>Conectar un servicio no amplía los permisos de ejecución. <a href="#novnc">El visor privado noVNC</a> ilustra la separación; <a href="#otra-red">Access sin Runtime</a> muestra cómo reutilizarla.</p></div>
+  </article>
 
-<nav aria-label="Presentación"><select aria-label="Ir a un capítulo"></select><progress aria-label="Progreso"></progress><div class="tools"><output aria-live="polite"></output><button aria-label="Anterior" aria-keyshortcuts="ArrowLeft">←</button><button class="next" aria-label="Siguiente" aria-keyshortcuts="ArrowRight">→</button></div></nav>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
-<marker id="arrow" viewBox="0 0 10 8" refX="10" refY="4" markerWidth="7" markerHeight="6" orient="auto"><path d="M0 0L10 4 0 8Z" fill="var(--muted)"/></marker>
-<marker id="flow" viewBox="0 0 10 8" refX="10" refY="4" markerWidth="7" markerHeight="6" orient="auto"><path d="M0 0L10 4 0 8Z" fill="var(--jade)"/></marker>
-</defs></svg>
-<main>
+  <article id="sesiones" class="chapter" aria-labelledby="titulo-sesiones">
+    <div class="stage">
+      <div class="stage-top"><p class="kicker">02 / Runtime</p><p class="stamp">Entregado · prioridad esencial</p></div>
+      <h2 id="titulo-sesiones" tabindex="-1">Una sesión, un límite.</h2>
+      <p class="lead">Una microVM Firecracker por sesión, con disco y red propios. Detener la máquina libera recursos de ejecución sin convertir la sesión ni su disco en otra plantilla.</p>
+    </div>
+    <figure class="diagram">
+      <figcaption class="figure-head" id="ciclo-caption"><h3>Del alta a la parada, con recuperación</h3><span class="tag">Ciclo de vida · una sesión</span></figcaption>
+      <div class="graphic" tabindex="0" role="group" aria-labelledby="ciclo-caption" style="--canvas:960px">
+        <svg viewBox="0 0 960 436" role="img" aria-labelledby="ciclo-title ciclo-desc">
+          <title id="ciclo-title">Ciclo de vida operativo de una sesión</title>
+          <desc id="ciclo-desc">Crear prepara disco y configuración; arrancar pone la sesión en ejecución o falla. Detener conserva la sesión. Auto-idle, si se activó, captura y detiene; Thaw o una conexión CDP puede recuperar la sesión.</desc>
+          <defs>
+            <marker id="ciclo-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+              <path class="arrowhead" d="M0 0L8 3L0 6Z"/>
+            </marker>
+          </defs>
+          <rect class="canvas" width="960" height="436"/>
+          <text class="eyebrow" x="40" y="104">FASES NORMALES</text>
+          <line class="rule" x1="40" y1="220" x2="920" y2="220"/>
+          <text class="eyebrow" x="40" y="248">SUSPENSIÓN OPCIONAL</text>
+          <line class="rule" x1="40" y1="336" x2="920" y2="336"/>
+          <text class="eyebrow" x="40" y="364">RESULTADO DE ERROR</text>
 
-<article id="mapa" data-title="Panorama">
-<div class="index">01 / Arquitectura</div>
-<div class="intro"><h2>Autonomía controlada. <em>Dos responsabilidades.</em></h2><p>Runtime aísla la ejecución y aplica políticas. Access conecta dispositivos autorizados sin exponer el plano de control. El navegador es la primera capacidad del Runtime, no un requisito para abrir un servicio privado.</p></div>
-<figure>
-<div class="canvas" tabindex="0" role="region" aria-label="Diagrama: Panorama">
-<svg viewBox="0 0 1120 340" role="group" aria-label="SDK y workflows consumen la API del Runtime, que ejecuta Chromium en KVM. Access usa Fungi para conectar con un servicio autorizado, incluido noVNC si se publica.">
-<rect x="8" y="8" width="264" height="320" rx="12" class="zone"/><text class="bound" x="26" y="33">01 / CONSUMO</text>
-<rect x="380" y="8" width="280" height="320" rx="12" class="zone"/><text class="bound" x="398" y="33">02 / COMPONENTES</text>
-<rect x="768" y="8" width="344" height="320" rx="12" class="zone"/><text class="bound" x="786" y="33">03 / DESTINO</text>
-<path class="wire call" d="M248 110H404M636 110H792"/>
-<path class="wire main" d="M248 254H404M636 254H792"/>
-<text class="linktext call-label" x="326" y="99" text-anchor="middle">API · MCP</text>
-<text class="linktext call-label" x="714" y="99" text-anchor="middle">FIRECRACKER</text>
-<text class="linktext main-label" x="326" y="243" text-anchor="middle">PUERTO LOCAL</text>
-<text class="linktext main-label" x="714" y="243" text-anchor="middle">P2P</text>
-<a href="#api" aria-label="SDK y workflows: abrir capítulo"><g transform="translate(32 63)" class="node"><rect width="216" height="94" rx="8" class="body"/><text class="title" x="108" y="43" text-anchor="middle">SDK y workflows</text><text class="mono" x="108" y="68" text-anchor="middle">Decisiones y llamadas</text></g></a>
-<a href="#sesiones" aria-label="Runtime: abrir capítulo"><g transform="translate(404 63)" class="node"><rect width="232" height="94" rx="8" class="body"/><text class="title" x="116" y="43" text-anchor="middle">Runtime</text><text class="mono" x="116" y="68" text-anchor="middle">Ejecución y política</text></g></a>
-<g transform="translate(792 63)" class="node"><rect width="296" height="94" rx="8" class="body"/><text class="title" x="148" y="43" text-anchor="middle">Sesión web aislada</text><text class="mono" x="148" y="68" text-anchor="middle">Chromium en KVM</text></g>
-<a href="#acceso" aria-label="Operador: abrir capítulo de acceso"><g transform="translate(32 207)" class="node"><rect width="216" height="94" rx="8" class="body"/><text class="title" x="108" y="43" text-anchor="middle">Operador</text><text class="mono" x="108" y="68" text-anchor="middle">Cliente autorizado</text></g></a>
-<a href="#acceso" aria-label="Access: abrir capítulo"><g transform="translate(404 207)" class="node focus"><rect width="232" height="94" rx="8" class="body"/><text class="title" x="116" y="43" text-anchor="middle">Access</text><text class="mono" x="116" y="68" text-anchor="middle">Conectividad por Fungi</text></g></a>
-<a href="#novnc" aria-label="noVNC como servicio: abrir capítulo"><g transform="translate(792 207)" class="node focus"><rect width="296" height="94" rx="8" class="body"/><text class="title" x="148" y="43" text-anchor="middle">Servicio privado</text><text class="mono" x="148" y="68" text-anchor="middle">noVNC si se comparte</text></g></a>
-</svg>
-</div>
-<figcaption>
-<span class="key"><i class="call" aria-hidden="true"></i>Ejecución y control</span>
-<span class="key"><i class="main" aria-hidden="true"></i>Conectividad privada</span>
-<span class="key"><i class="jump" aria-hidden="true"></i>Abrir capítulo</span>
-<button class="zoom">Ampliar diagrama</button>
-</figcaption>
-</figure>
-<dl>
-<div><dt>Separa cuentas y proyectos</dt><dd>Asigna una sesión a cada contexto. Tu equipo y tus agentes pueden usar la misma sesión desde la interfaz web, los SDK o MCP.</dd></div>
-<div><dt>Conserva el punto de trabajo</dt><dd>Guarda memoria y disco antes de una tarea. Después, compara los archivos o vuelve al estado guardado.</dd></div>
-<div><dt>Abre un servicio por su nombre</dt><dd>Escribe <code>panel@nas</code> y usa la dirección local que devuelve gnxbox access. Fungi mantiene la conexión.</dd></div>
-</dl>
-<details><summary>Cómo se traduce al repositorio</summary><code>apps/runtime · apps/access · sdk · workflows</code>El Runtime aplica políticas. Los SDK solo consumen su API. Los workflows se organizan por dominio: «control de salida / aprobación por dominio» es el flujo de referencia. Access opera con el daemon local de Fungi y no requiere una sesión de navegador.</details>
-</article>
+          <g class="wire" marker-end="url(#ciclo-arrow)">
+            <line x1="184" y1="160" x2="276" y2="160"/>
+            <line x1="444" y1="160" x2="520" y2="160"/>
+            <line x1="680" y1="160" x2="780" y2="160"/>
+            <path d="M848 128V60Q848 52 840 52H368Q360 52 360 60V128"/>
+            <line x1="600" y1="192" x2="600" y2="256"/>
+            <path d="M520 288H396Q388 288 388 280V192"/>
+            <line x1="332" y1="192" x2="332" y2="356"/>
+          </g>
 
-<article id="sesiones" data-title="MicroVM y sesiones">
-<div class="index">02 / Despliegue</div>
-<div class="intro"><h2>Un host. <em>Un entorno por cuenta.</em></h2><p>Parte de una plantilla de navegador y asigna a cada sesión su propio disco, memoria, CPU virtual y red. Puedes detener una sin interrumpir la otra.</p></div>
-<figure>
-<div class="canvas" tabindex="0" role="region" aria-label="Diagrama: MicroVM y sesiones">
-<svg viewBox="0 0 1120 340" role="img" aria-label="Dos microVM con perfiles, discos e interfaces TAP independientes sobre Firecracker en Linux.">
-<rect x="12" y="10" width="1096" height="320" rx="12" class="zone"/><text class="bound" x="30" y="34" text-anchor="start">HOST LINUX  /  KVM</text>
-<rect x="40" y="54" width="504" height="168" rx="8" class="vm"/><text class="bound" x="60" y="84" text-anchor="start">MICROVM 01</text><text class="large" x="292" y="126" text-anchor="middle">Perfil de trabajo</text><text class="mono" x="292" y="154" text-anchor="middle">Disco A · TAP A</text><text class="mono" x="292" y="188" text-anchor="middle">Navegador  /  CPU y memoria asignadas</text><path class="rule" d="M292 222v26"/>
-<rect x="576" y="54" width="504" height="168" rx="8" class="vm"/><text class="bound" x="596" y="84" text-anchor="start">MICROVM 02</text><text class="large" x="828" y="126" text-anchor="middle">Perfil de revisión</text><text class="mono" x="828" y="154" text-anchor="middle">Disco B · TAP B</text><text class="mono" x="828" y="188" text-anchor="middle">Navegador  /  CPU y memoria asignadas</text><path class="rule" d="M828 222v26"/>
-<rect x="40" y="248" width="1040" height="56" rx="8" class="highlight"/><text class="title" x="560" y="283" text-anchor="middle">Firecracker  ·  Ejecución de las dos microVM</text></svg>
-</div>
-<figcaption>
-<span class="key"><i class="zone" aria-hidden="true"></i>Servidor físico o virtual con KVM</span>
-<span class="key"><i class="node" aria-hidden="true"></i>Sesión aislada</span>
-<span class="key"><i class="focus" aria-hidden="true"></i>Virtualización compartida</span>
-<button class="zoom">Ampliar diagrama</button>
-</figcaption>
-</figure>
-<dl>
-<div><dt>Plantillas reutilizables</dt><dd>Elige la imagen, la URL inicial, las CPU virtuales, la memoria y el identificador de red. Puedes crear la sesión ahora y arrancarla más tarde.</dd></div>
-<div><dt>Acceso visual con noVNC</dt><dd>Abre el escritorio remoto desde el navegador local. Lee o cambia la contraseña VNC desde el host sin perder el perfil de la sesión.</dd></div>
-<div><dt>Ciclo de vida independiente</dt><dd>Inicia, inspecciona o detén una sesión por nombre. Al detenerla, el host retira sus conexiones de red y conserva el disco y los metadatos.</dd></div>
-<div><dt>Red por sesión</dt><dd>El host configura interfaces TAP, puentes TCP con filtro de clientes y reglas de salida de denegación predeterminada con nftables.</dd></div>
-</dl>
-<details><summary>Consola y configuración</summary><code>gnxbox templates · create · list · inspect · start · stop · vnc-password · set-vnc-password · bridge</code>La plantilla define valores iniciales en template.json. El host guarda la configuración de la sesión en meta.json.</details>
-</article>
+          <g class="mask">
+            <rect x="196" y="136" width="68" height="16" rx="2"/>
+            <rect x="456" y="136" width="52" height="16" rx="2"/>
+            <rect x="694" y="136" width="72" height="16" rx="2"/>
+            <rect x="544" y="28" width="120" height="16" rx="2"/>
+            <rect x="608" y="212" width="92" height="16" rx="2"/>
+            <rect x="404" y="264" width="100" height="16" rx="2"/>
+            <rect x="240" y="264" width="84" height="16" rx="2"/>
+          </g>
+          <g class="edge-label" text-anchor="middle">
+            <text x="230" y="148">ARRANCAR</text>
+            <text x="482" y="148">LISTA</text>
+            <text x="730" y="148">DETENER</text>
+            <text x="604" y="40">VOLVER A ABRIR</text>
+            <text x="654" y="224">AUTO-IDLE</text>
+            <text x="454" y="276">THAW / CDP</text>
+            <text x="282" y="276">SI FALLA</text>
+          </g>
 
-<article id="dominios" data-title="Control de dominios">
-<div class="index">03 / Decisiones</div>
-<div class="intro"><h2>Cada conexión sigue <em>la política de su sesión.</em></h2><p>El proxy de gnxbox aplica uno de tres modos. En Ask, la conexión espera la decisión y las solicitudes al mismo dominio se resuelven juntas.</p></div>
-<figure>
-<div class="canvas" tabindex="0" role="region" aria-label="Diagrama: Control de dominios">
-<svg viewBox="0 0 1120 340" role="img" aria-label="El navegador consulta el proxy. Enforce aplica reglas, Ask pide aprobación y Audit registra dominios públicos.">
-<g transform="translate(18 123)" class="node "><rect x="0" y="0" width="212" height="94" rx="8" class="body"/><rect x="12" y="10" width="60" height="19" rx="3" class="token"/><text class="kind" x="42" y="24" text-anchor="middle">ORIGEN</text><text class="title" x="106" y="54" text-anchor="middle">Navegador</text><text class="mono" x="106" y="77" text-anchor="middle">Dominio solicitado</text></g>
-<g transform="translate(342 123)" class="node focus"><rect x="0" y="0" width="216" height="94" rx="8" class="body"/><rect x="12" y="10" width="53" height="19" rx="3" class="token"/><text class="kind" x="38" y="24" text-anchor="middle">PROXY</text><text class="title" x="108" y="54" text-anchor="middle">Política de salida</text><text class="mono" x="108" y="77" text-anchor="middle">Modo por sesión</text></g>
-<path class="wire" d="M230 170H342"/>
-<text class="linktext wire-label" x="286" y="159" text-anchor="middle">CONNECT</text><path class="wire" d="M558 145H656q8 0 8 -8V65q0 -8 8 -8H788"/>
-<g transform="translate(788 10)" class="node "><rect x="0" y="0" width="304" height="94" rx="8" class="body"/><rect x="12" y="10" width="67" height="19" rx="3" class="token"/><text class="kind" x="45" y="24" text-anchor="middle">ENFORCE</text><text class="title" x="152" y="54" text-anchor="middle">Aplicar permisos</text><text class="mono" x="152" y="77" text-anchor="middle">Regla de dominio</text></g>
-<path class="wire main" d="M558 170H788"/>
-<text class="linktext main-label" x="673" y="159" text-anchor="middle">EN ESPERA</text><g transform="translate(788 122)" class="node focus"><rect x="0" y="0" width="304" height="94" rx="8" class="body"/><rect x="12" y="10" width="39" height="19" rx="3" class="token"/><text class="kind" x="31" y="24" text-anchor="middle">ASK</text><text class="title" x="152" y="54" text-anchor="middle">Pedir aprobación</text><text class="mono" x="152" y="77" text-anchor="middle">Cola de solicitudes</text></g>
-<path class="wire" d="M558 195H656q8 0 8 8V273q0 8 8 8H788"/>
-<g transform="translate(788 234)" class="node "><rect x="0" y="0" width="304" height="94" rx="8" class="body"/><rect x="12" y="10" width="53" height="19" rx="3" class="token"/><text class="kind" x="38" y="24" text-anchor="middle">AUDIT</text><text class="title" x="152" y="54" text-anchor="middle">Registrar actividad</text><text class="mono" x="152" y="77" text-anchor="middle">Destinos públicos</text></g>
-</svg>
-</div>
-<figcaption>
-<span class="key"><i class="node" aria-hidden="true"></i>Modo disponible</span>
-<span class="key"><i class="main" aria-hidden="true"></i>Recorrido con Ask</span>
-<span class="key"><i class="focus" aria-hidden="true"></i>Decisión de acceso</span>
-<button class="zoom">Ampliar diagrama</button>
-</figcaption>
-</figure>
-<dl>
-<div><dt>Enforce · aplica una lista de permisos</dt><dd>Usa dominios exactos y comodines. La lista se actualiza en caliente y conserva los cambios en disco.</dd></div>
-<div><dt>Ask · decide sobre la marcha</dt><dd>La conexión espera una respuesta de la interfaz, la API o un agente. Permite o deniega durante cinco minutos, o guarda una regla permanente.</dd></div>
-<div><dt>Audit · descubre dependencias</dt><dd>Observa los dominios públicos que usa la página para preparar sus reglas. El filtro de destinos privados del proxy sigue activo.</dd></div>
-<div><dt>Decisiones en tiempo real</dt><dd>Recibe solicitudes por eventos SSE o consulta la cola. El panel distingue los dominios bloqueados de los auditados.</dd></div>
-</dl>
-<details><summary>Modos y decisiones de la API</summary><code>proxy-mode · ask-mode · allowlist · requests · events<br>allow_once · allow_always · deny</code>El modo de cada sesión se guarda por separado. El comando gnxbox proxy también permite ejecutar el proxy de forma independiente.</details>
-</article>
+          <rect class="block" x="40" y="128" width="144" height="64" rx="8"/>
+          <rect class="block" x="276" y="128" width="168" height="64" rx="8"/>
+          <rect class="focus-box" x="520" y="128" width="160" height="64" rx="8"/>
+          <rect class="block" x="780" y="128" width="136" height="64" rx="8"/>
+          <rect class="block" x="520" y="256" width="160" height="64" rx="8"/>
+          <rect class="block" x="244" y="356" width="176" height="52" rx="8"/>
+          <g class="node-name" text-anchor="middle">
+            <text x="112" y="156">Creada</text>
+            <text x="360" y="156">Arrancando</text>
+            <text x="600" y="156">En ejecución</text>
+            <text x="848" y="156">Detenida</text>
+            <text x="600" y="284">Suspendida</text>
+            <text x="332" y="388">Falló el arranque</text>
+          </g>
+          <g class="sub-label" text-anchor="middle">
+            <text x="112" y="176">Disco y configuración</text>
+            <text x="360" y="176">Arranque o restauración</text>
+            <text x="600" y="176">MicroVM disponible</text>
+            <text x="848" y="176">Conserva el disco</text>
+            <text x="600" y="304">Captura y parada</text>
+          </g>
+        </svg>
+      </div>
+      <p class="figure-note">Fases operativas, no valores de la API. Auto-idle mide inactividad de red; no sabe si la tarea terminó. Al reanudar, el Runtime intenta la captura <code>auto-idle</code>, luego <code>clean</code> si la primera no existe, o arranca sin captura si no hay ninguna.</p>
+    </figure>
+    <div class="grid two">
+      <section class="panel" aria-labelledby="caso-sesiones">
+        <p class="tag">Caso hipotético</p>
+        <h3 id="caso-sesiones">Dos cuentas, dos escritorios</h3>
+        <p>Un equipo procesa envíos y facturas sin compartir el perfil del navegador. Crea e inspecciona dos sesiones; abre sus escritorios y detén una sin interrumpir la otra.</p>
+        <p><strong>Coste:</strong> la frontera cuesta CPU, memoria y disco. El host requiere Linux x86_64 con KVM. No todos los equipos cliente pueden alojar la carga.</p>
+      </section>
+      <section id="estado" tabindex="-1" class="panel" aria-labelledby="titulo-estado">
+        <p class="tag">Estado y continuidad</p>
+        <h3 id="titulo-estado">Capturar antes de cambiar</h3>
+        <p>Una captura guarda memoria y disco. <code>gnxbox diff envios antes</code> permite comparar Descargas desde el host. Restaurar sustituye el disco actual por el guardado; no migra la sesión a otra plantilla.</p>
+        <p>Capturar manualmente no exige cerrar la sesión. Si falla el arranque, revisa el registro de consola antes de volver a abrirla.</p>
+      </section>
+    </div>
+    <section id="actividad" tabindex="-1" class="evidence" aria-label="Evidencia operativa">
+      <p class="tag gold">Qué observar</p><p><code>gnxbox inspect</code>, una descarga que aparezca en el <code>diff</code> de una sola sesión y un historial de acciones atribuible a esa sesión. La auditoría es evidencia operativa local, no certificación de cumplimiento.</p>
+    </section>
+    <p class="refs"><a href="../apps/runtime/README.md#primera-sesión">Primera sesión</a><a href="../apps/runtime/README.md#automatizar-y-revisar">Inspección, capturas y auditoría</a></p>
+  </article>
 
-<article id="estado" data-title="Capturas y reanudación">
-<div class="index">04 / Estado</div>
-<div class="intro"><h2>Recupera <em>el punto de trabajo.</em></h2><p>La captura reúne estado, memoria y disco. Con auto-idle, el host la guarda cuando cesa el tráfico de la sesión y libera los recursos de ejecución.</p></div>
-<figure>
-<div class="canvas" tabindex="0" role="region" aria-label="Diagrama: Capturas y reanudación">
-<svg viewBox="0 0 1120 340" role="img" aria-label="La sesión se pausa, guarda tres archivos y se restaura desde esa misma captura.">
-<g transform="translate(24 123)" class="node "><rect x="0" y="0" width="208" height="94" rx="8" class="body"/><rect x="12" y="10" width="60" height="19" rx="3" class="token"/><text class="kind" x="42" y="24" text-anchor="middle">ORIGEN</text><text class="title" x="104" y="54" text-anchor="middle">Sesión activa</text><text class="mono" x="104" y="77" text-anchor="middle">Navegador en ejecución</text></g>
-<path class="wire" d="M232 170H380"/>
-<text class="linktext wire-label" x="306" y="159" text-anchor="middle">PAUSA</text><rect x="348" y="8" width="424" height="324" rx="12" class="zone"/><text class="bound" x="366" y="32" text-anchor="start">CAPTURA  /  DIRECTORIO CON NOMBRE</text>
-<rect x="380" y="54" width="360" height="72" rx="8" class="vm"/><text class="title" x="400" y="85" text-anchor="start">Estado de la VM</text><text class="mono" x="400" y="107" text-anchor="start">vmstate.snap</text><rect x="380" y="142" width="360" height="72" rx="8" class="highlight"/><text class="title" x="400" y="173" text-anchor="start">Memoria</text><text class="mono" x="400" y="195" text-anchor="start">mem.snap</text><rect x="380" y="230" width="360" height="72" rx="8" class="vm"/><text class="title" x="400" y="261" text-anchor="start">Disco de sesión</text><text class="mono" x="400" y="283" text-anchor="start">rootfs.ext4</text><path class="wire main" d="M740 170H888"/>
-<text class="linktext main-label" x="814" y="159" text-anchor="middle">RESTORE</text><g transform="translate(888 123)" class="node "><rect x="0" y="0" width="208" height="94" rx="8" class="body"/><rect x="12" y="10" width="67" height="19" rx="3" class="token"/><text class="kind" x="45" y="24" text-anchor="middle">DESTINO</text><text class="title" x="104" y="54" text-anchor="middle">Sesión restaurada</text><text class="mono" x="104" y="77" text-anchor="middle">Mismo perfil</text></g>
-</svg>
-</div>
-<figcaption>
-<span class="key"><i class="zone" aria-hidden="true"></i>Unidad de restauración</span>
-<span class="key"><i class="node" aria-hidden="true"></i>Archivo o sesión</span>
-<span class="key"><i class="main" aria-hidden="true"></i>Recuperación</span>
-<button class="zoom">Ampliar diagrama</button>
-</figcaption>
-</figure>
-<dl>
-<div><dt>Captura completa</dt><dd>El host pausa la microVM para guardar el estado y copiar el disco. Elige continuar o mantenerla en pausa.</dd></div>
-<div><dt>Recursos disponibles entre tareas</dt><dd>Configura el umbral de inactividad. Si los contadores de tráfico TAP dejan de cambiar, el supervisor guarda <code>auto-idle</code> y detiene la sesión.</dd></div>
-<div><dt>Reanudación al conectar</dt><dd>El acceso CDP reactiva la sesión. La API también ofrece <code>thaw</code> para solicitar la reanudación desde tu aplicación.</dd></div>
-<div><dt>Comparación desde el host</dt><dd>Compara Descargas u otro directorio con una captura. El informe distingue altas, bajas y cambios por tamaño o fecha sin entrar en la microVM.</dd></div>
-</dl>
-<details><summary>Operaciones de estado</summary><code>gnxbox snapshot · restore · diff<br>--stay-paused · --idle-freeze-min · --path</code>Restaurar sustituye el disco actual por la copia guardada. Para revisar solo los cambios, utiliza diff.</details>
-</article>
+  <article id="dominios" class="chapter" aria-labelledby="titulo-dominios">
+    <div class="stage">
+      <div class="stage-top"><p class="kicker">03 / Control de salida</p><p class="stamp">Runtime entregado · workflow de laboratorio</p></div>
+      <h2 id="titulo-dominios" tabindex="-1">Elegir sesión no es autorizar un destino.</h2>
+      <p class="lead">La política vive en el Runtime y se aplica por sesión. El workflow puede contestar una solicitud; no es la frontera que impide la conexión.</p>
+    </div>
+    <div class="grid three">
+      <section class="panel"><p class="tag">Enforce</p><h3>Aplicar permisos</h3><p>Usa la lista de destinos permitidos de esa sesión. Requiere conocer los hosts que la aplicación necesita.</p></section>
+      <section class="panel"><p class="tag">Ask</p><h3>Consultar una decisión</h3><p>El proxy espera una respuesta. <code>allow_once</code> libera el grupo pendiente y permite ese host por <strong>300 segundos</strong>, no una sola conexión ni solo el puerto mostrado.</p></section>
+      <section class="panel"><p class="tag">Audit</p><h3>Descubrir dependencias</h3><p>Registra dominios públicos para preparar reglas. Registrar no equivale a bloquear; siguen vigentes las demás restricciones aplicables del proxy.</p></section>
+    </div>
+    <div class="grid two">
+      <section id="rutas" tabindex="-1" class="panel" aria-labelledby="titulo-rutas">
+        <p class="tag">Caso hipotético</p><h3 id="titulo-rutas">Envíos y facturas usan sesiones distintas</h3>
+        <p><code>cdp-mcp --auto-route</code> puede enviar cada sitio a su sesión. Aun con una ruta asignada, un destino no autorizado debe seguir bloqueado bajo la política de esa sesión.</p>
+      </section>
+      <section class="panel"><p class="tag gold">Aceptación del laboratorio</p><h3>Permitir, denegar, expirar</h3><p>En KVM, crea la sesión de laboratorio sin permisos persistentes. Verifica que el host exacto listado abre, que otro host se deniega y que una nueva conexión al primero vuelve a pedir permiso al expirar. Comprueba que no se añadió ninguna regla permanente.</p></section>
+    </div>
+    <p class="refs"><a href="../workflows/egress-control/domain-approval/README.md">Laboratorio y pruebas sin conexión</a><a href="../apps/runtime/README.md#automatizar-y-revisar">Rutas y API de permisos</a></p>
+  </article>
 
-<article id="agentes" data-title="Agentes y MCP">
-<div class="index">05 / Integración</div>
-<div class="intro"><h2>Controla el entorno <em>o la página.</em></h2><p>Elige el MCP de control para administrar las sesiones o Chrome DevTools MCP para actuar en las pestañas del navegador.</p></div>
-<figure>
-<div class="canvas" tabindex="0" role="region" aria-label="Diagrama: Agentes y MCP">
-<svg viewBox="0 0 1120 340" role="img" aria-label="Dos rutas desde el agente: MCP de control para gnxbox y DevTools MCP por CDP para el navegador.">
-<g transform="translate(16 123)" class="node "><rect x="0" y="0" width="208" height="94" rx="8" class="body"/><rect x="12" y="10" width="67" height="19" rx="3" class="token"/><text class="kind" x="45" y="24" text-anchor="middle">CLIENTE</text><text class="title" x="104" y="54" text-anchor="middle">Agente</text><text class="mono" x="104" y="77" text-anchor="middle">Editor o terminal</text></g>
-<path class="wire main" d="M224 146H306q8 0 8 -8V99q0 -8 8 -8H404"/>
-<g transform="translate(404 44)" class="node focus"><rect x="0" y="0" width="244" height="94" rx="8" class="body"/><rect x="12" y="10" width="39" height="19" rx="3" class="token"/><text class="kind" x="31" y="24" text-anchor="middle">MCP</text><text class="title" x="122" y="54" text-anchor="middle">MCP de control</text><text class="mono" x="122" y="77" text-anchor="middle">gnxbox mcp</text></g>
-<path class="wire main" d="M648 91H844"/>
-<text class="linktext main-label" x="746" y="80" text-anchor="middle">STDIO / HTTP</text><g transform="translate(844 44)" class="node "><rect x="0" y="0" width="256" height="94" rx="8" class="body"/><rect x="12" y="10" width="60" height="19" rx="3" class="token"/><text class="kind" x="42" y="24" text-anchor="middle">SESIÓN</text><text class="title" x="128" y="54" text-anchor="middle">Runtime</text><text class="mono" x="128" y="77" text-anchor="middle">Sesiones y permisos</text></g>
-<path class="wire call" d="M224 194H306q8 0 8 8V241q0 8 8 8H404"/>
-<g transform="translate(404 202)" class="node "><rect x="0" y="0" width="244" height="94" rx="8" class="body"/><rect x="12" y="10" width="39" height="19" rx="3" class="token"/><text class="kind" x="31" y="24" text-anchor="middle">MCP</text><text class="title" x="122" y="54" text-anchor="middle">DevTools MCP</text><text class="mono" x="122" y="77" text-anchor="middle">gnxbox cdp-mcp</text></g>
-<path class="wire call" d="M648 249H844"/>
-<text class="linktext call-label" x="746" y="238" text-anchor="middle">CDP / WS</text><g transform="translate(844 202)" class="node "><rect x="0" y="0" width="256" height="94" rx="8" class="body"/><rect x="12" y="10" width="67" height="19" rx="3" class="token"/><text class="kind" x="45" y="24" text-anchor="middle">MICROVM</text><text class="title" x="128" y="54" text-anchor="middle">Navegador</text><text class="mono" x="128" y="77" text-anchor="middle">Pestañas y página</text></g>
-</svg>
-</div>
-<figcaption>
-<span class="key"><i class="main" aria-hidden="true"></i>Control del host</span>
-<span class="key"><i class="call" aria-hidden="true"></i>Control del navegador</span>
-<span class="key"><i class="node" aria-hidden="true"></i>Destino</span>
-<button class="zoom">Ampliar diagrama</button>
-</figcaption>
-</figure>
-<dl>
-<div><dt>Once herramientas de control</dt><dd>El MCP de Quetzal permite listar, inspeccionar, crear, iniciar y detener sesiones, guardar y restaurar capturas, comparar archivos, consultar y resolver solicitudes y editar permisos.</dd></div>
-<div><dt>Control del navegador</dt><dd>Conecta Chrome DevTools MCP por CDP o usa Playwright MCP desde la imagen preparada. noVNC te permite observar el mismo escritorio.</dd></div>
-<div><dt>Configuración para tu editor</dt><dd>Genera la configuración para Codex, Cursor, Claude Code, Antigravity y OpenCode. Revisa el resultado con <code>--dry-run</code> antes de escribirlo.</dd></div>
-<div><dt>Herramientas locales, navegador remoto</dt><dd>Guarda la conexión, elige una sesión predeterminada y usa un salto SSH opcional. El túnel CDP expone un puerto local para tus herramientas.</dd></div>
-</dl>
-<details><summary>Entradas de integración</summary><code>gnxbox login · mcp · install-mcp · cdp-mcp · cdp-tunnel<br>POST /mcp · /sessions/{name}/cdp</code>El servidor de control habla JSON-RPC por stdio o HTTP. Para usar DevTools, instala Node y Chrome DevTools MCP localmente e indica el ejecutable con <code>--mcp-bin</code>.</details>
-</article>
+  <article id="agentes" class="chapter" aria-labelledby="titulo-agentes">
+    <div class="stage">
+      <div class="stage-top"><p class="kicker">04 / Integración</p><p class="stamp">Entregado · contrato reutilizable</p></div>
+      <h2 id="titulo-agentes" tabindex="-1">Integrar sin mover la frontera.</h2>
+      <p class="lead">El mismo Runtime sirve al panel, a las integraciones y al agente. Cada interfaz se elige por lo que necesita controlar, no por el lenguaje de la automatización.</p>
+    </div>
+    <div class="grid two">
+      <section id="api" tabindex="-1" class="panel" aria-labelledby="titulo-api">
+        <p class="tag">API y SDK</p><h3 id="titulo-api">Administrar la sesión</h3>
+        <p>HTTP autenticado para ciclo de vida, rutas y permisos. Los SDK de Go y Python lo empaquetan para reutilizarlo; no aplican las reglas ni abren servicios entre dispositivos.</p>
+        <ul class="sequence"><li><code>GET /sessions</code>Consultar las sesiones del host.</li><li><code>/sessions/{name}/requests · /events</code>Consumir solicitudes o eventos de una sesión.</li></ul>
+      </section>
+      <section class="panel"><p class="tag">MCP y CDP</p><h3>Administrar no es navegar</h3>
+        <p>El MCP de control (stdio o HTTP autenticado) opera sesiones. CDP acciona Chromium y puede servir a herramientas del agente; el túnel CDP conecta herramientas locales con la sesión elegida.</p>
+        <p><strong>Coste:</strong> son interfaces potentes. En un caso hipotético de atención al cliente, una persona que solo revisa el escritorio no necesita el token del host ni un túnel CDP.</p>
+      </section>
+    </div>
+    <section class="panel diagram" aria-labelledby="matriz-capacidades">
+      <p class="tag">Matriz de capacidades</p>
+      <h3 id="matriz-capacidades">Dar a cada operador la entrada que necesita</h3>
+      <table class="matrix" aria-labelledby="matriz-capacidades">
+        <thead><tr><th scope="col">Capacidad</th><th scope="col">Control del Runtime</th><th scope="col">Visor privado</th><th scope="col">Servicio privado genérico</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Crear, detener, cambiar reglas</th><td>API autenticada o MCP de control</td><td>No incluido</td><td>No incluido</td></tr>
+          <tr><th scope="row">Automatizar Chromium</th><td>CDP de la sesión elegida</td><td>No incluye CDP</td><td>No incluido</td></tr>
+          <tr><th scope="row">Usar el escritorio</th><td>Panel y contraseña VNC</td><td class="focal">noVNC interactivo y contraseña VNC aparte</td><td>No incluido</td></tr>
+          <tr><th scope="row">Abrir otra aplicación</th><td>No lo concede el token del Runtime</td><td>No lo concede el visor</td><td>Solo la entrada abierta del par que autoriza al cliente</td></tr>
+        </tbody>
+      </table>
+      <p class="note">La matriz describe qué da cada vía, no roles globales. Un mismo operador puede recibir credenciales o accesos por separado.</p>
+    </section>
+    <div class="evidence"><p class="tag gold">Qué comprobar</p><p>Una herramienta autenticada lista e inspecciona por la API; sin token, se rechaza el control. Contrasta la sesión que usa el agente con su <a href="#actividad">inspección e historial</a>.</p></div>
+    <p class="refs"><a href="../sdk/go/README.md">SDK Go</a><a href="../sdk/python/README.md">SDK Python</a><a href="../apps/runtime/README.md#automatizar-y-revisar">MCP y CDP</a></p>
+  </article>
 
-<article id="rutas" data-title="Enrutamiento">
-<div class="index">06 / Decisiones</div>
-<div class="intro"><h2>Cada sitio abre <em>en su cuenta.</em></h2><p>El agente navega con una sola configuración. La primera regla que coincide con el dominio elige la microVM; después, su proxy decide si permite la conexión.</p></div>
-<figure>
-<div class="canvas" tabindex="0" role="region" aria-label="Diagrama: Enrutamiento">
-<svg viewBox="0 0 1120 340" role="img" aria-label="Las URL se comparan en orden con routes.json. Si ninguna regla coincide, la navegación va a la sesión predeterminada.">
-<g transform="translate(20 123)" class="node "><rect x="0" y="0" width="212" height="94" rx="8" class="body"/><rect x="12" y="10" width="67" height="19" rx="3" class="token"/><text class="kind" x="45" y="24" text-anchor="middle">ENTRADA</text><text class="title" x="106" y="54" text-anchor="middle">URL</text><text class="mono" x="106" y="77" text-anchor="middle">Dominio de destino</text></g>
-<path class="wire" d="M232 170H378"/>
-<text class="linktext wire-label" x="305" y="159" text-anchor="middle">NAVEGAR</text><g transform="translate(378 123)" class="node focus"><rect x="0" y="0" width="268" height="94" rx="8" class="body"/><rect x="12" y="10" width="88" height="19" rx="3" class="token"/><text class="kind" x="56" y="24" text-anchor="middle">AUTO-ROUTE</text><text class="title" x="134" y="54" text-anchor="middle">Reglas en orden</text><text class="mono" x="134" y="77" text-anchor="middle">routes.json</text></g>
-<path class="wire main" d="M646 146H708q8 0 8 -8V99q0 -8 8 -8H836"/>
-<g transform="translate(836 44)" class="node "><rect x="0" y="0" width="266" height="94" rx="8" class="body"/><rect x="12" y="10" width="74" height="19" rx="3" class="token"/><text class="kind" x="49" y="24" text-anchor="middle">COINCIDE</text><text class="title" x="133" y="54" text-anchor="middle">Sesión asignada</text><text class="mono" x="133" y="77" text-anchor="middle">Primera coincidencia</text></g>
-<path class="wire ret" d="M646 194H708q8 0 8 8V241q0 8 8 8H836"/>
-<g transform="translate(836 202)" class="node "><rect x="0" y="0" width="266" height="94" rx="8" class="body"/><rect x="12" y="10" width="81" height="19" rx="3" class="token"/><text class="kind" x="52" y="24" text-anchor="middle">SIN REGLA</text><text class="title" x="133" y="54" text-anchor="middle">Sesión por defecto</text><text class="mono" x="133" y="77" text-anchor="middle">Resto de las URL</text></g>
-</svg>
-</div>
-<figcaption>
-<span class="key"><i class="focus" aria-hidden="true"></i>Selección de sesión</span>
-<span class="key"><i class="main" aria-hidden="true"></i>Dominio reconocido</span>
-<span class="key"><i class="ret" aria-hidden="true"></i>Ruta predeterminada</span>
-<button class="zoom">Ampliar diagrama</button>
-</figcaption>
-</figure>
-<dl>
-<div><dt>Una configuración para varias sesiones</dt><dd>El cliente coordina un proceso DevTools MCP por sesión y distingue los identificadores de página entre navegadores.</dd></div>
-<div><dt>Reglas ordenadas</dt><dd>La primera coincidencia elige la sesión. Un patrón como <code>*.tienda.example</code> incluye tanto el dominio base como sus subdominios.</dd></div>
-<div><dt>Destino predeterminado</dt><dd>Elige la sesión que recibe el resto de las URL. Gestiona las reglas desde el panel web o por API y consérvalas en <code>routes.json</code>.</dd></div>
-<div><dt>Permisos independientes</dt><dd>La ruta elige el navegador. La política de salida de ese navegador decide a qué destinos puede conectarse.</dd></div>
-</dl>
-<details><summary>Activar enrutamiento</summary><code>gnxbox cdp-mcp --auto-route<br>GET /routes · PUT /routes</code>También puedes activar la opción al instalar la integración MCP del agente.</details>
-</article>
+  <article id="acceso" class="chapter" aria-labelledby="titulo-acceso">
+    <div class="stage">
+      <div class="stage-top"><p class="kicker">05 / Acceso e intervención</p><p class="stamp">Entregado · publicación revocable</p></div>
+      <h2 id="titulo-acceso" tabindex="-1">Compartir el escritorio, no el control.</h2>
+      <p class="lead">Caso hipotético: un operador corrige un formulario en el escritorio donde trabaja el agente. Si no administra el Runtime, recibe solo el visor interactivo; aun así puede ver las páginas abiertas y usar el teclado y el ratón.</p>
+    </div>
+    <div class="grid two">
+      <section class="panel"><p class="tag">Operador del Runtime</p><h3>Dentro del panel</h3>
+        <p><strong>Open noVNC</strong> usa el mismo origen que el panel y la API, WebSocket incluido. Basta reenviar el panel con WebSocket permitido, no un puerto por sesión.</p>
+        <p>La autorización del visor no sustituye la contraseña VNC; usa HTTPS o un túnel de confianza fuera del equipo local.</p>
+      </section>
+      <section id="novnc" tabindex="-1" class="panel" aria-labelledby="titulo-novnc">
+        <p class="tag">Otro equipo autorizado</p><h3 id="titulo-novnc">Solo por Access</h3>
+        <ul class="sequence"><li><code>gnxbox share-novnc envios</code>El anfitrión publica el puente temporal, no la API, MCP, CDP ni la clave.</li><li><code>gnxbox access novnc SERVICIO@oficina</code>El cliente abre una URL local; la contraseña VNC viaja por separado.</li></ul>
+        <p>Fungi autoriza dispositivos y puede usar QUIC directo cuando la red lo permite. Confirma el transporte activo: también puede usar TCP o retransmisión.</p>
+      </section>
+    </div>
+    <div class="evidence"><p class="tag gold">Aceptación</p><div><p><strong>Panel:</strong> abre dos sesiones por un puerto, con contraseñas distintas y sin acceso directo a sus puertos noVNC. Una conexión no autorizada se rechaza; al detener una sesión, la otra sigue visible.</p><p><strong>Access:</strong> con el visor conectado desde el equipo autorizado, retira la publicación con <kbd>Ctrl</kbd>+<kbd>C</kbd> en el host. La conexión se corta sin detener la microVM. <code>service close</code> solo cierra el acceso local del cliente.</p></div></div>
 
-<article id="api" data-title="API y SDK">
-<div class="index">07 / Secuencia</div>
-<div class="intro"><h2>Del panel al código, <em>la misma sesión.</em></h2><p>El SDK de Python inspecciona la sesión existente y pide su arranque. La respuesta confirma la operación de la API; comprueba el navegador por CDP antes de automatizarlo.</p></div>
-<figure>
-<div class="canvas" tabindex="0" role="region" aria-label="Diagrama: API y SDK">
-<svg viewBox="0 0 1120 340" role="img" aria-label="Secuencia simplificada para una sesión existente y detenida, sin cambios de política. El cliente inspecciona y solicita el arranque al host.">
-<g transform="translate(40 6)" class="node "><rect x="0" y="0" width="260" height="94" rx="8" class="body"/><rect x="12" y="10" width="67" height="19" rx="3" class="token"/><text class="kind" x="45" y="24" text-anchor="middle">CLIENTE</text><text class="title" x="130" y="54" text-anchor="middle">SDK de Python</text><text class="mono" x="130" y="77" text-anchor="middle">client.session(…)</text></g>
-<path class="life" d="M170 100V330"/>
-<g transform="translate(430 6)" class="node focus"><rect x="0" y="0" width="260" height="94" rx="8" class="body"/><rect x="12" y="10" width="39" height="19" rx="3" class="token"/><text class="kind" x="31" y="24" text-anchor="middle">API</text><text class="title" x="130" y="54" text-anchor="middle">gnxbox</text><text class="mono" x="130" y="77" text-anchor="middle">HTTP y JSON</text></g>
-<path class="life" d="M560 100V330"/>
-<g transform="translate(820 6)" class="node "><rect x="0" y="0" width="260" height="94" rx="8" class="body"/><rect x="12" y="10" width="46" height="19" rx="3" class="token"/><text class="kind" x="35" y="24" text-anchor="middle">HOST</text><text class="title" x="130" y="54" text-anchor="middle">Sesión</text><text class="mono" x="130" y="77" text-anchor="middle">Firecracker</text></g>
-<path class="life" d="M950 100V330"/>
-<path class="wire call" d="M170 148H560"/>
-<text class="linktext call-label" x="365" y="137" text-anchor="middle">Inspeccionar sesión</text><path class="wire ret" d="M560 185H170"/>
-<text class="linktext ret-label" x="365" y="174" text-anchor="middle">Metadatos</text><path class="wire call" d="M170 222H560"/>
-<text class="linktext call-label" x="365" y="211" text-anchor="middle">Solicitar arranque</text><path class="wire main" d="M560 259H950"/>
-<text class="linktext main-label" x="755" y="248" text-anchor="middle">Iniciar microVM</text><path class="wire ret" d="M560 296H170"/>
-<text class="linktext ret-label" x="365" y="285" text-anchor="middle">Respuesta de la API</text></svg>
-</div>
-<figcaption>
-<span class="key"><i class="call" aria-hidden="true"></i>Solicitud</span>
-<span class="key"><i class="main" aria-hidden="true"></i>Ejecución</span>
-<span class="key"><i class="ret" aria-hidden="true"></i>Respuesta</span>
-<span class="key"><i class="life" aria-hidden="true"></i>Tiempo de cada participante</span>
-<button class="zoom">Ampliar diagrama</button>
-</figcaption>
-</figure>
-<dl>
-<div><dt>API autenticada</dt><dd>Consulta estado, versión y configuración del servidor. Administra plantillas, sesiones, capturas, permisos, credenciales VNC y rutas mediante HTTP y JSON.</dd></div>
-<div><dt>Python para tareas acotadas</dt><dd>Usa <code>with client.session(...)</code> para crear o reutilizar una sesión, obtener las URL de noVNC y MCP, y elegir si se detiene al salir.</dd></div>
-<div><dt>Go para procesos de larga duración</dt><dd>Controla la duración con <code>context.Context</code>. El cliente ofrece operaciones tipadas de inspección, reanudación, comparación y gestión de permisos.</dd></div>
-<div><dt>Aprobaciones programables</dt><dd>Ambos SDK permiten consultar solicitudes y responder con una función propia. Para un consumidor de eventos, la API expone un flujo SSE por sesión.</dd></div>
-</dl>
-<details><summary>Contratos públicos</summary><code>GET /health · /templates · /sessions · /sessions/{name}/events<br>Python: gnxbox.GnxboxClient · Go: github.com/mayas-alas/quetzal/sdk/go</code>El cliente Python ofrece on_domain_request y el de Go, RunTriageLoop. Ambos consultan periódicamente las solicitudes pendientes.</details>
-</article>
+    <section id="otra-red" tabindex="-1" aria-labelledby="titulo-otra-red">
+      <h3 class="subhead" id="titulo-otra-red">Reutilizar la conexión: abrir una aplicación en otra red</h3>
+      <p class="note">Despliegue objetivo: una aplicación HTTP en la oficina, un operador en Windows y ningún Runtime en el camino. El mismo patrón sirve para un escritorio: el anfitrión Runtime publica su puente temporal con <code>share-novnc</code>, no el panel ni la API.</p>
+      <figure class="diagram">
+        <figcaption class="figure-head" id="redes-caption"><h3>Dos redes, solo un servicio publicado</h3><span class="tag">Despliegue · Windows y oficina</span></figcaption>
+        <div class="graphic" tabindex="0" role="group" aria-labelledby="redes-caption" style="--canvas:1120px">
+          <svg viewBox="0 0 1120 420" role="img" aria-labelledby="redes-title redes-desc">
+            <title id="redes-title">Servicio privado de Fungi entre dos redes</title>
+            <desc id="redes-desc">El navegador en Windows usa un puerto de loopback; Fungi cruza las redes como par autorizado por QUIC sobre UDP directo si es alcanzable, o por un relay configurado, y solo entrega TCP a la aplicación local en el Linux de oficina.</desc>
+            <defs>
+              <marker id="redes-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+                <path class="arrowhead" d="M0 0L8 3L0 6Z"/>
+              </marker>
+              <marker id="redes-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+                <path class="arrowhead brand-head" d="M0 0L8 3L0 6Z"/>
+              </marker>
+            </defs>
+            <rect class="canvas" width="1120" height="420"/>
+            <rect class="boundary" x="40" y="48" width="328" height="332" rx="8"/>
+            <rect class="boundary" x="752" y="48" width="328" height="332" rx="8"/>
+            <rect class="container" x="60" y="84" width="288" height="272" rx="8"/>
+            <rect class="container" x="772" y="84" width="288" height="272" rx="8"/>
+            <g class="mask">
+              <rect x="52" y="36" width="136" height="24" rx="2"/>
+              <rect x="764" y="36" width="148" height="24" rx="2"/>
+            </g>
+            <g class="eyebrow">
+              <text x="64" y="52">RED REMOTA</text>
+              <text x="776" y="52">RED DE OFICINA</text>
+            </g>
+            <g class="node-name">
+              <text x="80" y="116">Windows x86_64</text>
+              <text x="792" y="116">Linux de oficina</text>
+            </g>
 
-<article id="actividad" data-title="Actividad y auditoría">
-<div class="index">08 / Capas</div>
-<div class="intro"><h2>Del estado del host <em>a la acción del agente.</em></h2><p>Localiza una sesión en el panel, filtra su historial por origen o URL y compara las descargas con una captura anterior.</p></div>
-<figure>
-<div class="canvas" tabindex="0" role="region" aria-label="Diagrama: Actividad y auditoría">
-<svg viewBox="0 0 1120 340" role="img" aria-label="Niveles de inspección del panel: host, sesión, registro de acciones y cambios en el disco.">
-<text class="bound" x="26" y="40" text-anchor="start">NIVEL</text><text class="bound" x="220" y="40" text-anchor="start">PANEL DE GNXBOX</text><text class="bound" x="706" y="40" text-anchor="start">DATOS DE OPERACIÓN</text><rect x="20" y="58" width="1080" height="64" rx="0" class="vm"/><text class="bound" x="36" y="96" text-anchor="start">01 / HOST</text><text class="title" x="220" y="97" text-anchor="start">Estado general</text><text class="mono" x="706" y="96" text-anchor="start">Sesiones · Memoria · Solicitudes</text><rect x="20" y="122" width="1080" height="64" rx="0" class="vm"/><text class="bound" x="36" y="160" text-anchor="start">02 / SESIÓN</text><text class="title" x="220" y="161" text-anchor="start">Inspección de la microVM</text><text class="mono" x="706" y="160" text-anchor="start">Proceso · Tráfico · Capturas</text><rect x="20" y="186" width="1080" height="64" rx="0" class="highlight"/><text class="bound" x="36" y="224" text-anchor="start">03 / ACCIÓN</text><text class="title" x="220" y="225" text-anchor="start">Historial del agente</text><text class="mono" x="706" y="224" text-anchor="start">Hora · Origen · Acción · Detalle</text><rect x="20" y="250" width="1080" height="64" rx="0" class="chip"/><text class="bound" x="36" y="288" text-anchor="start">04 / DISCO</text><text class="title" x="220" y="289" text-anchor="start">Comparación de archivos</text><text class="mono" x="706" y="288" text-anchor="start">Altas · Bajas · Cambios</text></svg>
-</div>
-<figcaption>
-<span class="key"><i class="node" aria-hidden="true"></i>Estado actual</span>
-<span class="key"><i class="focus" aria-hidden="true"></i>Registro por sesión</span>
-<span class="key"><i class="chip" aria-hidden="true"></i>Cambios en disco</span>
-<button class="zoom">Ampliar diagrama</button>
-</figcaption>
-</figure>
-<dl>
-<div><dt>Vista del host</dt><dd>Consulta sesiones activas y detenidas, memoria residente y aprobaciones pendientes. Elige tema claro u oscuro y copia la configuración para el agente.</dd></div>
-<div><dt>Inspección por sesión</dt><dd>Identifica proceso, memoria, tráfico recibido y enviado, direcciones de conexión y capturas. Ajusta permisos y compara Descargas desde la misma vista.</dd></div>
-<div><dt>Historial de acciones</dt><dd>Filtra por MCP, CDP o control y busca texto en acciones y URL. El registro local <code>audit.jsonl</code> organiza hora, origen, acción y detalle por sesión.</dd></div>
-<div><dt>Revisión y limpieza</dt><dd>Consulta hasta 200 entradas recientes por petición, añade eventos mediante la API y limpia el historial de una sesión desde el panel.</dd></div>
-</dl>
-<details><summary>Superficies de operación</summary><code>/ui · /sessions/{name}/inspect · /sessions/{name}/diff<br>GET · POST · DELETE /sessions/{name}/audit</code>El panel se distribuye dentro del binario gnxbox. El servidor admite también su propio registro de acciones de control.</details>
-</article>
+            <g class="wire link-wire" marker-end="url(#redes-link)">
+              <line x1="324" y1="216" x2="796" y2="216"/>
+              <path class="optional" d="M324 192H392Q400 192 400 184V100Q400 92 408 92H464"/>
+              <path class="optional" d="M656 92H712Q720 92 720 100V184Q720 192 728 192H796"/>
+            </g>
+            <g class="wire" marker-end="url(#redes-arrow)">
+              <line x1="204" y1="284" x2="204" y2="240"/>
+              <line x1="916" y1="240" x2="916" y2="284"/>
+            </g>
+            <g class="mask">
+              <rect x="472" y="192" width="176" height="16" rx="2"/>
+              <rect x="212" y="252" width="104" height="20" rx="2"/>
+              <rect x="924" y="252" width="100" height="20" rx="2"/>
+            </g>
+            <g class="edge-label" text-anchor="middle">
+              <text x="560" y="204">QUIC / UDP</text>
+              <text x="264" y="266">HTTP LOCAL</text>
+              <text x="974" y="266">TCP :8080</text>
+            </g>
+            <text class="sub-label" x="560" y="240" text-anchor="middle">Ruta directa si el UDP del host es alcanzable</text>
+            <rect class="block" x="464" y="64" width="192" height="56" rx="6"/>
+            <rect class="block" x="84" y="168" width="240" height="72" rx="6"/>
+            <rect class="focus-box" x="796" y="168" width="240" height="72" rx="6"/>
+            <rect class="block" x="84" y="284" width="240" height="52" rx="6"/>
+            <rect class="block" x="796" y="284" width="240" height="52" rx="6"/>
+            <g class="node-name" text-anchor="middle">
+              <text x="560" y="87">Relay Fungi</text>
+              <text x="204" y="198">Daemon Fungi cliente</text>
+              <text x="916" y="198">Daemon Fungi anfitrión</text>
+              <text x="204" y="307">Navegador del operador</text>
+              <text x="916" y="307">Aplicación HTTP</text>
+            </g>
+            <g class="small-label" text-anchor="middle">
+              <text x="560" y="105">alternativa si se configura</text>
+              <text x="204" y="219">v0.8.1 · abre panel@nas</text>
+              <text x="916" y="219">v0.8.1 · publica entrada web</text>
+              <text x="204" y="324">127.0.0.1:PUERTO_LOCAL</text>
+              <text x="916" y="324">127.0.0.1:8080</text>
+            </g>
+            <text class="sub-label" x="560" y="406" text-anchor="middle">No se reenvían el puerto HTTP de la aplicación ni la API del host.</text>
+          </svg>
+        </div>
+        <p class="figure-note">La línea discontinua entre pares es la alternativa retransmitida, no otro requisito de la ruta directa. Fungi también puede usar TCP directo. El descubrimiento LAN no resuelve el salto entre redes: consulta <code>connection overview --verbose</code> y <code>connection streams --verbose</code> con tráfico activo.</p>
+      </figure>
+      <div class="evidence"><p class="tag gold">Observado</p><p><strong>Windows ↔ WSL, un mismo equipo físico:</strong> el CLI oficial de Fungi v0.8.1 en Windows abrió <code>panel@nas web</code>, publicado desde Quetzal en WSL. Hubo rechazo sin confianza, HTTP 200 con un stream QUIC directo sin relay y pérdida de acceso al retirar el servicio. Esto no valida un despliegue entre redes físicas ni el recorrido Android.</p></div>
 
-<article id="acceso" data-title="Servicios privados">
-<div class="index">09 / Despliegue</div>
-<div class="intro"><h2>Un servicio remoto <em>en un puerto local.</em></h2><p>La CLI solicita el acceso y termina. Fungi mantiene el puerto abierto para tu aplicación hasta que cierres la conexión. Esta ruta funciona sin Runtime.</p></div>
-<figure>
-<div class="canvas" tabindex="0" role="region" aria-label="Diagrama: Servicios privados">
-<svg viewBox="0 0 1120 340" role="img" aria-label="La CLI configura el daemon por gRPC. La aplicación usa un puerto TCP local y Fungi enlaza con el servicio autorizado.">
-<rect x="10" y="8" width="658" height="324" rx="12" class="zone"/><text class="bound" x="28" y="32" text-anchor="start">EQUIPO LOCAL</text>
-<rect x="800" y="8" width="310" height="324" rx="12" class="zone"/><text class="bound" x="818" y="32" text-anchor="start">EQUIPO QUE PUBLICA</text>
-<g transform="translate(36 52)" class="node "><rect x="0" y="0" width="222" height="94" rx="8" class="body"/><rect x="12" y="10" width="39" height="19" rx="3" class="token"/><text class="kind" x="31" y="24" text-anchor="middle">CLI</text><text class="title" x="111" y="54" text-anchor="middle">gnxbox access</text><text class="mono" x="111" y="77" text-anchor="middle">service open</text></g>
-<g transform="translate(36 204)" class="node "><rect x="0" y="0" width="222" height="94" rx="8" class="body"/><rect x="12" y="10" width="67" height="19" rx="3" class="token"/><text class="kind" x="45" y="24" text-anchor="middle">CLIENTE</text><text class="title" x="111" y="54" text-anchor="middle">Aplicación</text><text class="mono" x="111" y="77" text-anchor="middle">Puerto local</text></g>
-<g transform="translate(414 123)" class="node focus"><rect x="0" y="0" width="226" height="94" rx="8" class="body"/><rect x="12" y="10" width="60" height="19" rx="3" class="token"/><text class="kind" x="42" y="24" text-anchor="middle">DAEMON</text><text class="title" x="113" y="54" text-anchor="middle">Fungi</text><text class="mono" x="113" y="77" text-anchor="middle">Perfil local</text></g>
-<g transform="translate(826 123)" class="node "><rect x="0" y="0" width="258" height="94" rx="8" class="body"/><rect x="12" y="10" width="67" height="19" rx="3" class="token"/><text class="kind" x="45" y="24" text-anchor="middle">ENTRADA</text><text class="title" x="129" y="54" text-anchor="middle">Servicio privado</text><text class="mono" x="129" y="77" text-anchor="middle">Fungi remoto</text></g>
-<path class="wire main" d="M640 170H826"/>
-<text class="linktext main-label" x="733" y="159" text-anchor="middle">ENLACE P2P</text><path class="wire call" d="M258 99H326Q336 99 336 109V136Q336 146 346 146H414"/>
-<text class="linktext" x="292" y="88" text-anchor="middle">gRPC</text><path class="wire main" d="M258 251H326Q336 251 336 241V204Q336 194 346 194H414"/>
-<text class="linktext" x="292" y="240" text-anchor="middle">TCP</text></svg>
-</div>
-<figcaption>
-<span class="key"><i class="call" aria-hidden="true"></i>Configuración</span>
-<span class="key"><i class="main" aria-hidden="true"></i>Tráfico de la aplicación</span>
-<span class="key"><i class="zone" aria-hidden="true"></i>Dispositivo</span>
-<button class="zoom">Ampliar diagrama</button>
-</figcaption>
-</figure>
-<dl>
-<div><dt>Identidad y descubrimiento</dt><dd>Consulta versión e ID, descubre equipos por mDNS y revisa los guardados. Usa un alias o un ID explícito para resolver nombres ambiguos.</dd></div>
-<div><dt>Catálogo de servicios</dt><dd>Lista servicios locales o remotos. El equipo que publica autoriza al cliente en Fungi. Elige entrada y puerto local, o deja que el daemon lo asigne.</dd></div>
-<div><dt>Acceso independiente de la terminal</dt><dd>Fungi mantiene el puerto cuando termina el comando. Consulta los accesos guardados, cierra la conexión y vuelve a abrirla conservando las preferencias.</dd></div>
-<div><dt>Perfil seleccionado</dt><dd>El cliente comprueba que el daemon local usa el perfil elegido. Fungi gestiona identidad, confianza y transporte directo o por retransmisión.</dd></div>
-</dl>
-<details><summary>Comandos de gnxbox access</summary><code>gnxbox access service open panel@nas --entry web<br>gnxbox access service close panel@nas</code>status · device discover/list · service list/open/accesses/close · --fungi-dir · --local-port. La conexión gRPC al daemon se realiza por loopback.</details>
-</article>
+      <figure class="diagram">
+        <figcaption class="figure-head" id="confianza-caption"><h3>La confianza se concede antes de abrir la entrada</h3><span class="tag">Secuencia lógica · no es una captura de red</span></figcaption>
+        <p class="note">Antes del intento: verifica los ID por otro canal, guarda el alias del host en el cliente, autoriza al cliente en el host que publica e inicia la entrada. No hace falta confiar en ambos sentidos ni basta con descubrir el par.</p>
+        <div class="graphic" tabindex="0" role="group" aria-labelledby="confianza-caption" style="--canvas:1080px">
+          <svg viewBox="0 0 1080 588" role="img" aria-labelledby="confianza-title confianza-desc">
+            <title id="confianza-title">Apertura y autorización de una entrada Fungi</title>
+            <desc id="confianza-desc">El CLI solicita abrir la entrada al daemon local; el anfitrión sin autorización o publicación no entrega acceso, y con ambas devuelve una apertura local mediante la que el navegador llega a la aplicación.</desc>
+            <defs>
+              <marker id="confianza-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+                <path class="arrowhead" d="M0 0L8 3L0 6Z"/>
+              </marker>
+              <marker id="confianza-focus" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+                <path class="arrowhead focal-head" d="M0 0L8 3L0 6Z"/>
+              </marker>
+            </defs>
+            <rect class="canvas" width="1080" height="588"/>
+            <rect class="container" x="56" y="180" width="968" height="380" rx="4"/>
+            <path class="rule optional" d="M64 440H1016"/>
+            <g class="lifeline">
+              <line x1="144" y1="88" x2="144" y2="572"/>
+              <line x1="408" y1="88" x2="408" y2="572"/>
+              <line x1="672" y1="88" x2="672" y2="572"/>
+              <line x1="936" y1="88" x2="936" y2="572"/>
+            </g>
+            <rect class="block" x="404" y="120" width="8" height="48"/>
+            <rect class="block" x="668" y="248" width="8" height="24"/>
+            <g class="wire" marker-end="url(#confianza-arrow)">
+              <line x1="144" y1="120" x2="404" y2="120"/>
+              <line x1="412" y1="168" x2="672" y2="168"/>
+              <line class="optional" x1="668" y1="272" x2="408" y2="272"/>
+              <line x1="144" y1="352" x2="408" y2="352"/>
+              <line x1="408" y1="388" x2="672" y2="388"/>
+              <line x1="672" y1="424" x2="936" y2="424"/>
+              <line class="optional" x1="672" y1="500" x2="408" y2="500"/>
+              <line class="optional" x1="408" y1="544" x2="144" y2="544"/>
+            </g>
+            <line class="wire focal-wire optional" x1="408" y1="312" x2="144" y2="312" marker-end="url(#confianza-focus)"/>
 
-<article id="entrega" data-title="Instalación offline">
-<div class="index">10 / Distribución</div>
-<div class="intro"><h2>Un paquete <em>por plataforma.</em></h2><p>Verifica la suma SHA-256 externa antes de extraer el archivo. Ejecuta el cliente desde la carpeta extraída o instala el anfitrión en Linux x86_64.</p></div>
-<figure>
-<div class="canvas" tabindex="0" role="region" aria-label="Diagrama: Instalación offline">
-<svg viewBox="0 0 1120 340" role="img" aria-label="Cada paquete contiene gnxbox y libexec. Solo en Linux x86_64 se añade host para instalar el servidor KVM.">
-<rect x="12" y="8" width="252" height="324" rx="12" class="zone"/><text class="bound" x="30" y="32" text-anchor="start">PREPARACIÓN</text>
-<rect x="414" y="8" width="284" height="324" rx="12" class="zone"/><text class="bound" x="432" y="32" text-anchor="start">VERIFICACIÓN</text>
-<rect x="848" y="8" width="260" height="324" rx="12" class="zone"/><text class="bound" x="866" y="32" text-anchor="start">USO</text>
-<g transform="translate(32 52)" class="node "><rect x="0" y="0" width="212" height="94" rx="8" class="body"/><rect x="12" y="10" width="67" height="19" rx="3" class="token"/><text class="kind" x="45" y="24" text-anchor="middle">ARCHIVO</text><text class="title" x="106" y="54" text-anchor="middle">gnxbox</text><text class="mono" x="106" y="77" text-anchor="middle">con libexec/</text></g>
-<path class="wire call" d="M244 99H434"/>
-<text class="linktext call-label" x="339" y="88" text-anchor="middle">TRASLADO</text><g transform="translate(434 52)" class="node focus"><rect x="0" y="0" width="244" height="94" rx="8" class="body"/><rect x="12" y="10" width="88" height="19" rx="3" class="token"/><text class="kind" x="56" y="24" text-anchor="middle">INTEGRIDAD</text><text class="title" x="122" y="54" text-anchor="middle">Verificar</text><text class="mono" x="122" y="77" text-anchor="middle">SHA-256</text></g>
-<path class="wire call" d="M678 99H868"/>
-<text class="linktext call-label" x="773" y="88" text-anchor="middle">EXTRAER</text><g transform="translate(868 52)" class="node "><rect x="0" y="0" width="220" height="94" rx="8" class="body"/><rect x="12" y="10" width="67" height="19" rx="3" class="token"/><text class="kind" x="45" y="24" text-anchor="middle">DESTINO</text><text class="title" x="110" y="54" text-anchor="middle">Cliente</text><text class="mono" x="110" y="77" text-anchor="middle">Cuatro plataformas</text></g>
-<g transform="translate(32 206)" class="node "><rect x="0" y="0" width="212" height="94" rx="8" class="body"/><rect x="12" y="10" width="67" height="19" rx="3" class="token"/><text class="kind" x="45" y="24" text-anchor="middle">ARCHIVO</text><text class="title" x="106" y="54" text-anchor="middle">Linux x86_64</text><text class="mono" x="106" y="77" text-anchor="middle">incluye host/</text></g>
-<path class="wire main" d="M244 253H434"/>
-<text class="linktext main-label" x="339" y="242" text-anchor="middle">TRASLADO</text><g transform="translate(434 206)" class="node focus"><rect x="0" y="0" width="244" height="94" rx="8" class="body"/><rect x="12" y="10" width="88" height="19" rx="3" class="token"/><text class="kind" x="56" y="24" text-anchor="middle">INTEGRIDAD</text><text class="title" x="122" y="54" text-anchor="middle">Verificar</text><text class="mono" x="122" y="77" text-anchor="middle">SHA-256 externo</text></g>
-<path class="wire main" d="M678 253H868"/>
-<text class="linktext main-label" x="773" y="242" text-anchor="middle">INSTALAR</text><g transform="translate(868 206)" class="node "><rect x="0" y="0" width="220" height="94" rx="8" class="body"/><rect x="12" y="10" width="67" height="19" rx="3" class="token"/><text class="kind" x="45" y="24" text-anchor="middle">DESTINO</text><text class="title" x="110" y="54" text-anchor="middle">sudo ./install.sh</text><text class="mono" x="110" y="77" text-anchor="middle">x86_64 · KVM</text></g>
-</svg>
-</div>
-<figcaption>
-<span class="key"><i class="call" aria-hidden="true"></i>Cliente portátil</span>
-<span class="key"><i class="main" aria-hidden="true"></i>Instalación opcional en Linux x86_64</span>
-<span class="key"><i class="focus" aria-hidden="true"></i>Verificación de integridad</span>
-<button class="zoom">Ampliar diagrama</button>
-</figcaption>
-</figure>
-<dl>
-<div><dt>Cuatro plataformas</dt><dd>Elige Linux x86_64 o ARM64, macOS ARM64 o Windows x86_64. El archivo es <code>.tar.gz</code> salvo en Windows, donde es <code>.zip</code>.</dd></div>
-<div><dt>Cliente sin instalación</dt><dd>Conserva <code>libexec/</code> junto a <code>gnxbox</code>. Contiene los auxiliares de acceso y Fungi y su manifiesto de integridad.</dd></div>
-<div><dt>Servidor en Linux x86_64</dt><dd>Con KVM, systemd y las herramientas del sistema disponibles, ejecuta <code>sudo ./install.sh</code> desde la carpeta extraída.</dd></div>
-<div><dt>Instalación sin red</dt><dd>El instalador usa Firecracker, el kernel y la imagen de Chromium de <code>host/</code>. Si falta un archivo, recupera el paquete íntegro.</dd></div>
-</dl>
-<details><summary>Preparación y entrega</summary><code>scripts/package.py build</code> ensambla el paquete en una máquina nativa a partir de insumos locales. Puedes transferirlo directamente al destino; no depende de un servicio de CI.</details>
-</article>
+            <g class="mask">
+              <rect x="212" y="96" width="128" height="16" rx="2"/>
+              <rect x="472" y="144" width="136" height="16" rx="2"/>
+              <rect x="476" y="248" width="128" height="16" rx="2"/>
+              <rect x="228" y="288" width="96" height="16" rx="2"/>
+              <rect x="216" y="328" width="120" height="16" rx="2"/>
+              <rect x="480" y="364" width="120" height="16" rx="2"/>
+              <rect x="740" y="400" width="128" height="16" rx="2"/>
+              <rect x="488" y="476" width="104" height="16" rx="2"/>
+              <rect x="236" y="520" width="80" height="16" rx="2"/>
+            </g>
+            <g class="edge-label" text-anchor="middle">
+              <text x="276" y="108">PEDIR ENTRADA</text>
+              <text x="540" y="156">ABRIR SERVICIO</text>
+              <text x="540" y="260">AUTORIZADO</text>
+              <text x="276" y="300">LOOPBACK</text>
+              <text x="276" y="340">HTTP LOCAL</text>
+              <text x="540" y="376">TCP POR FUNGI</text>
+              <text x="804" y="412">TCP :8080</text>
+              <text x="540" y="488">SIN ACCESO</text>
+              <text x="276" y="532">ERROR</text>
+            </g>
+            <rect class="block" x="56" y="180" width="56" height="24" rx="2"/>
+            <text class="eyebrow" x="72" y="196">ALT</text>
+            <text class="small-label" x="72" y="228">[cliente autorizado y entrada publicada]</text>
+            <text class="small-label" x="72" y="464">[falta confianza o la entrada no está disponible]</text>
+            <g class="block">
+              <rect x="56" y="36" width="176" height="52" rx="6"/>
+              <rect x="320" y="36" width="176" height="52" rx="6"/>
+              <rect x="584" y="36" width="176" height="52" rx="6"/>
+              <rect x="848" y="36" width="176" height="52" rx="6"/>
+            </g>
+            <g class="node-name" text-anchor="middle">
+              <text x="144" y="68">CLI / navegador</text>
+              <text x="408" y="68">Fungi cliente</text>
+              <text x="672" y="68">Fungi anfitrión</text>
+              <text x="936" y="68">Aplicación</text>
+            </g>
+          </svg>
+        </div>
+        <p class="figure-note">Con el CLI de Fungi usa <code>fungi service connect panel@nas web</code>; con el cliente de Quetzal, <code>gnxbox access service open panel@nas --entry web</code>. En ambos casos, abre la dirección local devuelta. Si compartes noVNC, el visor añade su propia autenticación VNC.</p>
+      </figure>
+      <p class="note"><strong>Android ARM64:</strong> el <a href="https://github.com/enbop/fungi/releases/tag/v0.8.1">lanzamiento oficial de Fungi v0.8.1</a> incluye <code>fungi-android-aarch64.tar.gz</code> con su CLI nativo <code>libfungi.so</code>, no un APK. Quetzal no distribuye un cliente Android ni ha validado este flujo en un teléfono. El piloto debe comprobar que el daemon sigue activo y que se puede abrir, reconectar y retirar el servicio entre Wi-Fi y datos móviles.</p>
+    </section>
+    <p class="refs"><a href="../apps/runtime/README.md#compartir-una-sesión-con-otra-persona">Publicar, comprobar QUIC y retirar</a><a href="../apps/access/README.md#abrir-otro-servicio-de-fungi">Abrir otro servicio sin Runtime</a><a href="../apps/access/README.md#otra-red-con-clientes-fungi">Receta Windows, otra red y piloto Android</a></p>
+  </article>
 
-<article id="novnc" data-title="Compartir el escritorio">
-<div class="index">11 / Transporte</div>
-<div class="intro"><h2>Comparte la sesión, <em>no el servidor.</em></h2><p>El operador entra al navegador que ya usa el agente. Para terminar la intervención, el anfitrión retira el servicio temporal sin cerrar el navegador.</p></div>
-<figure>
-<div class="canvas" tabindex="0" role="region" aria-label="Diagrama: Compartir el escritorio">
-<svg viewBox="0 0 1120 340" role="img" aria-label="El navegador conecta al puerto local. Fungi negocia la ruta entre dispositivos hasta el puente noVNC del host. La contraseña se entrega aparte.">
-<rect x="10" y="8" width="300" height="324" rx="12" class="zone"/><text class="bound" x="28" y="32" text-anchor="start">EQUIPO AUTORIZADO</text>
-<rect x="810" y="8" width="300" height="324" rx="12" class="zone"/><text class="bound" x="828" y="32" text-anchor="start">HOST DE LA SESIÓN</text>
-<g transform="translate(36 50)" class="node "><rect x="0" y="0" width="248" height="94" rx="8" class="body"/><rect x="12" y="10" width="81" height="19" rx="3" class="token"/><text class="kind" x="52" y="24" text-anchor="middle">NAVEGADOR</text><text class="title" x="124" y="54" text-anchor="middle">Visor local</text><text class="mono" x="124" y="77" text-anchor="middle">/vnc.html</text></g>
-<g transform="translate(36 212)" class="node "><rect x="0" y="0" width="248" height="94" rx="8" class="body"/><rect x="12" y="10" width="60" height="19" rx="3" class="token"/><text class="kind" x="42" y="24" text-anchor="middle">ACCESO</text><text class="title" x="124" y="54" text-anchor="middle">Fungi local</text><text class="mono" x="124" y="77" text-anchor="middle">gnxbox access novnc</text></g>
-<g transform="translate(836 50)" class="node "><rect x="0" y="0" width="248" height="94" rx="8" class="body"/><rect x="12" y="10" width="67" height="19" rx="3" class="token"/><text class="kind" x="45" y="24" text-anchor="middle">MICROVM</text><text class="title" x="124" y="54" text-anchor="middle">Navegador activo</text><text class="mono" x="124" y="77" text-anchor="middle">Escritorio noVNC</text></g>
-<g transform="translate(836 212)" class="node focus"><rect x="0" y="0" width="248" height="94" rx="8" class="body"/><rect x="12" y="10" width="95" height="19" rx="3" class="token"/><text class="kind" x="59" y="24" text-anchor="middle">PUBLICACIÓN</text><text class="title" x="124" y="54" text-anchor="middle">Fungi del host</text><text class="mono" x="124" y="77" text-anchor="middle">gnxbox share-novnc</text></g>
-<path class="wire call" d="M160 144V212"/>
-<text class="linktext" x="178" y="185" text-anchor="start">HTTP · WS</text><path class="wire call" d="M960 212V144"/>
-<text class="linktext" x="977" y="185" text-anchor="start">PUENTE</text><path class="wire main" d="M284 259H836"/>
-<text class="linktext main-label" x="560" y="248" text-anchor="middle">QUIC DIRECTO · UDP</text><path class="wire ret" d="M284 240H356Q366 240 366 230V105Q366 95 376 95H744Q754 95 754 105V230Q754 240 764 240H836"/>
-<text class="linktext" x="560" y="81" text-anchor="middle">TCP O RETRANSMISIÓN</text><text class="title" x="560" y="176" text-anchor="middle">Enlace entre dispositivos</text><text class="mono" x="560" y="201" text-anchor="middle">Transporte elegido por Fungi</text></svg>
-</div>
-<figcaption>
-<span class="key"><i class="call" aria-hidden="true"></i>Conexión local</span>
-<span class="key"><i class="main" aria-hidden="true"></i>Ruta QUIC</span>
-<span class="key"><i class="ret" aria-hidden="true"></i>Ruta alternativa</span>
-<span class="key"><i class="focus" aria-hidden="true"></i>Publicación temporal</span>
-<button class="zoom">Ampliar diagrama</button>
-</figcaption>
-</figure>
-<dl>
-<div><dt>El anfitrión publica</dt><dd>Inicia <code>gnxbox fungi daemon</code> en ambos equipos. Con la sesión activa, ejecuta <code>gnxbox share-novnc envios</code>. Recibes un nombre de servicio temporal para el equipo autorizado.</dd></div>
-<div><dt>El operador abre</dt><dd>Ejecuta <code>gnxbox access novnc SERVICIO@oficina</code>. Abre la URL local y usa la contraseña VNC por separado. El escritorio admite teclado y ratón.</dd></div>
-<div><dt>El transporte se adapta a la red</dt><dd>Una dirección UDP con <code>quic-v1</code> permite usar QUIC directo. Fungi también puede usar TCP o retransmisión. El navegador sigue usando HTTP y WebSocket locales.</dd></div>
-<div><dt>El anfitrión retira el acceso</dt><dd>Con Ctrl+C termina la publicación y se cierran sus conexiones. El navegador sigue disponible para la tarea.</dd></div>
-</dl>
-<details><summary>Qué se comparte</summary>La entrada novnc utiliza un puerto temporal de loopback. La API del host, MCP, CDP y la contraseña VNC quedan fuera de la publicación. Fungi controla qué dispositivos son de confianza en el perfil.</details>
-</article>
+  <article id="entrega" class="chapter" aria-labelledby="titulo-entrega">
+    <div class="stage">
+      <div class="stage-top"><p class="kicker">06 / Entrega instalable</p><p class="stamp">Entregado · paquetes por plataforma</p></div>
+      <h2 id="titulo-entrega" tabindex="-1">Instalar sin descargar en destino.</h2>
+      <p class="lead">Un paquete por plataforma con <code>gnxbox</code> y <code>libexec/</code>. Empaquetar, verificar la integridad e instalar son tres pasos; ninguno demuestra por sí solo que arranque una sesión real.</p>
+    </div>
+    <div class="grid two">
+      <section class="panel"><p class="tag">Matriz de ejecución</p><h3>Host y clientes no son equivalentes</h3>
+        <table class="matrix" aria-label="Plataformas y rol">
+          <thead><tr><th scope="col">Plataforma</th><th scope="col">Rol</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Linux x86_64</th><td>Cliente y host. <code>host/</code> incluye Firecracker, kernel e imagen; el equipo aporta KVM, systemd y las herramientas requeridas.</td></tr>
+            <tr><th scope="row">Linux ARM64 · macOS ARM64 · Windows x86_64</th><td>Cliente de control y Access; sin microVM ni imagen de host.</td></tr>
+            <tr><th scope="row">Android ARM64</th><td>Fuera de la matriz de Quetzal. <a href="#otra-red">CLI oficial de Fungi para un piloto</a>, no APK de Quetzal.</td></tr>
+          </tbody>
+        </table>
+      </section>
+      <section class="panel"><p class="tag">Caso hipotético</p><h3>Entorno sin salida a internet</h3>
+        <p>Traslada el paquete y el SHA-256 de la misma entrega desde una fuente de confianza. Verifica antes de extraer; en Linux x86_64, <code>install.sh</code> usa <code>host/</code> sin descargar componentes.</p>
+        <p><strong>Límite:</strong> instalar sin internet no da acceso a sitios públicos ni elimina la necesidad de una ruta entre pares de Fungi.</p>
+      </section>
+    </div>
+    <section id="evidencia" tabindex="-1" aria-labelledby="pruebas-caption">
+      <figure class="diagram">
+        <figcaption class="figure-head" id="pruebas-caption"><h3>Escalera de evidencia: del contrato a dos redes</h3><span class="tag">Orden de comprobación · no resultados</span></figcaption>
+        <div class="graphic" tabindex="0" role="group" aria-labelledby="pruebas-caption" style="--canvas:960px">
+          <svg viewBox="0 0 960 248" role="img" aria-labelledby="pruebas-title pruebas-desc">
+            <title id="pruebas-title">Cuatro niveles de evidencia de una entrega</title>
+            <desc id="pruebas-desc">Los tests comprueban contratos; la verificación comprueba el paquete; un host KVM comprueba instalación, sesiones y reglas; dos redes comprueban ruta activa, apertura y retirada.</desc>
+            <rect class="canvas" width="960" height="248"/>
+            <rect class="container" x="40" y="80" width="220" height="40"/>
+            <rect class="block" x="260" y="80" width="220" height="40"/>
+            <rect class="container" x="480" y="80" width="220" height="40"/>
+            <rect class="focus-box" x="700" y="80" width="220" height="40"/>
+            <circle class="block" cx="150" cy="100" r="26"/>
+            <circle class="block" cx="370" cy="100" r="26"/>
+            <circle class="block" cx="590" cy="100" r="26"/>
+            <circle class="focus-box" cx="810" cy="100" r="26"/>
+            <g class="eyebrow" text-anchor="middle">
+              <text x="150" y="104">01</text>
+              <text x="370" y="104">02</text>
+              <text x="590" y="104">03</text>
+              <text x="810" y="104">04</text>
+            </g>
+            <g class="node-name" text-anchor="middle">
+              <text x="150" y="152">Código y tests</text>
+              <text x="370" y="152">Artefacto exacto</text>
+              <text x="590" y="152">Host KVM</text>
+              <text x="810" y="152">Dos redes reales</text>
+            </g>
+            <g class="sub-label" text-anchor="middle">
+              <text x="150" y="176">Contratos y decisiones</text>
+              <text x="370" y="176">Inventario y SHA-256</text>
+              <text x="590" y="176">Instalación y sesiones</text>
+              <text x="810" y="176">Ruta, apertura y retirada</text>
+              <text x="150" y="196">sin probar el anfitrión</text>
+              <text x="370" y="196">sin probar el arranque</text>
+              <text x="590" y="196">con reglas y visor del panel</text>
+              <text x="810" y="196">con clientes identificados</text>
+            </g>
+          </svg>
+        </div>
+        <p class="figure-note">Registra la revisión, el paquete, la plataforma, el entorno y el resultado por separado. El CI de PR comprueba contratos y formato; no construye ni publica la entrega.</p>
+      </figure>
+      <div class="evidence"><p class="tag gold">Aceptación real</p><div>
+        <p><strong>Host:</strong> en KVM sin internet, verifica e instala el paquete candidato, ejecuta <code>gnxbox doctor</code>, arranca dos sesiones, prueba la <a href="#dominios">salida</a> y la <a href="#novnc">aceptación del visor</a>. Repite la apertura de los dos visores tras actualizar desde la versión anterior.</p>
+        <p><strong>Entre pares:</strong> la <a href="#otra-red">prueba Windows ↔ WSL</a> demuestra apertura y retirada en un enlace virtual; queda por repetirlo entre redes físicas y, por separado, en Android. Registra el rechazo sin confianza, la ruta con tráfico y la retirada sin detener el Runtime si compartías noVNC.</p>
+      </div></div>
+    </section>
+    <p class="refs"><a href="../README.md#usar-el-paquete-sin-conexión">Verificar y usar el paquete</a><a href="../CONTRIBUITE.md#aceptación-del-visor-antes-de-mover-latest">Aceptación de la entrega</a></p>
+  </article>
+
+  <article id="prioridades" class="chapter proposals" aria-labelledby="titulo-prioridades">
+    <div class="stage">
+      <div class="stage-top"><p class="kicker">07 / Prioridades de arquitectura</p><p class="stamp">Estado actual y propuestas, no compromisos</p></div>
+      <h2 id="titulo-prioridades" tabindex="-1">Demostrar el límite antes de ampliar el alcance.</h2>
+      <p class="lead">El orden separa lo que ya existe de lo que se propone validar. No anuncia una versión 1.0 ni presupone que el beta se haya aceptado en todos los entornos.</p>
+    </div>
+    <ol class="priority">
+      <li><div><span class="tag">P0 · Entregado</span><h3>Preservar los límites existentes</h3></div><p>Sesiones aisladas, salida por sesión, API y SDK, intervención revocable y paquetes locales. El alcance aceptado de cada paquete depende de la <a href="#evidencia">evidencia del entorno probado</a>.</p></li>
+      <li><div><span class="tag gold">P1 · Propuesta</span><h3>Hacer repetible la operación</h3></div><p>Repetir la aceptación en KVM y el caso entre redes con clientes ya disponibles. Antes de ampliar el laboratorio Ask, demostrar denegación, expiración y un fallo de API visible, sin permisos permanentes.</p></li>
+      <li><div><span class="tag gold">P2 · Propuesta</span><h3>Probar Access en un teléfono</h3></div><p>Después del caso entre redes, reutilizar el CLI Android de Fungi para medir si el daemon y el puerto local se mantienen al cambiar de red. Exigir apertura, reconexión y retirada observadas; no presupone un APK ni portar el Runtime.</p></li>
+      <li><div><span class="tag gold">P3 · Propuesta</span><h3>Evaluar otra carga</h3></div><p>Considerarla solo si preserva arranque, aislamiento de red y estado, y una entrada de intervención delimitada. No se anuncia una nueva carga ni un catálogo de workflows.</p></li>
+    </ol>
+    <p class="refs"><a href="architecture.md">Resumen ejecutivo-técnico</a><a href="quetzal.html">Presentación de producto</a><a href="../CONTRIBUITE.md#qué-verifica-ci">Alcance de las verificaciones de CI</a></p>
+  </article>
 </main>
-<footer><span>Quetzal / Arquitectura · 0.1.0-beta.6</span><a href="#mapa">Volver al mapa ↑</a></footer>
+<footer class="footer wrap">
+  <span>Quetzal · Arquitectura · 0.1.0-beta.6</span>
+  <span class="keyboard" id="teclas" hidden><kbd>←</kbd> <kbd>→</kbd> Cambiar de capítulo · <kbd>Esc</kbd> Salir de pantalla completa</span>
+  <a href="#mapa">Volver al mapa ↑</a>
+</footer>
 <script>
-const pages = [...document.querySelectorAll('article')];
-const [prev, next] = document.querySelectorAll('button');
-const menu = document.querySelector('select'), bar = document.querySelector('progress');
-const number = n => String(n).padStart(2,'0');
-pages.forEach((p,i) => menu.add(new Option(`${number(i+1)}  ${p.dataset.title}`,p.id)));
-bar.max = pages.length;
-for (const zoom of document.querySelectorAll('.zoom')) {
-  zoom.onclick = () => {
-    const canvas = zoom.closest('figure').querySelector('.canvas');
-    const expanded = canvas.classList.toggle('expanded');
-    zoom.textContent = expanded ? 'Ver completo' : 'Ampliar diagrama';
-    canvas.scrollLeft = 0;
-    if (expanded) canvas.focus();
-  };
-}
-function show(){
-  const i = Math.max(0,pages.findIndex(p => '#'+p.id === location.hash));
-  pages.forEach((p,j) => p.hidden = j !== i);
-  menu.selectedIndex = i;
-  bar.value = i+1;
-  document.querySelector('output').textContent = `${number(i+1)} / ${pages.length}`;
-  document.title = `Quetzal · ${pages[i].dataset.title} · Arquitectura`;
-  window.scrollTo(0,0);
-}
-function move(step){ location.hash = pages[(menu.selectedIndex+step+pages.length)%pages.length].id; }
-menu.onchange = () => location.hash = menu.value;
-prev.onclick = () => move(-1);
-next.onclick = () => move(1);
-addEventListener('keydown', e => {
-  if(e.target.closest('.expanded') || e.target === menu || e.altKey || e.metaKey || e.ctrlKey) return;
-  if(e.key === 'ArrowRight' || e.key === 'ArrowLeft') move(e.key === 'ArrowRight' ? 1 : -1);
-});
-addEventListener('hashchange',show);
-document.body.classList.add('ready');
-show();
+(() => {
+  const links = [...document.querySelectorAll('.chapters a')];
+  const chapters = links.map(link => document.querySelector(link.hash));
+  const previous = document.getElementById('anterior');
+  const next = document.getElementById('siguiente');
+  const count = document.getElementById('contador');
+  const fullscreen = document.getElementById('pantalla');
+  const notice = document.getElementById('aviso');
+  let active = 0;
+
+  function show(moveFocus) {
+    const target = document.getElementById(location.hash.slice(1));
+    const chapter = target?.closest('.chapter');
+    active = chapter ? chapters.indexOf(chapter) : location.hash === '#contenido' ? active : 0;
+    chapters.forEach((item, index) => {
+      item.hidden = index !== active;
+      if (index === active) links[index].setAttribute('aria-current', 'location');
+      else links[index].removeAttribute('aria-current');
+    });
+    count.textContent = `${active + 1} / ${chapters.length}`;
+    previous.disabled = active === 0;
+    next.disabled = active === chapters.length - 1;
+    const destination = chapter && target !== chapter ? target : chapters[active].querySelector('h2');
+    if (moveFocus) {
+      const focus = location.hash === '#contenido' ? target : destination;
+      focus.focus({preventScroll: true});
+      (chapter && target !== chapter ? target : chapters[active]).scrollIntoView();
+    } else if (chapter && target !== chapter) {
+      requestAnimationFrame(() => target.scrollIntoView());
+    }
+  }
+
+  function step(offset) {
+    const chapter = chapters[active + offset];
+    if (chapter) location.hash = chapter.id;
+  }
+
+  previous.addEventListener('click', () => step(-1));
+  next.addEventListener('click', () => step(1));
+  addEventListener('hashchange', () => show(true));
+  addEventListener('keydown', event => {
+    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
+        event.target.closest('input, textarea, select, [contenteditable], .graphic')) return;
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+      event.preventDefault();
+      step(event.key === 'ArrowLeft' ? -1 : 1);
+    }
+  });
+
+  fullscreen.addEventListener('click', async () => {
+    notice.textContent = '';
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await document.documentElement.requestFullscreen();
+    } catch {
+      notice.textContent = 'Pantalla completa no disponible aquí. Puedes intentar abrir el HTML directamente.';
+    }
+  });
+  document.addEventListener('fullscreenchange', () => {
+    fullscreen.textContent = document.fullscreenElement ? 'Salir de pantalla completa' : 'Pantalla completa';
+  });
+  show(false);
+  document.getElementById('controles').hidden = false;
+  document.getElementById('teclas').hidden = false;
+})();
 </script>
+</body>
 </html>

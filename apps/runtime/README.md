@@ -16,7 +16,7 @@ gnxbox inspect envios
 
 Crea `envios` solo una vez. Abre el panel web en la dirección que imprime el instalador. Usa el token del host para administrar sesiones. **Open noVNC** abre el visor por la misma dirección y puerto del panel, incluido el WebSocket. Si entras por un túnel o proxy inverso, solo necesitas reenviar el panel: conserva el `Host` público y permite el upgrade WebSocket. No hace falta reenviar un puerto por sesión. Fuera del equipo local, usa HTTPS o un túnel de confianza.
 
-Cada sesión genera la contraseña VNC en el primer arranque. Usa **Copy VNC password** para recuperarla, o `gnxbox vnc-password envios` en una terminal privada. La autorización del visor no sustituye esa contraseña.
+Cada sesión genera la contraseña VNC en el primer arranque. Usa **Copy VNC password** para recuperarla, o `gnxbox vnc-password envios` en una terminal privada. La autorización del visor no sustituye esa contraseña. Al conectar, **Full screen** amplía el escritorio si el navegador lo admite; puedes salir con **Esc**. El estado de la conexión permanece visible sin tapar el escritorio.
 
 ## Compartir una sesión con otra persona
 

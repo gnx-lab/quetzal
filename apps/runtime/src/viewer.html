@@ -7,38 +7,81 @@
 <meta name="referrer" content="no-referrer">
 <title>Quetzal · Session viewer</title>
 <style nonce="__VIEWER_NONCE__">
+  /* Theme roles from docs/brand.css; embedded for the offline viewer. */
+  :root {
+    --ink: #10263b; --jade: #006956; --mint: #8ce4cf; --gold: #ffbf66;
+    --bg: #f5f8fa; --surface: #fff; --text: var(--ink); --muted: #425b70; --line: #cbd6df;
+    --brand: var(--jade); --on-brand: #fff; --signal: #75500f;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0d1d29; --surface: #152938; --text: #e4edf3; --muted: #b0c2cf; --line: #405a6c;
+      --brand: var(--mint); --on-brand: var(--ink); --signal: var(--gold);
+      color-scheme: dark;
+    }
+  }
   * { box-sizing: border-box; }
-  body { margin: 0; min-height: 100dvh; height: 100dvh; display: flex; flex-direction: column; font: 1rem system-ui, sans-serif; }
-  header { padding: .75rem 1rem; display: grid; gap: .6rem; }
+  body { margin: 0; color: var(--text); background: var(--bg); font: .875rem system-ui, sans-serif; }
+  #workspace { height: 100dvh; display: flex; flex-direction: column; background: var(--bg); }
+  header { position: relative; z-index: 1; padding: .45rem clamp(.65rem, 2vw, 1.25rem); background: var(--surface); border-bottom: 1px solid var(--line); }
+  .bar, form, .controls { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
   h1, p { margin: 0; }
-  h1 { font-size: 1.25rem; }
-  form, .controls { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+  h1 { font-size: 1rem; min-width: 0; overflow-wrap: anywhere; }
+  .brand { color: var(--brand); margin-right: .45rem; }
+  #desktop-name, #hint, footer { color: var(--muted); }
+  #status { padding: .25rem .5rem; border: 1px solid var(--line); border-radius: .3rem; }
+  #status[data-state="live"] { color: var(--brand); }
+  #status[data-state="error"], #notice { color: var(--signal); }
+  #status[data-state="error"] { border-color: var(--signal); }
+  #notice, #hint { padding-top: .45rem; }
+  form { margin-top: .45rem; }
+  .controls { margin-left: auto; }
   [hidden] { display: none !important; }
-  input, button { font: inherit; padding: .4rem .6rem; }
+  input, button, summary { font: inherit; }
+  input[type="password"], button, summary { padding: .4rem .65rem; border: 1px solid var(--line); color: inherit; background: var(--bg); border-radius: .35rem; }
+  button, summary { cursor: pointer; }
+  button:disabled { opacity: .55; cursor: default; }
+  :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+  #fullscreen { color: var(--on-brand); background: var(--brand); border-color: var(--brand); font-weight: 650; }
   input[type="password"] { width: min(16rem, 100%); }
-  #screen { flex: 1; min-height: 0; background: #282828; }
-  footer { padding: .4rem 1rem; font-size: .8rem; }
+  .settings { position: absolute; inset: 100% .65rem auto auto; display: grid; gap: .65rem; padding: .85rem; background: var(--surface); border: 1px solid var(--line); border-radius: .45rem; }
+  #screen { flex: 1; min-height: 0; background: #080f12; }
+  footer { padding: .25rem .65rem; font-size: .75rem; }
+  footer a { color: var(--brand); }
+  #workspace:fullscreen footer { display: none; }
 </style>
 </head>
 <body>
+<div id="workspace">
 <header>
-  <h1>Session viewer<span id="desktop-name"></span></h1>
+  <div class="bar">
+    <h1><span class="brand">Quetzal</span><span id="desktop-name">Remote desktop</span></h1>
+    <p id="status" role="status" aria-atomic="true">Loading viewer…</p>
+    <div class="controls" id="controls" hidden>
+      <button id="fullscreen" type="button" hidden>Full screen</button>
+      <details id="settings">
+        <summary>Options</summary>
+        <div class="settings">
+          <label><input id="fit" type="checkbox" checked> Fit to window</label>
+          <label><input id="view-only" type="checkbox"> View only</label>
+          <button id="cad" disabled>Send Ctrl+Alt+Del</button>
+          <button id="disconnect">Disconnect</button>
+        </div>
+      </details>
+    </div>
+  </div>
+  <p id="notice" role="status" hidden></p>
   <p id="hint">Copy the VNC password from the Quetzal panel, then paste it here.</p>
   <form id="login" autocomplete="off" aria-describedby="hint">
     <label for="password">VNC password</label>
     <input id="password" type="password" required disabled>
     <button id="connect" disabled>Connect</button>
   </form>
-  <div class="controls" id="controls" hidden>
-    <button id="disconnect">Disconnect</button>
-    <button id="cad" disabled>Send Ctrl+Alt+Del</button>
-    <label><input id="fit" type="checkbox" checked> Fit to window</label>
-    <label><input id="view-only" type="checkbox"> View only</label>
-  </div>
-  <p id="status" role="status">Loading viewer…</p>
 </header>
 <main id="screen" aria-label="Remote desktop"></main>
 <footer>Powered by noVNC · <a href="https://codeload.github.com/novnc/noVNC/tar.gz/refs/tags/v1.6.0">noVNC 1.6.0 source and licenses</a></footer>
+</div>
 <script type="module" nonce="__VIEWER_NONCE__">
   const $ = id => document.getElementById(id);
   const login = $("login");
@@ -48,28 +91,53 @@
   const fit = $("fit");
   const viewOnly = $("view-only");
   const status = $("status");
+  const fullscreen = $("fullscreen");
+  const workspace = $("workspace");
+  const notice = $("notice");
+  const settings = $("settings");
+  fullscreen.hidden = !document.fullscreenEnabled;
+  const showStatus = (message, state = "") => {
+    status.dataset.state = state;
+    status.textContent = message;
+  };
   const ws = new URL("ws", location.href);
   ws.protocol = location.protocol === "https:" ? "wss:" : "ws:";
   let active;
   let connected = false;
   const updateCad = () => { cad.disabled = !connected || viewOnly.checked; };
 
-  function showLogin(message) {
+  function showLogin(message, state = "") {
     active = undefined;
     connected = false;
     updateCad();
-    $("desktop-name").textContent = "";
+    $("desktop-name").textContent = "Remote desktop";
     controls.hidden = true;
+    settings.open = false;
+    notice.hidden = true;
     login.hidden = $("hint").hidden = false;
-    status.textContent = message;
+    showStatus(message, state);
     password.focus();
   }
+
+  fullscreen.addEventListener("click", async () => {
+    notice.hidden = true;
+    try {
+      if (document.fullscreenElement === workspace) await document.exitFullscreen();
+      else await workspace.requestFullscreen();
+    } catch {
+      notice.textContent = "Full screen is unavailable here. The desktop remains connected.";
+      notice.hidden = false;
+    }
+  });
+  document.addEventListener("fullscreenchange", () => {
+    fullscreen.textContent = document.fullscreenElement === workspace ? "Exit full screen" : "Full screen";
+  });
 
   $("disconnect").addEventListener("click", () => {
     $("disconnect").disabled = true;
     connected = false;
     updateCad();
-    status.textContent = "Disconnecting…";
+    showStatus("Disconnecting…");
     active.disconnect();
   });
   cad.addEventListener("click", () => {
@@ -93,7 +161,7 @@
       try {
         rfb = new RFB($("screen"), ws.href, { credentials, wsProtocols: ["binary"] });
       } catch {
-        showLogin("Could not start the viewer. Reopen it from the Quetzal panel and try again.");
+        showLogin("Could not start the viewer. Reopen it from the Quetzal panel.", "error");
         return;
       }
       active = rfb;
@@ -102,15 +170,15 @@
       login.hidden = $("hint").hidden = true;
       controls.hidden = false;
       $("disconnect").disabled = false;
-      status.textContent = "Connecting…";
+      showStatus("Connecting…");
       let failure;
       rfb.addEventListener("desktopname", event => {
-        $("desktop-name").textContent = event.detail.name ? ` · ${event.detail.name}` : "";
+        $("desktop-name").textContent = event.detail.name || "Remote desktop";
       });
       rfb.addEventListener("connect", () => {
         connected = true;
         updateCad();
-        status.textContent = "Connected";
+        showStatus("Connected", "live");
         rfb.focus();
       });
       rfb.addEventListener("credentialsrequired", () => {
@@ -121,13 +189,15 @@
         failure = "VNC authentication failed. Copy the current VNC password from the panel and try again.";
       });
       rfb.addEventListener("disconnect", event => {
-        showLogin(failure || (event.detail.clean ? "Disconnected" : "Could not reach the session or the connection was lost. If retrying fails, reopen the viewer from the Quetzal panel."));
+        const lost = !event.detail.clean;
+        showLogin(failure || (lost ? "Connection lost. Try again or reopen from the Quetzal panel." : "Disconnected"), failure || lost ? "error" : "");
+        if (document.fullscreenElement === workspace) void document.exitFullscreen().catch(() => {});
       });
     });
     password.disabled = $("connect").disabled = false;
-    status.textContent = "Ready to connect";
+    showStatus("Ready to connect");
   } catch {
-    status.textContent = "Could not load the viewer. Reopen it from the Quetzal panel and try again.";
+    showStatus("Could not load the viewer. Reopen it from the Quetzal panel.", "error");
   }
 </script>
 </body>

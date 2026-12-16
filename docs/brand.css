@@ -11,4 +11,25 @@
   --display: Georgia, serif;
   --sans: system-ui, sans-serif;
   --mono: ui-monospace, Consolas, monospace;
+  --bg: var(--paper);
+  --surface: #fff;
+  --text: var(--ink);
+  --brand: var(--jade);
+  --on-brand: #fff;
+  --signal: #75500f;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0d1d29;
+    --surface: #152938;
+    --text: #e4edf3;
+    --muted: #b0c2cf;
+    --line: #405a6c;
+    --brand: var(--mint);
+    --on-brand: var(--ink);
+    --signal: var(--gold);
+    color-scheme: dark;
+  }
 }

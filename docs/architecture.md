@@ -1,34 +1,48 @@
-# Arquitectura de Quetzal
+# Quetzal · Decisiones de arquitectura
 
-[Un solo paquete por plataforma](../README.md#usar-el-paquete-sin-conexión) incluye `gnxbox` y sus auxiliares privados en `libexec/`. El cliente puede controlar sesiones por HTTP o abrir servicios por nombre con `gnxbox access`. Solo Linux x86_64 incluye el entorno KVM en `host/`.
+**Primera versión de producto: `0.1.0-beta.6`.** Quetzal separa dónde se ejecuta una tarea, a qué destinos puede salir la sesión y quién puede intervenir. Chromium es la primera carga de trabajo, no la definición del producto.
 
-[**Arquitectura interactiva →**](architecture.html) · [Ejemplo de uso](quetzal.html) · Descarga el HTML y usa ← → sin conexión.
+[Mapa interactivo](architecture.html) · [Presentación de producto](quetzal.html). Los HTML funcionan sin conexión; usa ← → para cambiar de capítulo o **Pantalla completa**.
 
-## Runtime · ejecución y control
+## Qué decide cada parte
 
-[`gnxbox`](../apps/runtime/README.md) ejecuta cada sesión en una microVM Firecracker con disco y red propios. El servidor usa Linux x86_64 con KVM. Una sesión nueva prefiere Chromium en Debian 13, si está instalado, y puede seguir usando una plantilla Chrome existente. El navegador admite noVNC, MCP, CDP y los SDK de [Go](../sdk/go/README.md) y [Python](../sdk/python/README.md).
-
-| Para… | Quetzal ofrece… |
+| Parte | Responsabilidad y límite |
 | --- | --- |
-| Separar cuentas | Rutas por dominio que abren cada sitio en su sesión con `cdp-mcp --auto-route`. |
-| Decidir qué sitios visita un agente | Reglas por sesión, aprobaciones temporales o permanentes y auditoría de dominios públicos. |
-| Retomar una tarea | Capturas de memoria y disco, suspensión automática por inactividad de red y reanudación al conectar por CDP. |
-| Revisar resultados | Historial de acciones MCP y CDP, métricas de sesión y comparación de descargas desde el host. |
+| [Runtime](../apps/runtime/README.md) | Ejecuta una sesión por microVM Firecracker con disco y red propios en Linux x86_64 con KVM. El host aplica la política de salida. Asignar una ruta por dominio elige sesión, no autoriza un destino. |
+| [Access](../apps/access/README.md) y Fungi | Abren en loopback una entrada de servicio publicada. Fungi gestiona confianza entre dispositivos y transporte; el anfitrión autoriza al cliente. No necesitan Runtime. En los recorridos documentados no se publica su API ni se cambia la salida de una microVM. |
+| [SDK Go](../sdk/go/README.md), [SDK Python](../sdk/python/README.md) y MCP de control | Los SDK reutilizan la API HTTP autenticada; MCP ofrece control por stdio o HTTP autenticado. El Runtime aplica los límites. CDP opera Chromium en la sesión elegida y no es requisito para usar el visor. |
+| [Workflows](../workflows/README.md) | Orquestan decisiones sobre la API, como el [laboratorio Ask](../workflows/egress-control/domain-approval/README.md). `allow_once` permite ese host exacto durante **300 segundos**, no una sola conexión. Las pruebas sin red no demuestran aplicación en vivo. |
 
-## De la automatización a la intervención humana
+Una sesión se crea, arranca y puede detenerse sin borrar su disco. Auto-idle, si se configura, mide inactividad de red, captura memoria y disco y detiene la microVM. Una conexión CDP puede reabrirla. Restaurar sustituye el disco actual por el guardado; no migra la sesión a otra plantilla.
 
-En el panel, **Open noVNC** usa el mismo origen que la API: no hay que abrir puertos por sesión para los operadores del Runtime. Para compartir el escritorio con alguien sin acceso a la API, usa Access:
+## Casos hipotéticos y señal de aceptación
 
-Con `gnxbox fungi daemon` activo en ambos equipos, el anfitrión ejecuta `gnxbox share-novnc envios`. El operador usa `gnxbox access novnc SERVICIO@oficina` con el nombre generado. Fungi conecta ambos dispositivos y puede usar QUIC directo. El navegador abre `/vnc.html` en un puerto local y mantiene la contraseña VNC separada del enlace.
+Elige la vía según lo que quieras compartir y la comprobación que puedas realizar.
 
-Esta publicación incluye únicamente el visor interactivo. Ctrl+C cierra el acceso compartido sin detener el navegador. [Preparar los equipos y confirmar el transporte](../apps/runtime/README.md#compartir-una-sesión-con-otra-persona).
+| Necesidad | Conexión |
+| --- | --- |
+| Operar una sesión desde el panel | **Open noVNC** usa el mismo origen que el panel, WebSocket incluido. Sigue haciendo falta la contraseña VNC. Si reenvías el panel, usa HTTPS o un túnel de confianza; no reenvíes puertos noVNC por sesión. |
+| Prestar solo un escritorio | `gnxbox share-novnc envios` publica temporalmente el puente; `gnxbox access novnc SERVICIO@oficina` abre el visor local al cliente autorizado. La contraseña VNC va aparte. No publica API, MCP ni CDP. Ctrl+C retira el servicio en el host sin detener la sesión; `service close` cierra solo el acceso local del cliente. |
+| Abrir una aplicación sin Runtime | En la [receta entre redes](../apps/access/README.md#otra-red-con-clientes-fungi), Windows abre `panel@nas` con `fungi service connect panel@nas web` o `gnxbox access service open panel@nas --entry web`. El navegador usa el puerto local devuelto. No se reenvía el puerto HTTP de oficina ni la API del host. |
 
-## Access · conectividad privada
+El salto entre redes requiere UDP alcanzable para QUIC directo u otra ruta que Fungi pueda usar, como TCP directo o un relay configurado. El descubrimiento LAN y una dirección guardada no prueban el transporte activo. El paquete Quetzal para Windows y el CLI oficial de Fungi son opciones distintas. [Fungi v0.8.1](https://github.com/enbop/fungi/releases/tag/v0.8.1) publica además `fungi-android-aarch64.tar.gz` con el CLI nativo `libfungi.so`, no un APK. Quetzal no distribuye un cliente Android ni ha validado el recorrido en un teléfono.
 
-Con el cliente autorizado por el equipo que publica, ejecuta `gnxbox access service open panel@nas --entry web`. Abre la dirección local devuelta con `http://`. Fungi mantiene el puerto al terminar el comando; `gnxbox access service close panel@nas` desconecta el acceso y conserva las preferencias.
+## Evidencia de una entrega
 
-Fungi gestiona la conexión por separado de las reglas de salida de la sesión. Access también abre servicios de otros equipos sin depender del Runtime. [Configurar dos dispositivos](../apps/access/README.md).
+| Escalón | Qué demuestra esa comprobación |
+| --- | --- |
+| **1. Código y tests** | Los contratos y las decisiones cubiertas. El [CI de PR](../CONTRIBUITE.md#qué-verifica-ci) no construye ni publica la entrega, ni demuestra ejecución real en KVM. |
+| **2. Paquete por plataforma** | Inventario e integridad del artefacto exacto tras verificar el SHA-256. [Linux x86_64](../README.md#usar-el-paquete-sin-conexión) incluye el entorno de host; Linux ARM64, macOS ARM64 y Windows x86_64 son solo clientes. Instalar sin descargas no sustituye la red que use el servicio. |
+| **3. Host KVM** | Instalación offline con dependencias preparadas, dos sesiones aisladas, un permiso exacto que expira sin añadir reglas persistentes y otro destino denegado. La [aceptación del visor](../CONTRIBUITE.md#aceptación-del-visor-antes-de-mover-latest) exige dos contraseñas distintas vía un solo puerto, rechazo sin autorización y repetición tras actualizar. |
+| **4. Dos redes reales** | Rechazo antes de confiar, apertura tras autorizar, ruta activa observada mientras hay tráfico y retirada. Para noVNC, retirar el servicio corta el visor sin detener la sesión. La aceptación entre redes físicas queda pendiente. |
 
-## SDK y workflows · consumo y orquestación
+**Observado en un enlace virtual:** Fungi v0.8.1 oficial en Windows abrió `panel@nas web`, publicado desde Quetzal en WSL en el mismo equipo físico. Hubo rechazo sin confianza, HTTP 200 con un stream QUIC directo sin relay y pérdida de acceso al retirar el servicio. No valida redes físicas separadas ni Android.
 
-El SDK traduce llamadas a la API. Un workflow aplica decisiones para una tarea. El [workflow de aprobación por dominio](../workflows/egress-control/domain-approval/README.md) usa Ask para resolver solicitudes temporales; no sustituye las reglas del Runtime ni abre conexiones entre equipos.
+Registra revisión, paquete, plataforma, entorno y resultado. La inspección y auditoría por sesión ayudan a revisar la operación, no certifican cumplimiento.
+
+## Prioridad y alcance
+
+1. **P0 · Entregado:** sesiones aisladas, salida por sesión, API y SDK, intervención revocable y paquetes locales. La aceptación depende del paquete y del entorno probados.
+2. **P1 · Propuesta:** repetir la aceptación en KVM y entre dos redes con los clientes disponibles. Antes de ampliar Ask, demostrar denegación, expiración y un fallo de API visible sin permisos persistentes.
+3. **P2 · Propuesta:** piloto Android con Fungi upstream; observar daemon, puerto local, apertura, reconexión y retirada al cambiar de red. No implica un APK ni un Runtime Android.
+4. **P3 · Propuesta:** evaluar otra carga solo si conserva arranque, aislamiento de red y estado, e intervención delimitada. No se anuncia una nueva carga, un catálogo de workflows ni una fecha.
