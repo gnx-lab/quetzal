@@ -736,9 +736,9 @@ function renderDetail() {
     `Slot ${s.slot}`, s.tap, `${Number(s.host_rss_mib || 0).toFixed(1)} MiB RSS`,
     s.pid ? `PID ${s.pid}` : "", `RX ${fmtBytes(s.tap_rx_bytes)} / TX ${fmtBytes(s.tap_tx_bytes)}`
   ].filter(Boolean).join(" · ");
-  const view = (css, label) => `<a class="button ${css} compact" href="${esc(novnc.href)}" target="_blank" rel="noopener noreferrer" data-key="novnc">${label}</a>`;
   render("det-actions", (s.running ? [
-    novnc && view("primary", "Open noVNC"), actionButton("vnc-password", "Copy VNC password", "", { disabled: operations.has(`vnc:${name}`) }),
+    actionButton("viewer", "Open noVNC", "", { css: "compact primary", disabled: operations.has(`viewer:${name}`) }),
+    actionButton("vnc-password", "Copy VNC password", "", { disabled: operations.has(`vnc:${name}`) }),
     actionButton("snapshot", "Save snapshot", "", { disabled: busyVm }),
     actionButton("vm", "Freeze", "stop", { css: "compact danger", disabled: busyVm })
   ] : [
@@ -747,8 +747,7 @@ function renderDetail() {
   ]).concat(snapshots.includes("clean") ? [actionButton("restore", "Reset to clean", "clean", { disabled: busyVm, extra: "reset" })] : []).filter(Boolean).join(""));
   const ws = location.protocol === "https:" ? "wss:" : "ws:";
   render("det-endpoints", [
-    !s.running && novnc && view("", "noVNC address"),
-    novnc && `<span class="hint endpoint mono">${esc(novnc.host)}</span>`,
+    novnc && `<a class="button compact" href="${esc(novnc.href)}" target="_blank" rel="noopener noreferrer" data-key="novnc">Advanced: direct noVNC address</a>`,
     actionButton("copy", "Copy CDP URL", `${ws}//${location.host}${sessionPath(name, "cdp")}`),
     actionButton("mcp", "Copy MCP setup")
   ].filter(Boolean).join(""));
@@ -837,6 +836,20 @@ async function operate(key, label, run, update = renderDetail) {
     }
   }
 }
+async function openViewer(name) {
+  const key = `viewer:${name}`;
+  if (operations.has(key)) return;
+  const tab = window.open("about:blank", "_blank");
+  if (!tab) {
+    toast("Viewer popup blocked. Allow popups for this site and click Open noVNC again.", true);
+    return;
+  }
+  tab.opener = null;
+  const granted = await operate(key, "", () => send(sessionPath(name, "viewer/grant"), "POST"));
+  if (!granted) tab.close();
+  else if (!tab.closed) tab.location.replace(sessionPath(name, "viewer/"));
+}
+
 async function vmAction(name, action, snap) {
   const label = { start: "Cold boot", stop: "Freeze", thaw: "Thaw", restore: "Restore", snapshot: "Save snapshot" }[action];
   if (action === "restore" && !confirm(`Restore ${name} to “${snap}”? This replaces its current RAM and disk state.`)) return;
@@ -1042,6 +1055,7 @@ document.addEventListener("click", e => {
     case "snapshot": openSnapshot(); break;
     case "copy": void copyText(value, "CDP WebSocket URL"); break;
     case "mcp": void copyText(`gnxbox login --url ${location.origin} --session ${name}\ngnxbox install-mcp antigravity --auto-route`, "MCP setup commands"); break;
+    case "viewer": void openViewer(name); break;
     case "vnc-password": void operate(`vnc:${name}`, "", async () => {
       const result = await api(sessionPath(name, "vnc-password"));
       await copyText(result.password, `VNC password for ${name}`);

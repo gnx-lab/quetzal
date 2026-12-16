@@ -45,3 +45,7 @@ Para Linux ARM64, macOS ARM64 o Windows x86_64, usa el comando `build` con su pl
 Para distribuir la matriz, reúne los cuatro archivos y sus `.sha256` en una carpeta nueva y ejecuta `python scripts/package.py verify CARPETA` desde la revisión correspondiente. Conserva juntos los instalables y el manifiesto `SHA256SUMS.txt`. Puedes transferirlos por LAN o medios locales. Si los publicas en GitHub, sube esos mismos archivos al tag correspondiente desde una revisión aprobada de `main`; no recompiles para el espejo ni reemplaces archivos publicados.
 
 El workflow manual [Offline build](.github/workflows/offline.yml) es un adaptador opcional para quienes no tengan cada plataforma nativa. Ejecuta la misma receta, deja artefactos de CI y no publica releases.
+
+### Aceptación del visor antes de mover Latest
+
+Instala el paquete Linux x86_64 candidato en un host KVM sin internet. Desde el equipo operador, expón **solo el puerto del panel**, con WebSocket permitido. Crea dos sesiones, comprueba que sus puertos noVNC directos no se alcanzan y abre ambas con **Open noVNC**. Las claves deben ser distintas y autenticar sus propios escritorios. Comprueba que una conexión sin autorización se rechaza y que detener una sesión cierra su visor sin afectar al otro. Repite la apertura de dos sesiones tras actualizar un host con la versión anterior. La comprobación de integridad por sí sola no sustituye esta prueba.

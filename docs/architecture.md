@@ -17,6 +17,8 @@
 
 ## De la automatización a la intervención humana
 
+En el panel, **Open noVNC** usa el mismo origen que la API: no hay que abrir puertos por sesión para los operadores del Runtime. Para compartir el escritorio con alguien sin acceso a la API, usa Access:
+
 Con `gnxbox fungi daemon` activo en ambos equipos, el anfitrión ejecuta `gnxbox share-novnc envios`. El operador usa `gnxbox access novnc SERVICIO@oficina` con el nombre generado. Fungi conecta ambos dispositivos y puede usar QUIC directo. El navegador abre `/vnc.html` en un puerto local y mantiene la contraseña VNC separada del enlace.
 
 Esta publicación incluye únicamente el visor interactivo. Ctrl+C cierra el acceso compartido sin detener el navegador. [Preparar los equipos y confirmar el transporte](../apps/runtime/README.md#compartir-una-sesión-con-otra-persona).

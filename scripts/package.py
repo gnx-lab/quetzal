@@ -90,6 +90,7 @@ def prepare(target, work, access, upstream, host_dir):
     files = {f'libexec/{p.name}': p for p in (access, fungi, sums)}
     files.update({name: ROOT / name for name in ('LICENSE-MIT', 'LICENSE-APACHE')})
     files[notice.name] = notice
+    files["novnc.NOTICE.txt"] = ROOT / "apps/runtime/src/vendor/novnc.NOTICE.txt"
     if host_dir:
         inputs = host_inputs(host_dir)
         files.update({f'host/{p.name}': p for p in inputs})

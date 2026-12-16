@@ -66,4 +66,4 @@ Consulta [qué verificar](CONTRIBUITE.md#qué-verifica-ci) antes de distribuir.
 
 ## Licencia
 
-El host está basado en [Emberbox](https://github.com/NJannasch/emberbox). Quetzal se distribuye bajo [MIT](LICENSE-MIT) o [Apache-2.0](LICENSE-APACHE). El paquete incluye Fungi bajo Apache-2.0.
+El host está basado en [Emberbox](https://github.com/NJannasch/emberbox). Quetzal se distribuye bajo [MIT](LICENSE-MIT) o [Apache-2.0](LICENSE-APACHE). El paquete incluye Fungi bajo Apache-2.0 y los avisos de licencia del visor noVNC.

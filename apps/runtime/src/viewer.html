@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="no-referrer">
+<title>Quetzal · Session viewer</title>
+<style nonce="__VIEWER_NONCE__">
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100dvh; height: 100dvh; display: flex; flex-direction: column; font: 1rem system-ui, sans-serif; }
+  header { padding: .75rem 1rem; display: grid; gap: .6rem; }
+  h1, p { margin: 0; }
+  h1 { font-size: 1.25rem; }
+  form, .controls { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+  [hidden] { display: none !important; }
+  input, button { font: inherit; padding: .4rem .6rem; }
+  input[type="password"] { width: min(16rem, 100%); }
+  #screen { flex: 1; min-height: 0; background: #282828; }
+  footer { padding: .4rem 1rem; font-size: .8rem; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Session viewer<span id="desktop-name"></span></h1>
+  <p id="hint">Copy the VNC password from the Quetzal panel, then paste it here.</p>
+  <form id="login" autocomplete="off" aria-describedby="hint">
+    <label for="password">VNC password</label>
+    <input id="password" type="password" required disabled>
+    <button id="connect" disabled>Connect</button>
+  </form>
+  <div class="controls" id="controls" hidden>
+    <button id="disconnect">Disconnect</button>
+    <button id="cad" disabled>Send Ctrl+Alt+Del</button>
+    <label><input id="fit" type="checkbox" checked> Fit to window</label>
+    <label><input id="view-only" type="checkbox"> View only</label>
+  </div>
+  <p id="status" role="status">Loading viewer…</p>
+</header>
+<main id="screen" aria-label="Remote desktop"></main>
+<footer>Powered by noVNC · <a href="https://codeload.github.com/novnc/noVNC/tar.gz/refs/tags/v1.6.0">noVNC 1.6.0 source and licenses</a></footer>
+<script type="module" nonce="__VIEWER_NONCE__">
+  const $ = id => document.getElementById(id);
+  const login = $("login");
+  const password = $("password");
+  const controls = $("controls");
+  const cad = $("cad");
+  const fit = $("fit");
+  const viewOnly = $("view-only");
+  const status = $("status");
+  const ws = new URL("ws", location.href);
+  ws.protocol = location.protocol === "https:" ? "wss:" : "ws:";
+  let active;
+  let connected = false;
+  const updateCad = () => { cad.disabled = !connected || viewOnly.checked; };
+
+  function showLogin(message) {
+    active = undefined;
+    connected = false;
+    updateCad();
+    $("desktop-name").textContent = "";
+    controls.hidden = true;
+    login.hidden = $("hint").hidden = false;
+    status.textContent = message;
+    password.focus();
+  }
+
+  $("disconnect").addEventListener("click", () => {
+    $("disconnect").disabled = true;
+    connected = false;
+    updateCad();
+    status.textContent = "Disconnecting…";
+    active.disconnect();
+  });
+  cad.addEventListener("click", () => {
+    active.sendCtrlAltDel();
+    active.focus();
+  });
+  fit.addEventListener("change", () => { if (active) active.scaleViewport = fit.checked; });
+  viewOnly.addEventListener("change", () => {
+    if (active) active.viewOnly = viewOnly.checked;
+    updateCad();
+  });
+
+  try {
+    const { default: RFB } = await import("/assets/novnc.js");
+    login.addEventListener("submit", event => {
+      event.preventDefault();
+      if (active) return;
+      const credentials = { password: password.value };
+      password.value = "";
+      let rfb;
+      try {
+        rfb = new RFB($("screen"), ws.href, { credentials, wsProtocols: ["binary"] });
+      } catch {
+        showLogin("Could not start the viewer. Reopen it from the Quetzal panel and try again.");
+        return;
+      }
+      active = rfb;
+      rfb.scaleViewport = fit.checked;
+      rfb.viewOnly = viewOnly.checked;
+      login.hidden = $("hint").hidden = true;
+      controls.hidden = false;
+      $("disconnect").disabled = false;
+      status.textContent = "Connecting…";
+      let failure;
+      rfb.addEventListener("desktopname", event => {
+        $("desktop-name").textContent = event.detail.name ? ` · ${event.detail.name}` : "";
+      });
+      rfb.addEventListener("connect", () => {
+        connected = true;
+        updateCad();
+        status.textContent = "Connected";
+        rfb.focus();
+      });
+      rfb.addEventListener("credentialsrequired", () => {
+        failure = "This VNC server requires credentials other than the session password.";
+        rfb.disconnect();
+      });
+      rfb.addEventListener("securityfailure", () => {
+        failure = "VNC authentication failed. Copy the current VNC password from the panel and try again.";
+      });
+      rfb.addEventListener("disconnect", event => {
+        showLogin(failure || (event.detail.clean ? "Disconnected" : "Could not reach the session or the connection was lost. If retrying fails, reopen the viewer from the Quetzal panel."));
+      });
+    });
+    password.disabled = $("connect").disabled = false;
+    status.textContent = "Ready to connect";
+  } catch {
+    status.textContent = "Could not load the viewer. Reopen it from the Quetzal panel and try again.";
+  }
+</script>
+</body>
+</html>

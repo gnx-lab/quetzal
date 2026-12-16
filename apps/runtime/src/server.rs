@@ -28,6 +28,9 @@ use tokio_tungstenite::tungstenite::client::IntoClientRequest;
 use tokio_tungstenite::tungstenite::Message as TungMsg;
 use tracing::{info, warn};
 
+#[path = "viewer.rs"]
+mod viewer;
+
 struct IdleTrack {
     last_bytes: u64,
     last_active: Instant,
@@ -39,6 +42,7 @@ struct AppState {
     idle_freeze_min: u64,
     proxies: Mutex<HashMap<String, SessionProxy>>,
     idle: Mutex<HashMap<String, IdleTrack>>,
+    viewer_grants: Mutex<viewer::Grants>,
 }
 
 impl AppState {
@@ -985,6 +989,7 @@ pub async fn serve(
         idle_freeze_min,
         proxies: Mutex::new(HashMap::new()),
         idle: Mutex::new(HashMap::new()),
+        viewer_grants: Mutex::new(viewer::Grants::default()),
     });
 
     if cfg.builtin_proxy {
@@ -1081,6 +1086,7 @@ pub async fn serve(
         .route("/sessions/{name}/cdp", get(cdp_ws_root))
         .route("/sessions/{name}/cdp/devtools/{*rest}", get(cdp_ws_subpath))
         .route("/sessions/{name}/cdp/{*rest}", get(cdp_http_subpath))
+        .merge(viewer::routes())
         .with_state(state);
 
     let listener = TcpListener::bind(listen)
