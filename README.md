@@ -1,69 +1,54 @@
 # <img src="docs/local/logo.png" width="38" alt=""> Quetzal
 
-**Automatiza tareas web sin ceder el control del entorno.** Quetzal ejecuta cada sesión en una microVM aislada, aplica su política de salida y permite que una persona autorizada tome el control del mismo escritorio, sin reiniciar la tarea.
+**Ejecuta tareas web en entornos separados sin ceder el control.** Cada sesión tiene su propia microVM, disco y política de salida. El agente trabaja por API, MCP o CDP; un operador autorizado puede intervenir en el mismo escritorio sin reiniciar la tarea.
 
-[Sitio de Quetzal](https://mayas-alas.github.io/quetzal/) · [Documentación](docs/README.md) · [Capacidades y prioridades](docs/architecture.md)
+[Descargar Quetzal](https://github.com/mayas-alas/quetzal/releases/latest) · [Recorrido visual](https://mayas-alas.github.io/quetzal/) · [Documentación](docs/README.md) · [Contribuir](CONTRIBUITE.md)
 
-Para ver Project 360° sin conexión, abre `docs/local/index.html` desde una copia del repositorio.
+![Panel de Quetzal en escritorio, con la lista de sesiones junto al detalle de la sesión seleccionada](docs/local/screenshots/app-desktop.png)
 
-| Tu objetivo | Punto de partida |
+*Panel de Quetzal en una instalación de prueba de beta.7.* [Vista móvil del panel](docs/local/screenshots/app-mobile.png) · [Vistas de la documentación](docs/README.md#vistas-del-sitio)
+
+## Empieza por tu objetivo
+
+| Si quieres… | Sigue este recorrido |
 | --- | --- |
-| Aislar cuentas o proyectos web | [Crear una sesión en Linux con KVM](apps/runtime/README.md#primera-sesión) |
-| Compartir el escritorio de esa microVM | [Publicar el visor privado y comprobar la conexión](apps/runtime/README.md#compartir-una-sesión-con-otra-persona) |
-| Automatizar desde tu equipo | [SDK de Python](sdk/python/README.md), [Go](sdk/go/README.md) o [MCP](apps/runtime/README.md#automatizar-y-revisar) |
-| Llevar un servicio privado a otro dispositivo | [Conectar un servicio entre redes](apps/access/README.md#otra-red-con-clientes-fungi) |
+| Alojar una sesión y abrir su escritorio | [Instala el anfitrión](apps/runtime/README.md#instalar-sin-conexión) y crea tu [primera sesión](apps/runtime/README.md#primera-sesión). El anfitrión requiere Linux x86_64 con KVM. |
+| Operar un anfitrión que ya existe | Usa el paquete cliente de tu sistema y [conéctate a la API](apps/runtime/README.md#automatizar-y-revisar). No necesitas KVM en el cliente. |
+| Dar acceso a otra persona, sin compartir la API | [Comparte solo el escritorio](apps/runtime/README.md#compartir-una-sesión-con-otra-persona) con un dispositivo autorizado, y retira el acceso sin detener la tarea. |
+| Conectar una aplicación privada sin usar microVM | Configura [Access](apps/access/README.md#conectar-dos-dispositivos). Publica una entrada de servicio, no un equipo ni una subred completos. |
+| Integrar Quetzal en tus herramientas | Usa el [SDK de Python](sdk/python/README.md), el [SDK de Go](sdk/go/README.md) o el [MCP de control](apps/runtime/README.md#automatizar-y-revisar). |
 
 ## Usar el paquete sin conexión
 
-[Construye el instalable localmente](CONTRIBUITE.md#construir-los-paquetes) o usa un paquete ya verificado de [Releases](https://github.com/mayas-alas/quetzal/releases). No necesitas GitHub Actions para construir, verificar ni instalar.
-
-1. Elige un solo archivo `gnxbox-vVERSION-PLATFORM.tar.gz` para `linux-x86_64`, `linux-arm64` o `macos-arm64`, o `gnxbox-vVERSION-windows-x86_64.zip` para Windows.
-2. Antes de extraerlo, compara su SHA-256 con el archivo `ARCHIVO.sha256` de la misma ejecución, obtenido de una fuente de confianza. Usa `sha256sum -c ARCHIVO.sha256` en Linux, `shasum -a 256 -c ARCHIVO.sha256` en macOS o `Get-FileHash ARCHIVO -Algorithm SHA256` en PowerShell. Si difiere, detente.
-3. Extrae todo y abre una terminal en la carpeta de `gnxbox`. Prueba `./gnxbox --help` o `.\gnxbox.exe --help` en Windows. Usa ese prefijo en los ejemplos que empiezan por `gnxbox`. Conserva al lado `libexec/` con sus auxiliares y `libexec/SHA256SUMS.txt`. Si falta un componente, vuelve a extraer el paquete verificado: el programa no lo descarga.
-
-| Paquete | Qué funciona sin descargar componentes en destino |
+| Paquete | Qué puede hacer |
 | --- | --- |
-| Linux x86_64 | Cliente y [anfitrión KVM](apps/runtime/README.md#instalar-sin-conexión). Incluye el entorno de microVM, la imagen de navegador e `install.sh`; requiere KVM y herramientas del sistema preinstaladas. |
-| Linux ARM64, macOS ARM64 y Windows x86_64 | Cliente de control y acceso privado, con los auxiliares incluidos. No alojan una microVM ni incluyen su imagen. |
+| Linux x86_64 (`.tar.gz`) | Anfitrión y cliente. Incluye la imagen de navegador, el entorno de microVM y `install.sh`; el equipo debe tener KVM, systemd y las herramientas del sistema preparadas. |
+| Linux ARM64, macOS ARM64 (`.tar.gz`) y Windows x86_64 (`.zip`) | Cliente de control y acceso privado. No alojan sesiones ni incluyen su imagen. |
 
-Instalar sin internet no vuelve offline un sitio público ni sustituye la conexión entre los dispositivos autorizados.
+1. En [Releases](https://github.com/mayas-alas/quetzal/releases/latest), descarga `gnxbox-vVERSION-PLATFORM` para tu sistema y su archivo `.sha256`. Verifica el hash de una fuente de confianza **antes** de extraer. Si no coincide, detente.
+   - Linux: `sha256sum -c ARCHIVO.sha256`.
+   - macOS: `shasum -a 256 -c ARCHIVO.sha256`.
+   - Windows (PowerShell): `Get-FileHash ARCHIVO -Algorithm SHA256` y compara con el archivo `.sha256`.
+2. Extrae el paquete completo. `./gnxbox --help` o `.\gnxbox.exe --help` en PowerShell comprueban el punto de entrada. Mantén `libexec/` junto al ejecutable.
+3. Solo para el anfitrión: sigue la [guía de instalación](apps/runtime/README.md#instalar-sin-conexión) y abre el panel en la URL que imprime el instalador.
 
-## Componentes
+Instalar sin descargar componentes en destino no vuelve offline un sitio web externo ni sustituye la conectividad entre dispositivos autorizados. También puedes [construir los paquetes](CONTRIBUITE.md#construir-los-paquetes) sin depender de GitHub Actions.
 
-- `apps/runtime/`: ejecución de sesiones, políticas, API, MCP y panel.
-- `apps/access/`: acceso privado a servicios entre dispositivos autorizados.
-- `sdk/`: clientes reutilizables de la API en Go y Python.
-- [`workflows/`](workflows/README.md): integraciones operativas agrupadas por dominio y capacidad.
-- `scripts/`: preparación, instalación y empaquetado local.
+## Responsabilidades
 
-## Compartir una sesión
+| Componente | Se encarga de | No se encarga de |
+| --- | --- | --- |
+| [Runtime](apps/runtime/README.md) | Sesiones, política de salida, API, MCP y panel | Dar acceso a todo el host a un operador del escritorio |
+| [Access](apps/access/README.md) | Abrir servicios publicados para dispositivos autorizados | Cambiar la política de salida de una sesión |
+| [SDK](sdk/python/README.md) y [workflows](workflows/README.md) | Operar la API y orquestar decisiones | Imponer una segunda frontera de seguridad |
+| [Documentación](docs/README.md) | Guías, arquitectura y evidencia de aceptación | Instalar o ejecutar el producto. El sitio se despliega por separado |
 
-Con una sesión `envios` activa y [el acceso privado configurado en ambos equipos](apps/access/README.md#conectar-dos-dispositivos):
+Para revisar el alcance de las pruebas, consulta las [decisiones de arquitectura](docs/architecture.md), la [prueba de Ask en beta.7](docs/evidence/ask-beta.7.md) y el [mapa de beta.8](docs/beta.8.md).
 
-```sh
-# Anfitrión: deja el proceso activo y comunica el nombre generado.
-gnxbox share-novnc envios
+## Desarrollo
 
-# Cliente: sustituye SERVICIO por ese nombre y oficina por el alias del host.
-gnxbox access novnc SERVICIO@oficina
-```
-
-Abre la URL local e introduce la contraseña VNC por separado. El anfitrión retira la publicación con Ctrl+C. La API, MCP y CDP siguen fuera de este servicio.
-
-## Compilar y probar
-
-```sh
-# Host. Los comandos desde la raíz siguen siendo compatibles.
-cargo test --locked
-cargo clippy --locked --all-targets
-cargo build --release --locked
-
-# Acceso. Crate y lockfile independientes; requiere protoc.
-cargo test --locked --manifest-path apps/access/Cargo.toml
-```
-
-Consulta [qué verificar](CONTRIBUITE.md#qué-verifica-ci) antes de distribuir.
+Usa el [flujo de contribución](CONTRIBUITE.md) para abrir un PR. Antes de distribuir, consulta [qué verifica CI](CONTRIBUITE.md#qué-verifica-ci) y [qué debe pasar en un anfitrión real](CONTRIBUITE.md#aceptación-del-visor-antes-de-mover-latest).
 
 ## Licencia
 
-Quetzal se distribuye bajo [MIT](LICENSE-MIT) o [Apache-2.0](LICENSE-APACHE). Consulta las [referencias y avisos de terceros](docs/referencias.md).
+[MIT](LICENSE-MIT) o [Apache-2.0](LICENSE-APACHE). Consulta las [referencias y avisos de terceros](docs/referencias.md).

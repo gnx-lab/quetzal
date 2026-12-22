@@ -1,26 +1,34 @@
-# Domain approval
+# Aprobación temporal por dominio
 
-This lab workflow demonstrates Quetzal's built-in ask mode. It is not an independent security boundary or a production policy.
+Este workflow de laboratorio muestra cómo decidir solicitudes del modo Ask de Quetzal. El proxy del anfitrión aplica el resultado; el runner no constituye una frontera de seguridad independiente ni una política de producción.
 
-Run it from the repository root with Python 3.10+ and an authorized [Gnxbox host](../../../apps/runtime/README.md) with KVM, the built-in proxy, and an installed browser template:
+## Ejecutar en una sesión de laboratorio
+
+Necesitas Python 3.10+, un [anfitrión autorizado con KVM](../../../apps/runtime/README.md), el proxy integrado y una plantilla de navegador instalada. Desde la raíz:
 
 ```sh
 python -m pip install -e sdk/python
-# Set GNXBOX_API_TOKEN securely in your environment before running.
+# Configura GNXBOX_API_TOKEN de forma segura antes de ejecutar.
 python workflows/egress-control/domain-approval/run.py \
   --allow-host www.wikipedia.org --allow-host upload.wikimedia.org
 ```
 
-The API defaults to `http://127.0.0.1:18085`. Set `GNXBOX_URL` or pass `--url` if needed; use a local, forwarded, or otherwise secured connection. The runner creates a new, randomly named session with an empty persistent allowlist and ask mode enabled. Use its noVNC URL (or open the session from the host panel) and navigate from the blank page. A name conflict fails rather than reusing the session. Press **Ctrl+C** to stop the session. API errors terminate the runner visibly, and the runner attempts to stop the session it created. Its disk remains on the host for explicit cleanup.
+El runner usa `http://127.0.0.1:18085` por defecto. Define `GNXBOX_URL` o usa `--url` para otro anfitrión. Usa una conexión local, reenviada por un túnel de confianza o con HTTPS.
 
-Each `--allow-host` names one exact hostname, case-insensitive and with an optional trailing dot. Use punycode for internationalized names; wildcards, URLs, ports, and IP addresses are not accepted. The runner sends `allow_once` for a listed host and `deny` for anything else. It adds no permanent allow rules. A site that needs more hosts may not render fully.
+1. El runner crea una sesión nueva, con nombre aleatorio, modo Ask y lista persistente vacía. Si el nombre ya existe, falla en lugar de reusar una sesión.
+2. Abre el escritorio desde el panel o usa la URL del visor que imprime. Desde la página en blanco, navega a un destino de prueba y observa la decisión en la terminal.
+3. Pulsa **Ctrl+C** al acabar. Si la API devuelve un error, el runner lo muestra e intenta detener su sesión. Conserva el disco para limpieza explícita en el anfitrión.
 
-The proxy groups pending connections by host. Despite its name, `allow_once` releases the pending group and temporarily approves that host for **300 seconds**. It is not limited to a single connection or to the port displayed on the request. Other proxy and runtime restrictions still apply.
+## Qué aprueba el runner
 
-## Offline tests
+Cada `--allow-host` nombra un host exacto; no distingue mayúsculas y admite un punto final. Usa punycode para nombres internacionalizados. No acepta comodines, URL, puertos ni direcciones IP. Envía `allow_once` para los nombres indicados y `deny` para los demás, sin añadir reglas permanentes. Un sitio que use otros hosts puede mostrarse incompleto.
+
+`allow_once` libera las solicitudes pendientes de ese nombre y lo permite por **300 segundos**, no una sola conexión ni solo el puerto que aparece en la solicitud. Siguen vigentes las demás restricciones del anfitrión.
+
+## Cómo verificarlo
 
 ```sh
 python -m unittest discover -s workflows/egress-control/domain-approval -p 'test_*.py'
 ```
 
-The tests exercise exact-host decisions, the SDK error path, and refusal to reuse a session. They do not require a network, KVM, or live credentials and do not establish live proxy enforcement.
+Estos tests sin red comprueban el nombre exacto, un error de API y el rechazo de reutilización de sesión. Para la prueba real y sus límites, consulta [Ask en beta.7](../../../docs/evidence/ask-beta.7.md).

@@ -1,10 +1,25 @@
 # Quetzal Runtime
 
-`gnxbox` ejecuta una sesión de navegador por microVM y permite que un agente y una persona trabajen en el mismo escritorio. El host requiere Linux x86_64 con KVM. En Linux ARM64, macOS ARM64 y Windows x86_64 solo se ejecuta el cliente.
+Runtime ejecuta una sesión de navegador por microVM. Controla el ciclo de vida, aplica la política de salida y permite que un agente y una persona trabajen en el mismo escritorio. El anfitrión requiere **Linux x86_64 con KVM**. En Linux ARM64, macOS ARM64 y Windows x86_64 se usa el cliente, no el anfitrión.
+
+[Instalar](#instalar-sin-conexión) · [Primera sesión](#primera-sesión) · [Compartir el escritorio](#compartir-una-sesión-con-otra-persona) · [Automatizar](#automatizar-y-revisar)
+
+## Vistas del panel
+
+![Panel de Runtime con la lista de sesiones y las acciones de la sesión seleccionada](../../docs/local/screenshots/app-desktop.png)
+
+<details>
+<summary>Ver el panel en móvil</summary>
+
+<img src="../../docs/local/screenshots/app-mobile.png" alt="Panel web de Runtime en móvil, con estado y sesión seleccionada" width="390">
+
+</details>
+
+Capturas de beta.7 con una sesión de laboratorio. La vista móvil es el mismo panel web, no un cliente nativo.
 
 ## Primera sesión
 
-[Instala el anfitrión sin conexión](#instalar-sin-conexión). Usa en la terminal los mismos permisos, directorio de sesiones y variables de red que en el servicio systemd.
+[Instala el anfitrión sin conexión](#instalar-sin-conexión). Ten a mano la URL del panel y el token de administración, sin incluirlos en registros ni capturas. Si usas la CLI directamente en el anfitrión, usa los mismos permisos, directorio de sesiones y variables de red que el servicio systemd.
 
 ```sh
 gnxbox doctor

@@ -1,6 +1,14 @@
-# Servicios privados con gnxbox access
+# Quetzal Access
 
-`gnxbox access` abre un servicio remoto en un puerto local. Usa gRPC para comunicarse con el daemon de Fungi, que gestiona identidad, permisos y transporte.
+Abre **un servicio privado concreto** en un puerto local de un dispositivo autorizado. El anfitrión publica la entrada y autoriza al cliente; el cliente usa la dirección local que recibe. No es una VPN de dispositivo, no publica todo el anfitrión y no cambia la política de salida de una microVM.
+
+| Quiero abrir… | Recorrido |
+| --- | --- |
+| El escritorio de una sesión en ejecución | [Compartir el visor de Quetzal](#abrir-una-sesión-novnc-de-quetzal). El token de administración se queda en el anfitrión. |
+| Una aplicación HTTP que ya existe | [Publicar una entrada HTTP](#abrir-otro-servicio-de-fungi). No requiere Runtime ni KVM. |
+| Un servicio desde otra red | [Preparar y comprobar la ruta activa](#otra-red-con-clientes-fungi). La receta no sustituye una prueba entre dos redes físicas. |
+
+Usa los comandos tal como aparecen en esta guía. Los detalles de implementación y los nombres de dependencias se documentan en [referencias técnicas](../../docs/referencias.md).
 
 ## Conectar dos dispositivos
 

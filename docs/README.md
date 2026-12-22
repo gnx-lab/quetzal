@@ -1,11 +1,26 @@
 # Documentación de Quetzal
 
+Empieza por el [sitio público](https://mayas-alas.github.io/quetzal/) para entender el producto, o sigue las guías de este repositorio para instalarlo y operarlo. El sitio y los instalables se publican por separado.
+
 - [Arquitectura y límites](architecture.md): qué decide cada componente y qué evidencia respalda sus capacidades.
 - [Instalar e iniciar una sesión](../apps/runtime/README.md#primera-sesión) · [Acceso privado](../apps/access/README.md) · [Descargas](https://github.com/mayas-alas/quetzal/releases/latest).
 - [Project 360° en Markdown](PRODUCT-360.md) · [Sistema visual](DESIGN-SYSTEM.md) · [Alcance candidato de beta.8](beta.8.md).
 - [Referencias y avisos de terceros](referencias.md).
 - [Prueba de Ask en beta.7](evidence/ask-beta.7.md): denegación, permiso temporal y expiración en el laboratorio KVM.
 - [Revisión técnica histórica](evidence/TECHNICAL-REVIEW.md) y [fuentes](evidence/REPOSITORY-SOURCES.md): registro congelado de beta.6, no un estado actualizado del proyecto.
+
+## Vistas del sitio
+
+![Project 360° en escritorio: índice lateral, presentación de Quetzal y mapa conceptual de ejecución](local/screenshots/docs-desktop.png)
+
+<details>
+<summary>Ver la documentación en móvil</summary>
+
+<img src="local/screenshots/docs-mobile.png" alt="Project 360° en móvil con navegación por capítulos" width="390">
+
+</details>
+
+Capturas del sitio público en Chromium a 1440 × 960 y 390 × 844. El [panel de la aplicación](../apps/runtime/README.md#vistas-del-panel) tiene sus propias capturas. Estas imágenes viven en el repositorio y no forman parte del despliegue de Pages.
 
 ## Abrir el sitio en local
 
