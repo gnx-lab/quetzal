@@ -1,0 +1,381 @@
+{
+  "brand": {
+    "name": "Quetzal",
+    "category": "Governed edge infrastructure",
+    "headline": "Own the execution.",
+    "subhead": "Give AI and human operators a place to work, a network they can govern and a state they can keep. On infrastructure you operate.",
+    "positioning": "The execution environment is the product. The browser is the first workload.",
+    "promise": "Run with autonomy. Retain authority."
+  },
+  "chapters": [
+    [
+      "overview",
+      "Overview"
+    ],
+    [
+      "capabilities",
+      "Capabilities"
+    ],
+    [
+      "architecture",
+      "Architecture"
+    ],
+    [
+      "vpn",
+      "VPN & edge"
+    ],
+    [
+      "scenarios",
+      "Use cases"
+    ],
+    [
+      "delivery",
+      "Deployment"
+    ],
+    [
+      "trust",
+      "Evidence"
+    ],
+    [
+      "frontier",
+      "Roadmap"
+    ],
+    [
+      "pilot",
+      "Pilot"
+    ]
+  ],
+  "highlights": [
+    [
+      "01",
+      "Control the environment",
+      "Separate task, account and project state in dedicated sessions."
+    ],
+    [
+      "02",
+      "Govern the connection",
+      "Put outbound policy at the host boundary, not only in the automation logic."
+    ],
+    [
+      "03",
+      "Keep a human in reach",
+      "Intervene in the same desktop when the workflow needs a decision."
+    ],
+    [
+      "04",
+      "Connect only what matters",
+      "Publish a specific service through a VPN-style connection with device trust."
+    ],
+    [
+      "05",
+      "Preserve the work",
+      "Keep disks, capture checkpoints and manage idle execution."
+    ],
+    [
+      "06",
+      "Choose the edge",
+      "Run on a prepared self-hosted system; operate from supported clients."
+    ]
+  ],
+  "features": [
+    {
+      "category": "Execution",
+      "name": "Dedicated execution",
+      "description": "A separate microVM, disk and network for each session.",
+      "benefit": "Reduce shared execution state.",
+      "status": "Implemented",
+      "source": "apps/runtime/README.md"
+    },
+    {
+      "category": "Execution",
+      "name": "Browser workspace",
+      "description": "A packaged graphical browser workload, ready for web tasks.",
+      "benefit": "Start with a practical workload, not an empty VM.",
+      "status": "Implemented",
+      "source": "apps/runtime/templates/chromium/template.json"
+    },
+    {
+      "category": "Execution",
+      "name": "Persistent sessions",
+      "description": "Stop and restart a session with its existing disk.",
+      "benefit": "Keep task context between runs.",
+      "status": "Implemented",
+      "source": "apps/runtime/src/session.rs"
+    },
+    {
+      "category": "Execution",
+      "name": "Checkpoints & recovery",
+      "description": "Capture memory and disk; restore replaces the current disk.",
+      "benefit": "Recover a known state rather than rebuild it.",
+      "status": "Implemented",
+      "source": "apps/runtime/README.md"
+    },
+    {
+      "category": "Execution",
+      "name": "Idle resource control",
+      "description": "Configured network-idle freeze and subsequent thaw.",
+      "benefit": "Release compute when the workflow is quiet.",
+      "status": "Implemented",
+      "source": "docs/architecture.md"
+    },
+    {
+      "category": "Governance",
+      "name": "Per-session egress",
+      "description": "Host firewall and proxy enforce configured outbound policy.",
+      "benefit": "Define where each session can connect.",
+      "status": "Implemented",
+      "source": "apps/runtime/src/net.rs"
+    },
+    {
+      "category": "Governance",
+      "name": "Time-bound approvals",
+      "description": "Exact-host exception for 300 seconds, not one connection.",
+      "benefit": "Handle a dependency without adding a permanent allow rule.",
+      "status": "Implemented",
+      "source": "apps/runtime/src/proxy.rs#L207-L259"
+    },
+    {
+      "category": "Governance",
+      "name": "Activity inspection",
+      "description": "Session activity history, diagnostics and selected event records.",
+      "benefit": "Make investigation and troubleshooting more practical.",
+      "status": "Implemented",
+      "source": "apps/runtime/src/audit.rs"
+    },
+    {
+      "category": "Connectivity",
+      "name": "Service-scoped VPN",
+      "description": "Authorized devices open published services through local endpoints.",
+      "benefit": "Reach a selected service without publishing the whole host.",
+      "status": "Implemented",
+      "source": "apps/access/README.md"
+    },
+    {
+      "category": "Connectivity",
+      "name": "Revocable desktop sharing",
+      "description": "Temporarily publish the active session desktop; withdraw the publication.",
+      "benefit": "Collaborate without including administrative interfaces in the share.",
+      "status": "Implemented",
+      "source": "apps/runtime/src/share.rs"
+    },
+    {
+      "category": "Connectivity",
+      "name": "Direct transport",
+      "description": "A direct QUIC round trip is documented on Windows–WSL.",
+      "benefit": "Demonstrate a viable transport path; physical networks still need testing.",
+      "status": "Reported proof",
+      "source": "docs/architecture.md"
+    },
+    {
+      "category": "Interaction",
+      "name": "Live human intervention",
+      "description": "Authorized same-origin viewer; separate desktop password.",
+      "benefit": "Work on the same active desktop when automation needs help.",
+      "status": "Implemented",
+      "source": "apps/runtime/src/viewer.rs"
+    },
+    {
+      "category": "Integration",
+      "name": "Automation interfaces",
+      "description": "Authenticated HTTP control, MCP, browser control and Go/Python SDKs.",
+      "benefit": "Connect existing tools instead of replacing your stack.",
+      "status": "Implemented",
+      "source": "apps/runtime/README.md"
+    },
+    {
+      "category": "Integration",
+      "name": "Domain-to-session routing",
+      "description": "Select a session by domain without granting egress permission.",
+      "benefit": "Organize tasks by account or destination.",
+      "status": "Implemented",
+      "source": "apps/runtime/src/mux.rs"
+    },
+    {
+      "category": "Delivery",
+      "name": "Offline-ready packages",
+      "description": "Four published platform packages; only Linux x86_64 is a host.",
+      "benefit": "Choose where the workload runs and prepare delivery in advance.",
+      "status": "Published",
+      "source": "README.md"
+    }
+  ],
+  "layers": [
+    {
+      "id": "interfaces",
+      "name": "01 / Interaction",
+      "title": "One environment. Multiple ways to operate.",
+      "body": "Agents use the authenticated control interface; operators use a browser-based remote desktop. SDKs support integration with existing software.",
+      "boundary": "An administrative credential is not a per-user role. Viewer authorization and desktop authentication are separate.",
+      "source": "apps/runtime/README.md"
+    },
+    {
+      "id": "control",
+      "name": "02 / Control",
+      "title": "Explicit lifecycle and policy decisions.",
+      "body": "The control layer provisions, starts, stops, inspects and restores sessions, and assigns outbound policy. Domain routing selects the execution context.",
+      "boundary": "Routing is not permission. Privileged host operations and identity scopes require additional hardening for multi-tenant use.",
+      "source": "apps/runtime/src/server.rs"
+    },
+    {
+      "id": "execution",
+      "name": "03 / Execution",
+      "title": "Separate compute, state and network.",
+      "body": "Each session runs a microVM with its own disk and virtual network. A packaged graphical browser is the initial workload. Snapshots and idle controls manage its state.",
+      "boundary": "Host requires Linux x86_64 with KVM. Isolation and recovery require live acceptance on the intended host.",
+      "source": "apps/runtime/src/session.rs"
+    },
+    {
+      "id": "policy",
+      "name": "04 / Network policy",
+      "title": "Make the exit a governed decision.",
+      "body": "Host firewall rules and a proxy constrain session egress. An exact-host approval lasts five minutes and adds no persistent permission when used in temporary mode.",
+      "boundary": "Policy depends on host configuration and mode. Existing streams and expiry must be tested separately.",
+      "source": "apps/runtime/src/proxy.rs#L207-L259"
+    },
+    {
+      "id": "connectivity",
+      "name": "05 / Connectivity",
+      "title": "Publish a service, not the whole host.",
+      "body": "A trusted peer opens a local endpoint for a published service. The connectivity layer can operate independently of the execution layer.",
+      "boundary": "Service-scoped VPN is a commercial descriptor, not a full-device VPN or a subnet-routing claim.",
+      "source": "apps/access/README.md"
+    }
+  ],
+  "vpn_scenarios": [
+    {
+      "title": "Remote desktop",
+      "left": "Authorized operator",
+      "right": "Session desktop",
+      "path": "Local endpoint → trusted connection → desktop",
+      "body": "Share the running desktop without including the administrative API or automation interfaces in the publication. Withdraw the share without stopping the task.",
+      "limit": "Separate desktop password required. Live remote acceptance remains pending."
+    },
+    {
+      "title": "Edge service",
+      "left": "Trusted device",
+      "right": "Internal application",
+      "path": "Local endpoint → trusted connection → published service",
+      "body": "Expose a selected internal web service through an authorized local endpoint. This can operate without the execution runtime.",
+      "limit": "A reachable peer path or configured relay is needed; cross-network validation remains pending."
+    },
+    {
+      "title": "Session egress",
+      "left": "Isolated workload",
+      "right": "Allowed destination",
+      "path": "Session network → host policy → approved destination",
+      "body": "The workload uses its own outbound policy; a new destination can trigger an approval decision in Ask mode.",
+      "limit": "Egress is separate from the service access path. This is a policy illustration, not live telemetry."
+    }
+  ],
+  "cases": [
+    {
+      "index": "01",
+      "name": "AI infrastructure",
+      "buyer": "Platform engineering / agent builders",
+      "problem": "Browser agents share environments or lose task context when an exception occurs.",
+      "approach": "Run a web task in its own session; constrain egress; intervene in the same desktop.",
+      "measure": "Task completion, recovery time, policy outcomes.",
+      "scope": "Current browser workload"
+    },
+    {
+      "index": "02",
+      "name": "Security engineering",
+      "buyer": "Security architects / automation owners",
+      "problem": "Automation can reach destinations outside the intended workflow.",
+      "approach": "Define egress, demonstrate a denial and a time-bound approval, inspect session events.",
+      "measure": "Unauthorized destination test results, approval expiry, evidence quality.",
+      "scope": "Controlled pilot"
+    },
+    {
+      "index": "03",
+      "name": "Digital operations",
+      "buyer": "Operations / workflow integrators",
+      "problem": "Interactive exceptions interrupt a task and force operators to recreate context.",
+      "approach": "Use a dedicated workspace with authorized human intervention and checkpoint recovery.",
+      "measure": "Exception handling time, task success, operator effort.",
+      "scope": "Current browser workload"
+    },
+    {
+      "index": "04",
+      "name": "Edge & self-hosting",
+      "buyer": "Infrastructure teams / managed service providers",
+      "problem": "Teams want selected services and execution environments on infrastructure they own.",
+      "approach": "Prepare packages offline, run a local KVM host, connect through supported clients.",
+      "measure": "Installation success, remote path, resource profile, service withdrawal.",
+      "scope": "Cross-network proof pending"
+    }
+  ],
+  "proof": [
+    {
+      "label": "Published",
+      "title": "Four platform packages",
+      "body": "The current release has one host-capable package and three client-only packages. The project checked all nine published files against the verified distribution set."
+    },
+    {
+      "label": "Observed in review",
+      "title": "Successful PR check",
+      "body": "PR #10 CI completed successfully. The reviewed merge commit differs from the release tag; no run was returned for that exact merge SHA."
+    },
+    {
+      "label": "Reported by project",
+      "title": "Direct transport round trip",
+      "body": "Windows ↔ WSL: rejection before trust, successful HTTP over direct QUIC and loss of access after withdrawal. One physical host, not two networks."
+    },
+    {
+      "label": "Project acceptance",
+      "title": "KVM install and upgrade",
+      "body": "The project tested a clean offline installation and an upgrade from beta.6 in a KVM lab. Both ran two noVNC desktops through the panel port. This did not validate physical networks, mobile clients, all egress controls, or production readiness."
+    }
+  ],
+  "roadmap": [
+    {
+      "stage": "01 / Now",
+      "title": "Make the beta repeatable",
+      "body": "Verify two-session isolation, outbound deny/expiry, desktop grants, package provenance and failure recovery.",
+      "gate": "Exact package + KVM acceptance + negative tests",
+      "status": "Priority"
+    },
+    {
+      "stage": "02 / Next",
+      "title": "Validate the distributed edge",
+      "body": "Repeat on independent physical networks; exercise direct and relay paths, withdrawal, client reconnect and a mobile feasibility pilot.",
+      "gate": "Recorded path, refusal before trust, withdrawal and reconnect",
+      "status": "Proposed"
+    },
+    {
+      "stage": "03 / Explore",
+      "title": "Expand the workload contract",
+      "body": "Explore other AI workloads, disconnected edge operations, cryptographic agility and blockchain administration only against defined boundaries.",
+      "gate": "Workload-specific isolation, state and policy proof",
+      "status": "Exploratory"
+    }
+  ],
+  "pilot": [
+    [
+      "01",
+      "Frame the workflow",
+      "Choose a non-critical web workflow, a prepared host, a responsible operator and the allowed destinations."
+    ],
+    [
+      "02",
+      "Prove the controls",
+      "Test two sessions, deny a destination, approve for five minutes, intervene, withdraw access and verify recovery."
+    ],
+    [
+      "03",
+      "Measure the outcome",
+      "Collect task success, exception recovery time, policy outcomes, resource footprint and installation effort."
+    ],
+    [
+      "04",
+      "Decide the next gate",
+      "Compare against agreed thresholds; resolve security, identity, lifecycle and transport gaps before broadening."
+    ]
+  ],
+  "commercial": {
+    "cta": "Propose an early-access pilot",
+    "note": "Invitation concept only. No public enrollment, pricing, capacity limit, SLA or launch date is asserted.",
+    "offer": "A focused technical evaluation, not a production rollout.",
+    "pitch_es": "Quetzal es infraestructura edge de ejecución gobernada para agentes de IA y operadores. Separa el entorno de trabajo, las decisiones de red, el acceso privado por servicio y el estado operativo, en infraestructura autogestionada. La primera carga es un espacio de trabajo de navegador; otras cargas dependen de pruebas equivalentes."
+  }
+}

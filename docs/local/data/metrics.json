@@ -1,0 +1,74 @@
+{
+  "files": 70,
+  "tracked_blob_bytes": 975889,
+  "rust_files": 21,
+  "rust_bytes": 275943,
+  "sampled_files": 14,
+  "sampled_physical_lines": 5852,
+  "area": {
+    "Raíz": [
+      9,
+      51915
+    ],
+    "CI": [
+      2,
+      4770
+    ],
+    "Access": [
+      4,
+      145185
+    ],
+    "Runtime": [
+      31,
+      355055
+    ],
+    "Runtime · vendor": [
+      2,
+      270564
+    ],
+    "Documentación visual": [
+      5,
+      100438
+    ],
+    "Build / instalación": [
+      3,
+      16810
+    ],
+    "SDK": [
+      8,
+      21664
+    ],
+    "Workflows": [
+      6,
+      9488
+    ]
+  },
+  "extensions": {
+    "(sin extensión)": 4,
+    ".yml": 2,
+    ".md": 10,
+    ".lock": 2,
+    ".toml": 4,
+    ".rs": 21,
+    ".service": 2,
+    ".example": 1,
+    ".html": 4,
+    ".txt": 1,
+    ".js": 1,
+    ".sh": 4,
+    ".json": 2,
+    ".css": 1,
+    ".svg": 1,
+    ".py": 7,
+    ".go": 2,
+    ".mod": 1
+  },
+  "findings_by_priority": {
+    "P0": 5,
+    "P1": 4,
+    "P2": 1
+  },
+  "latest_binary_bytes": 653725564,
+  "release_count_sample": 5,
+  "maturity_score_equal_weight": 2.5
+}

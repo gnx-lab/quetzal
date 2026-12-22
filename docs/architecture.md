@@ -2,7 +2,7 @@
 
 **Versión de referencia: `0.1.0-beta.7`.** Quetzal separa dónde se ejecuta una tarea, a qué destinos puede salir la sesión y quién puede intervenir. Chromium es la primera carga de trabajo, no la definición del producto.
 
-[Mapa interactivo](architecture.html) · [Presentación de producto](quetzal.html). Los HTML funcionan sin conexión; usa ← → para cambiar de capítulo o **Pantalla completa**.
+[Mapa interactivo](local/architecture.html) · [Presentación de producto](local/quetzal.html). Los HTML funcionan sin conexión; usa ← → para cambiar de capítulo o **Pantalla completa**.
 
 ## Qué decide cada parte
 

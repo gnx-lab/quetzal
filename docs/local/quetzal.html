@@ -68,7 +68,7 @@ header { border-bottom: 1px solid var(--line); }
 body { --gutter: clamp(1rem, 5vw, 4rem); }
 .brand, .controls, .position { display: flex; align-items: center; gap: .6rem; }
 .brand { font-weight: 750; }
-.brand svg { width: 2rem; height: 2rem; flex: none; }
+.brand img { width: 2rem; height: 2rem; flex: none; }
 .version { margin-inline-start: .3rem; color: var(--brand); font-size: .75rem; font-weight: 500; }
 button {
   min-height: 2.75rem;
@@ -222,23 +222,7 @@ nav .bar { padding-bottom: max(.4rem, env(safe-area-inset-bottom)); }
 <header>
   <div class="bar">
     <div class="brand">
-      <svg viewBox="0 0 144 144" aria-hidden="true">
-        <defs>
-          <linearGradient id="quetzal-left" x2="100%" y2="75%"><stop stop-color="#8a73f8"/><stop offset="1" stop-color="#244697"/></linearGradient>
-          <linearGradient id="quetzal-right" x1="100%" x2="0" y2="75%"><stop stop-color="#51e5ad"/><stop offset="1" stop-color="#007992"/></linearGradient>
-          <linearGradient id="quetzal-tail" x2="75%" y2="100%"><stop stop-color="#244b96"/><stop offset="1" stop-color="#25b79f"/></linearGradient>
-          <linearGradient id="quetzal-chest" x2="35%" y2="100%"><stop stop-color="#ff795f"/><stop offset="1" stop-color="#bf276c"/></linearGradient>
-          <linearGradient id="quetzal-crest" x2="70%" y2="95%"><stop stop-color="#baff8e"/><stop offset=".48" stop-color="#36d59b"/><stop offset="1" stop-color="#007c8a"/></linearGradient>
-          <linearGradient id="quetzal-bill" x2="50%" y2="100%"><stop stop-color="#fff29c"/><stop offset="1" stop-color="#efa43a"/></linearGradient>
-        </defs>
-        <path fill="url(#quetzal-tail)" d="m62 96 12 7-9 19-16 13 10-26Zm18 6 10-8 5 19 14 16-16-5Z"/>
-        <path fill="url(#quetzal-left)" d="M8 44h30l28 18 8 22-24-7-22-17H20Zm10 22h8l25 18 21 6-7 14-23-12Z"/>
-        <path fill="url(#quetzal-right)" d="M136 38h-30L78 56l-8 22 24-7 22-17h8Zm-10 22h-8L93 78l-21 6 7 14 23-12Z"/>
-        <path fill="url(#quetzal-chest)" d="m72 55 19 21-5 22-14 17-14-17-5-22Z"/>
-        <path fill="url(#quetzal-crest)" d="M47 47c2-15 12-26 25-33l-2 8 12-7-2 8c11 4 17 12 17 23l-8 25-17-8-17 8Z"/>
-        <path fill="#113951" d="m54 44 14 5-8 4Zm36-2-14 7 8 3Z"/>
-        <path fill="url(#quetzal-bill)" d="m72 49 8 9-8 11-8-11Z"/>
-      </svg>
+      <img src="logo.png" width="32" height="32" alt="">
       Quetzal <span class="version">v0.1.0-beta.7</span>
     </div>
     <button type="button" id="fullscreen" hidden>Pantalla completa</button>
@@ -431,7 +415,7 @@ nav .bar { padding-bottom: max(.4rem, env(safe-area-inset-bottom)); }
       </div>
       <div class="conditions">
         <p><strong>Paquetes cliente de Quetzal:</strong> Linux x86_64, Linux ARM64, macOS ARM64 y Windows x86_64. Instalar el paquete sin conexión no elimina la conectividad necesaria para los sitios remotos o entre pares.</p>
-        <p class="sources"><a href="../apps/runtime/README.md">Guía de Runtime</a> · <a href="../apps/access/README.md">Guía de Access</a> · <a href="../workflows/egress-control/domain-approval/README.md">Laboratorio de aprobación</a></p>
+        <p class="sources"><a href="https://github.com/mayas-alas/quetzal/blob/main/apps/runtime/README.md">Guía de Runtime</a> · <a href="https://github.com/mayas-alas/quetzal/blob/main/apps/access/README.md">Guía de Access</a> · <a href="https://github.com/mayas-alas/quetzal/blob/main/workflows/egress-control/domain-approval/README.md">Laboratorio de aprobación</a></p>
       </div>
     </div>
   </section>
@@ -477,7 +461,7 @@ nav .bar { padding-bottom: max(.4rem, env(safe-area-inset-bottom)); }
           <p>Instala Fungi en el cliente, verifica los ID y autoriza el equipo en el anfitrión que publica. Con <code>gnxbox share-novnc</code> activo, conecta el servicio por nombre (<code>fungi service connect SERVICIO@oficina</code>) y abre <code>/vnc.html</code> en el puerto local asignado. <code>gnxbox access novnc</code> es el atajo que imprime la URL del visor. La contraseña VNC viaja por separado.</p>
           <p>Fuera de la LAN, QUIC directo requiere una ruta UDP alcanzable. Si no es viable, una retransmisión configurada puede dar acceso por otra ruta. Comprueba el transporte efectivo: que el visor abra no demuestra QUIC directo.</p>
           <p><strong>Comprobado en el enlace virtual Windows–WSL de un mismo equipo:</strong> Fungi 0.8.1 rechazó al cliente sin confianza. Tras autorizarlo, <code>panel@nas</code> (entrada <code>web</code>) respondió HTTP 200 por QUIC directo y dejó de ser accesible al retirar la publicación. Esa prueba fue con el servicio HTTP de ejemplo, no con noVNC por una WAN física.</p>
-          <p><a href="../apps/access/README.md#otra-red-con-clientes-fungi">Seguir la receta para otra red con clientes Fungi</a></p>
+          <p><a href="https://github.com/mayas-alas/quetzal/blob/main/apps/access/README.md#otra-red-con-clientes-fungi">Seguir la receta para otra red con clientes Fungi</a></p>
         </article>
         <article>
           <h3>Android · piloto de cliente</h3>

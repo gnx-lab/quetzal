@@ -1,0 +1,9 @@
+{
+  "version": "0.1.0-beta.7",
+  "packages": [
+    {"platform": "linux-x86_64", "bytes": 594334983},
+    {"platform": "linux-arm64", "bytes": 20218224},
+    {"platform": "macos-arm64", "bytes": 18646750},
+    {"platform": "windows-x86_64", "bytes": 20534244}
+  ]
+}

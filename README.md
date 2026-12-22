@@ -1,10 +1,10 @@
-# <img src="docs/quetzal.svg" width="38" alt=""> Quetzal
+# <img src="docs/local/logo.png" width="38" alt=""> Quetzal
 
 **Automatiza tareas web sin ceder el control del entorno.** Quetzal ejecuta cada sesión en una microVM aislada, aplica su política de salida y permite que una persona autorizada tome el control del mismo escritorio, sin reiniciar la tarea.
 
-[Pitch y casos de uso](docs/quetzal.html) · [Arquitectura interactiva](docs/architecture.html) · [Capacidades y prioridades](docs/architecture.md)
+[Documentación](docs/README.md) · [Capacidades y prioridades](docs/architecture.md)
 
-Descarga cualquiera de las dos presentaciones HTML y ábrela sin conexión. Usa ← → para avanzar o retroceder.
+Para ver Project 360° sin conexión, abre `docs/local/index.html` desde una copia del repositorio.
 
 | Tu objetivo | Punto de partida |
 | --- | --- |

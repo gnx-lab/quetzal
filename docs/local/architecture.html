@@ -60,7 +60,7 @@ kbd {padding:.1em .32em;border:1px solid var(--line);border-radius:.25rem}
 .mastrow {padding:.8rem 0 .55rem}
 .lockup {min-width:0}
 .brand {display:flex;align-items:center;gap:.45rem;color:inherit;text-decoration:none;font-size:1.25rem;font-weight:760;letter-spacing:-.04em}
-.brand svg {width:2rem;height:2rem;flex:none}
+.brand img {width:2rem;height:2rem;flex:none}
 h1,.tag,.kicker,.stamp,.counter,.rail b {font:.76rem/1.35 var(--mono);letter-spacing:.08em;text-transform:uppercase}
 h1 {color:var(--muted);border-left:1px solid var(--line);padding-left:.8rem}
 .controls {gap:.4rem}
@@ -177,23 +177,7 @@ h2 {max-width:22ch;font:500 clamp(2rem,5.1vw,4.45rem)/1.01 var(--display);letter
   <div class="wrap">
     <div class="mastrow">
       <div class="lockup">
-        <a class="brand" href="#mapa"><svg viewBox="0 0 144 144" aria-hidden="true" focusable="false">
-          <defs>
-            <linearGradient id="quetzal-left" x2="100%" y2="75%"><stop stop-color="#8a73f8"/><stop offset="1" stop-color="#244697"/></linearGradient>
-            <linearGradient id="quetzal-right" x1="100%" x2="0" y2="75%"><stop stop-color="#51e5ad"/><stop offset="1" stop-color="#007992"/></linearGradient>
-            <linearGradient id="quetzal-tail" x2="75%" y2="100%"><stop stop-color="#244b96"/><stop offset="1" stop-color="#25b79f"/></linearGradient>
-            <linearGradient id="quetzal-chest" x2="35%" y2="100%"><stop stop-color="#ff795f"/><stop offset="1" stop-color="#bf276c"/></linearGradient>
-            <linearGradient id="quetzal-crest" x2="70%" y2="95%"><stop stop-color="#baff8e"/><stop offset=".48" stop-color="#36d59b"/><stop offset="1" stop-color="#007c8a"/></linearGradient>
-            <linearGradient id="quetzal-bill" x2="50%" y2="100%"><stop stop-color="#fff29c"/><stop offset="1" stop-color="#efa43a"/></linearGradient>
-          </defs>
-          <path fill="url(#quetzal-tail)" d="m62 96 12 7-9 19-16 13 10-26Zm18 6 10-8 5 19 14 16-16-5Z"/>
-          <path fill="url(#quetzal-left)" d="M8 44h30l28 18 8 22-24-7-22-17H20Zm10 22h8l25 18 21 6-7 14-23-12Z"/>
-          <path fill="url(#quetzal-right)" d="M136 38h-30L78 56l-8 22 24-7 22-17h8Zm-10 22h-8L93 78l-21 6 7 14 23-12Z"/>
-          <path fill="url(#quetzal-chest)" d="m72 55 19 21-5 22-14 17-14-17-5-22Z"/>
-          <path fill="url(#quetzal-crest)" d="M47 47c2-15 12-26 25-33l-2 8 12-7-2 8c11 4 17 12 17 23l-8 25-17-8-17 8Z"/>
-          <path fill="#113951" d="m54 44 14 5-8 4Zm36-2-14 7 8 3Z"/>
-          <path fill="url(#quetzal-bill)" d="m72 49 8 9-8 11-8-11Z"/>
-        </svg>Quetzal</a>
+        <a class="brand" href="#mapa"><img src="logo.png" width="32" height="32" alt="">Quetzal</a>
         <h1>Mapa de decisiones</h1>
       </div>
       <div class="controls" id="controles" hidden>
@@ -363,7 +347,7 @@ h2 {max-width:22ch;font:500 clamp(2rem,5.1vw,4.45rem)/1.01 var(--display);letter
     <section id="actividad" tabindex="-1" class="evidence" aria-label="Evidencia operativa">
       <p class="tag gold">Qué observar</p><p><code>gnxbox inspect</code>, una descarga que aparezca en el <code>diff</code> de una sola sesión y un historial de acciones atribuible a esa sesión. La auditoría es evidencia operativa local, no certificación de cumplimiento.</p>
     </section>
-    <p class="refs"><a href="../apps/runtime/README.md#primera-sesión">Primera sesión</a><a href="../apps/runtime/README.md#automatizar-y-revisar">Inspección, capturas y auditoría</a></p>
+    <p class="refs"><a href="https://github.com/mayas-alas/quetzal/blob/main/apps/runtime/README.md#primera-sesión">Primera sesión</a><a href="https://github.com/mayas-alas/quetzal/blob/main/apps/runtime/README.md#automatizar-y-revisar">Inspección, capturas y auditoría</a></p>
   </article>
 
   <article id="dominios" class="chapter" aria-labelledby="titulo-dominios">
@@ -384,7 +368,7 @@ h2 {max-width:22ch;font:500 clamp(2rem,5.1vw,4.45rem)/1.01 var(--display);letter
       </section>
       <section class="panel"><p class="tag gold">Aceptación del laboratorio</p><h3>Permitir, denegar, expirar</h3><p>En KVM, crea la sesión de laboratorio sin permisos persistentes. Verifica que el host exacto listado abre, que otro host se deniega y que una nueva conexión al primero vuelve a pedir permiso al expirar. Comprueba que no se añadió ninguna regla permanente.</p></section>
     </div>
-    <p class="refs"><a href="../workflows/egress-control/domain-approval/README.md">Laboratorio y pruebas sin conexión</a><a href="../apps/runtime/README.md#automatizar-y-revisar">Rutas y API de permisos</a></p>
+    <p class="refs"><a href="https://github.com/mayas-alas/quetzal/blob/main/workflows/egress-control/domain-approval/README.md">Laboratorio y pruebas sin conexión</a><a href="https://github.com/mayas-alas/quetzal/blob/main/apps/runtime/README.md#automatizar-y-revisar">Rutas y API de permisos</a></p>
   </article>
 
   <article id="agentes" class="chapter" aria-labelledby="titulo-agentes">
@@ -419,7 +403,7 @@ h2 {max-width:22ch;font:500 clamp(2rem,5.1vw,4.45rem)/1.01 var(--display);letter
       <p class="note">La matriz describe qué da cada vía, no roles globales. Un mismo operador puede recibir credenciales o accesos por separado.</p>
     </section>
     <div class="evidence"><p class="tag gold">Qué comprobar</p><p>Una herramienta autenticada lista e inspecciona por la API; sin token, se rechaza el control. Contrasta la sesión que usa el agente con su <a href="#actividad">inspección e historial</a>.</p></div>
-    <p class="refs"><a href="../sdk/go/README.md">SDK Go</a><a href="../sdk/python/README.md">SDK Python</a><a href="../apps/runtime/README.md#automatizar-y-revisar">MCP y CDP</a></p>
+    <p class="refs"><a href="https://github.com/mayas-alas/quetzal/blob/main/sdk/go/README.md">SDK Go</a><a href="https://github.com/mayas-alas/quetzal/blob/main/sdk/python/README.md">SDK Python</a><a href="https://github.com/mayas-alas/quetzal/blob/main/apps/runtime/README.md#automatizar-y-revisar">MCP y CDP</a></p>
   </article>
 
   <article id="acceso" class="chapter" aria-labelledby="titulo-acceso">
@@ -604,7 +588,7 @@ h2 {max-width:22ch;font:500 clamp(2rem,5.1vw,4.45rem)/1.01 var(--display);letter
       </figure>
       <p class="note"><strong>Android ARM64:</strong> el <a href="https://github.com/enbop/fungi/releases/tag/v0.8.1">lanzamiento oficial de Fungi v0.8.1</a> incluye <code>fungi-android-aarch64.tar.gz</code> con su CLI nativo <code>libfungi.so</code>, no un APK. Quetzal no distribuye un cliente Android ni ha validado este flujo en un teléfono. El piloto debe comprobar que el daemon sigue activo y que se puede abrir, reconectar y retirar el servicio entre Wi-Fi y datos móviles.</p>
     </section>
-    <p class="refs"><a href="../apps/runtime/README.md#compartir-una-sesión-con-otra-persona">Publicar, comprobar QUIC y retirar</a><a href="../apps/access/README.md#abrir-otro-servicio-de-fungi">Abrir otro servicio sin Runtime</a><a href="../apps/access/README.md#otra-red-con-clientes-fungi">Receta Windows, otra red y piloto Android</a></p>
+    <p class="refs"><a href="https://github.com/mayas-alas/quetzal/blob/main/apps/runtime/README.md#compartir-una-sesión-con-otra-persona">Publicar, comprobar QUIC y retirar</a><a href="https://github.com/mayas-alas/quetzal/blob/main/apps/access/README.md#abrir-otro-servicio-de-fungi">Abrir otro servicio sin Runtime</a><a href="https://github.com/mayas-alas/quetzal/blob/main/apps/access/README.md#otra-red-con-clientes-fungi">Receta Windows, otra red y piloto Android</a></p>
   </article>
 
   <article id="entrega" class="chapter" aria-labelledby="titulo-entrega">
@@ -676,7 +660,7 @@ h2 {max-width:22ch;font:500 clamp(2rem,5.1vw,4.45rem)/1.01 var(--display);letter
         <p><strong>Entre pares:</strong> la <a href="#otra-red">prueba Windows ↔ WSL</a> demuestra apertura y retirada en un enlace virtual; queda por repetirlo entre redes físicas y, por separado, en Android. Registra el rechazo sin confianza, la ruta con tráfico y la retirada sin detener el Runtime si compartías noVNC.</p>
       </div></div>
     </section>
-    <p class="refs"><a href="../README.md#usar-el-paquete-sin-conexión">Verificar y usar el paquete</a><a href="../CONTRIBUITE.md#aceptación-del-visor-antes-de-mover-latest">Aceptación de la entrega</a></p>
+    <p class="refs"><a href="https://github.com/mayas-alas/quetzal/blob/main/README.md#usar-el-paquete-sin-conexión">Verificar y usar el paquete</a><a href="https://github.com/mayas-alas/quetzal/blob/main/CONTRIBUITE.md#aceptación-del-visor-antes-de-mover-latest">Aceptación de la entrega</a></p>
   </article>
 
   <article id="prioridades" class="chapter proposals" aria-labelledby="titulo-prioridades">
@@ -691,7 +675,7 @@ h2 {max-width:22ch;font:500 clamp(2rem,5.1vw,4.45rem)/1.01 var(--display);letter
       <li><div><span class="tag gold">P2 · Propuesta</span><h3>Probar Access en un teléfono</h3></div><p>Después del caso entre redes, reutilizar el CLI Android de Fungi para medir si el daemon y el puerto local se mantienen al cambiar de red. Exigir apertura, reconexión y retirada observadas; no presupone un APK ni portar el Runtime.</p></li>
       <li><div><span class="tag gold">P3 · Propuesta</span><h3>Evaluar otra carga</h3></div><p>Considerarla solo si preserva arranque, aislamiento de red y estado, y una entrada de intervención delimitada. No se anuncia una nueva carga ni un catálogo de workflows.</p></li>
     </ol>
-    <p class="refs"><a href="architecture.md">Resumen ejecutivo-técnico</a><a href="quetzal.html">Presentación de producto</a><a href="../CONTRIBUITE.md#qué-verifica-ci">Alcance de las verificaciones de CI</a></p>
+    <p class="refs"><a href="https://github.com/mayas-alas/quetzal/blob/main/docs/architecture.md">Resumen ejecutivo-técnico</a><a href="quetzal.html">Presentación de producto</a><a href="https://github.com/mayas-alas/quetzal/blob/main/CONTRIBUITE.md#qué-verifica-ci">Alcance de las verificaciones de CI</a></p>
   </article>
 </main>
 <footer class="footer wrap">
