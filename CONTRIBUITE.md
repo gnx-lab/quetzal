@@ -1,13 +1,44 @@
 # Contribuir a Quetzal
 
-`main` integra los cambios revisados. Los tags identifican las entregas. Crea una rama corta por cambio, por ejemplo `feat/novnc`, `fix/timeout` o `docs/architecture`.
+## Flujo de ramas
+
+Usa [GitHub Flow](https://docs.github.com/es/get-started/using-github/github-flow): **`main` es la única rama permanente**, una rama corta por cambio y un PR hacia `main`. No usamos `develop` ni ramas permanentes por versión. Los tags identifican las entregas, no las ramas de trabajo.
+
+| Prefijo | Cuándo usarlo | Ejemplo |
+| --- | --- | --- |
+| `feat/` | Capacidad nueva | `feat/session-presets` |
+| `fix/` | Corrección o reversión de una regresión | `fix/viewer-timeout` |
+| `docs/` | Documentación y sitio | `docs/host-guide` |
+| `refactor/`, `perf/`, `test/` | Reorganización, rendimiento o pruebas, respectivamente | `test/ask-expiry` |
+| `ci/`, `chore/` | Automatización o mantenimiento | `chore/lean-branch-workflow` |
+| `release/` | Preparación temporal de una entrega aprobada | `release/0.1.0-beta.8` |
+
+Salvo `release/`, usa un nombre corto en minúsculas con números y guiones. En `release/` usa la versión completa, sin `v`. CI valida los nombres de las ramas **de este repositorio** en los PR a `main`; las ramas de forks están exentas.
+
+### Abrir, integrar y limpiar un cambio
+
+Desde un árbol de trabajo limpio, parte de la última revisión remota de `main`:
 
 ```sh
-git fetch origin
-git switch --no-track -c feat/novnc origin/main
+git fetch --prune origin
+git switch --no-track -c fix/viewer-timeout origin/main
 ```
 
-Ejecuta los checks locales antes de abrir un PR a `main`. Fusionar o subir un tag no publica archivos por sí solo.
+1. Haz un cambio por PR. Ejecuta los checks que cubren lo que cambió y abre un PR a `main` con el objetivo, el alcance y los resultados. Usa un borrador mientras falte trabajo.
+2. Resuelve el feedback y actualiza la rama si `main` avanzó. GitHub exige PR y **Release ready** en verde contra la base vigente; no hagas push directo ni reescribas `main`. Integra con **Squash and merge**: el título del PR queda como título del commit.
+3. GitHub borra la rama remota al integrar. En local, vuelve a `main`, sincroniza solo por avance rápido y poda las referencias de ramas remotas eliminadas:
+
+   ```sh
+   git switch main
+   git pull --ff-only --prune origin main
+   git branch -d fix/viewer-timeout
+   ```
+
+   Después de un squash, `git branch -d` puede rechazar la eliminación aunque el PR esté integrado. Antes de forzarla, comprueba que el PR está fusionado y que el commit local coincide con el último commit incluido en ese PR. Conserva ramas con cambios no integrados o abiertas en otro árbol de trabajo.
+
+### Preparar una entrega
+
+Abre `release/<versión>` solo al cerrar el alcance; para la próxima beta, consulta [el mapa de beta.8](docs/beta.8.md). Sube la versión de ambos crates y sus lockfiles mediante PR. Construye y prueba los paquetes desde la revisión aprobada de `main` y, después de [la aceptación en host](#aceptación-del-visor-antes-de-mover-latest), etiqueta **ese commit** con `v<versión>` y publica esos mismos archivos. Fusionar, etiquetar y publicar son pasos distintos. La documentación en Pages se entrega aparte y no cambia `Latest`.
 
 ## Qué verifica CI
 
