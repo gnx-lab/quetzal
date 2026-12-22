@@ -14,7 +14,7 @@
 
 ## 2. Visual tokens
 
-CSS custom properties in [`local/src/style.css`](local/src/style.css) are the implementation reference. Both themes share the same layout. The app opens in light mode regardless of system theme. Dark is opt-in for the current page session.
+[`local/brand.css`](local/brand.css) defines the shared palette, typography and timing. Project 360° embeds it and opens in light mode; its dark toggle applies to the current page session. The two Spanish presentations load the same sheet and follow the system theme. Each page owns only its layout and controls.
 
 **Soft Mineral / Luminous Signal** — quiet, natural surfaces with localized energy. The light palette keeps its existing identity; the dark palette moves from blue-black to green-neutral graphite. High-energy tones are reserved for primary actions, focus and illustrative network flow.
 
@@ -30,7 +30,7 @@ CSS custom properties in [`local/src/style.css`](local/src/style.css) are the im
 | Edge signal / action | `#BCE875` | `#C5ED91` | Primary action |
 | Luminous mint | `#008A78` | `#78E7D3` | Flow, focus and tiny signal markers |
 | Governance / amber | `#8A6029` | `#E2BD8A` | Policy and caveats |
-| Connectivity / sky | `#126F89` | `#A0D1E5` | VPN and network capability |
+| Connectivity / sky | `#126F89` | `#A0D1E5` | Private access and network capabilities |
 | Interaction / iris | `#765A89` | `#D0BDE0` | Operator interaction |
 | Integration / slate blue | `#4D648E` | `#B4C5ED` | SDK and control integration |
 | Delivery / olive | `#626F36` | `#C5D39D` | Packaging and distribution |
@@ -63,7 +63,8 @@ Easing: `cubic-bezier(.2,.75,.25,1)`. Use the same timing tokens rather than one
 ## 5. Components and implementation ownership
 
 - `local/src/index.template.html`: semantic structure, editorial content, topology SVG, accessible controls and slots.
-- `local/src/style.css`: theme tokens, typography, responsive layout, components, motion and print rules.
+- `local/brand.css`: shared light and dark tokens for all three presentations.
+- `local/src/style.css`: Project 360° layout, components, motion and print rules.
 - `local/src/app.js`: interactions, chapter state, history, keyboard, capability filters, diagram state, preferences and copy fallback.
 - `local/data/product.json`: feature portfolio, highlights, architecture contracts, scenarios, market fit, proof and roadmap.
 - `local/build.py`: standard-library renderer of `local/index.html` and `PRODUCT-360.md`. Published release metadata and historical source references are separate inputs.

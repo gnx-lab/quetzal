@@ -3,6 +3,8 @@
 - [Arquitectura y límites](architecture.md): qué decide cada componente y qué evidencia respalda sus capacidades.
 - [Instalar e iniciar una sesión](../apps/runtime/README.md#primera-sesión) · [Acceso privado](../apps/access/README.md) · [Descargas](https://github.com/mayas-alas/quetzal/releases/latest).
 - [Project 360° en Markdown](PRODUCT-360.md) · [Sistema visual](DESIGN-SYSTEM.md) · [Alcance candidato de beta.8](beta.8.md).
+- [Referencias y avisos de terceros](referencias.md).
+- [Prueba de Ask en beta.7](evidence/ask-beta.7.md): denegación, permiso temporal y expiración en el laboratorio KVM.
 - [Revisión técnica histórica](evidence/TECHNICAL-REVIEW.md) y [fuentes](evidence/REPOSITORY-SOURCES.md): registro congelado de beta.6, no un estado actualizado del proyecto.
 
 ## Abrir el sitio en local
@@ -29,4 +31,4 @@ python docs/local/build.py --check
 
 El generador usa la biblioteca estándar de Python 3.9+ y actualiza `local/index.html` y `PRODUCT-360.md`. No toca el runtime, los instalables ni la configuración del host.
 
-El [workflow de Pages](../.github/workflows/docs-pages.yml) valida los PR y, tras fusionar a `main`, despliega solo las páginas públicas y el logo. No copia scripts, datos fuente ni anexos a Pages. Para la primera publicación, un administrador debe seleccionar **Settings → Pages → Build and deployment → GitHub Actions**. La URL pública se confirma en la salida del despliegue.
+El [workflow de Pages](../.github/workflows/docs-pages.yml) valida los PR y publica en [mayas-alas.github.io/quetzal](https://mayas-alas.github.io/quetzal/) tras fusionar a `main`. Solo despliega las páginas públicas, el logo y la hoja de estilo compartida; no copia scripts Python, datos fuente ni anexos.

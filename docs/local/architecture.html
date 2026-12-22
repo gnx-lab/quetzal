@@ -1,50 +1,17 @@
 <!doctype html>
-<html lang="es">
+<html lang="es" class="deck">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Quetzal · Mapa de decisiones</title>
+<link rel="stylesheet" href="brand.css">
 <style>
-/* Tokens de brand.css incrustados para abrir este documento sin conexión. */
-:root {
-  --ink: #10263b;
-  --jade: #006956;
-  --mint: #8ce4cf;
-  --gold: #ffbf66;
-  --line: #cbd6df;
-  --muted: #425b70;
-  --paper: #f5f8fa;
-  --accent: #bf4a32;
-  --display: Georgia, serif;
-  --sans: system-ui, sans-serif;
-  --mono: ui-monospace, Consolas, monospace;
-  --bg: var(--paper);
-  --surface: #fff;
-  --text: var(--ink);
-  --brand: var(--jade);
-  --on-brand: #fff;
-  --signal: #75500f;
-  color-scheme: light;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0d1d29;
-    --surface: #152938;
-    --text: #e4edf3;
-    --muted: #b0c2cf;
-    --line: #405a6c;
-    --brand: var(--mint);
-    --on-brand: var(--ink);
-    --signal: var(--gold);
-    color-scheme: dark;
-  }
-}
 * {box-sizing:border-box}
 [hidden] {display:none}
 html {scroll-padding-top:8.5rem}
 body {margin:0;background:var(--bg);color:var(--text);font:1rem/1.52 var(--sans)}
 a {color:var(--brand);text-underline-offset:.22em}
-a:hover {color:var(--signal)}
+a:hover {color:var(--governance)}
 button {font:inherit;color:inherit}
 :focus-visible {outline:3px solid var(--brand);outline-offset:4px}
 h1,h2,h3,p,figure {margin:0}
@@ -80,12 +47,12 @@ h1 {color:var(--muted);border-left:1px solid var(--line);padding-left:.8rem}
 .chapter + .chapter {border-top:1px solid var(--line)}
 .stage {padding:clamp(1.2rem,3.5vw,2.7rem);border:1px solid var(--line);border-top:3px solid var(--brand);border-radius:.6rem;
   background:linear-gradient(105deg,var(--surface) 50%,color-mix(in srgb,var(--surface),var(--brand) 8%))}
-.chapter.proposals .stage {border-top-color:var(--signal)}
+.chapter.proposals .stage {border-top-color:var(--governance)}
 .stage-top,.figure-head {display:flex;align-items:baseline;justify-content:space-between;gap:.45rem 1rem;flex-wrap:wrap}
 .stage-top {margin-bottom:.72rem}
 .kicker,.tag {font-weight:650;color:var(--brand)}
 .stamp {border:1px solid var(--line);padding:.34rem .5rem;border-radius:.25rem;color:var(--text)}
-.proposals .stamp,.proposals .kicker,.tag.gold {color:var(--signal)}
+.proposals .stamp,.proposals .kicker,.tag.gold {color:var(--governance)}
 h2 {max-width:22ch;font:500 clamp(2rem,5.1vw,4.45rem)/1.01 var(--display);letter-spacing:-.054em;text-wrap:balance}
 .lead {max-width:70ch;margin-top:.85rem;color:var(--muted);font-size:clamp(1rem,1.7vw,1.2rem)}
 .grid {display:grid;gap:.85rem;margin-top:.85rem}
@@ -101,7 +68,7 @@ h2 {max-width:22ch;font:500 clamp(2rem,5.1vw,4.45rem)/1.01 var(--display);letter
 .rail {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem .8rem;border-top:1px solid var(--line);margin-top:.8rem;padding-top:.7rem}
 .rail b {display:block;margin-bottom:.28rem;color:var(--brand)}
 .rail div {font-size:.92rem;color:var(--muted)}
-.evidence {display:grid;grid-template-columns:minmax(7rem,max-content) 1fr;align-items:start;gap:.35rem 1.2rem;margin-top:.85rem;padding:.82rem 1rem;border-left:3px solid var(--signal);background:var(--surface);color:var(--muted)}
+.evidence {display:grid;grid-template-columns:minmax(7rem,max-content) 1fr;align-items:start;gap:.35rem 1.2rem;margin-top:.85rem;padding:.82rem 1rem;border-left:3px solid var(--governance);background:var(--surface);color:var(--muted)}
 .evidence .tag {padding-top:.25rem}
 .evidence p + p {margin-top:.35rem}
 .sequence {display:grid;gap:.55rem;margin:.7rem 0 0;padding:0;list-style:none}
@@ -112,7 +79,7 @@ h2 {max-width:22ch;font:500 clamp(2rem,5.1vw,4.45rem)/1.01 var(--display);letter
 .matrix thead {background:var(--bg)}
 .matrix th {font-weight:650}
 .matrix td {color:var(--muted)}
-.matrix td.focal {border-left:2px solid var(--accent);color:var(--text);font-weight:650}
+.matrix td.focal {border-left:2px solid var(--connectivity);color:var(--text);font-weight:650}
 .refs {display:flex;flex-wrap:wrap;gap:.35rem 1.25rem;margin-top:.85rem;font-size:.9rem}
 .diagram {margin-top:1rem;min-width:0;border-block:1px solid var(--line)}
 .figure-head {padding:.8rem 0}
@@ -126,15 +93,15 @@ h2 {max-width:22ch;font:500 clamp(2rem,5.1vw,4.45rem)/1.01 var(--display);letter
 .block {fill:var(--surface);stroke:var(--muted)}
 .container {fill:color-mix(in srgb,var(--bg),var(--text) 3%);stroke:var(--line)}
 .boundary {fill:color-mix(in srgb,var(--bg),var(--text) 3%);stroke:var(--muted);stroke-dasharray:5 4}
-.focus-box {fill:color-mix(in srgb,var(--surface),var(--accent) 7%);stroke:var(--accent);stroke-width:1.5}
+.focus-box {fill:color-mix(in srgb,var(--surface),var(--connectivity) 7%);stroke:var(--connectivity);stroke-width:1.5}
 .rule {stroke:var(--line)}
 .wire,.lifeline {fill:none;stroke:var(--muted);stroke-width:1.5}
 .lifeline,.optional {stroke-dasharray:5 4}
 .link-wire {stroke:var(--brand);stroke-width:2}
-.focal-wire {stroke:var(--accent);stroke-width:2}
+.focal-wire {stroke:var(--connectivity);stroke-width:2}
 .arrowhead {fill:var(--muted)}
 .arrowhead.brand-head {fill:var(--brand)}
-.arrowhead.focal-head {fill:var(--accent)}
+.arrowhead.focal-head {fill:var(--connectivity)}
 .node-name {font-size:16px;font-weight:650}
 .sub-label {font-size:12px;fill:var(--muted)}
 .eyebrow,.edge-label {font:600 12px var(--mono);letter-spacing:.04em;fill:var(--muted)}
@@ -158,7 +125,7 @@ h2 {max-width:22ch;font:500 clamp(2rem,5.1vw,4.45rem)/1.01 var(--display);letter
   .footer .keyboard {display:none}
 }
 @media print {
-  :root {color-scheme:light;--bg:#fff;--surface:#fff;--text:var(--ink);--muted:#425b70;--line:#cbd6df;--brand:var(--jade);--on-brand:#fff;--signal:#75500f}
+  :root {--bg:#fff;--surface:#fff}
   .wrap {width:100%}
   .masthead,.footer,.skip {display:none}
   .chapter,.chapter[hidden] {display:block;break-after:page;padding:0;border:0}
@@ -204,7 +171,7 @@ h2 {max-width:22ch;font:500 clamp(2rem,5.1vw,4.45rem)/1.01 var(--display);letter
     <div class="stage">
       <div class="stage-top"><p class="kicker">01 / Mapa de decisiones</p><p class="stamp">Versión de referencia · 0.1.0-beta.7</p></div>
       <h2 id="titulo-mapa" tabindex="-1">El Runtime decide. Access conecta.</h2>
-      <p class="lead">Aísla dónde trabaja el agente, controla adónde sale la sesión y permite que otra persona intervenga sin darle el control del host. Chromium es la primera carga de trabajo, no la frontera del producto.</p>
+      <p class="lead">Aísla dónde trabaja el agente, controla adónde sale la sesión y permite que otra persona intervenga sin darle el control del host. El espacio de trabajo de navegador es la primera carga de trabajo, no la frontera del producto.</p>
     </div>
     <figure class="diagram">
       <figcaption class="figure-head" id="alcance-caption"><h3>Dónde termina una sesión</h3><span class="tag">Contención · Runtime</span></figcaption>
@@ -223,8 +190,8 @@ h2 {max-width:22ch;font:500 clamp(2rem,5.1vw,4.45rem)/1.01 var(--display);letter
           <rect class="block" x="492" y="128" width="372" height="80" rx="8"/>
           <text class="node-name" x="116" y="160">Sesión envios</text>
           <text class="node-name" x="512" y="160">Sesión facturas</text>
-          <text class="sub-label" x="116" y="184">MicroVM Firecracker · disco, red y reglas propios</text>
-          <text class="sub-label" x="512" y="184">MicroVM Firecracker · disco, red y reglas propios</text>
+          <text class="sub-label" x="116" y="184">MicroVM · disco, red y reglas propios</text>
+          <text class="sub-label" x="512" y="184">MicroVM · disco, red y reglas propios</text>
         </svg>
       </div>
       <p class="figure-note">Las sesiones son hermanas, no pestañas del mismo navegador. El servicio privado que pueda abrir Access no crea una nueva frontera de salida ni cambia este aislamiento.</p>
@@ -242,21 +209,21 @@ h2 {max-width:22ch;font:500 clamp(2rem,5.1vw,4.45rem)/1.01 var(--display);letter
       <section class="panel" aria-labelledby="plano-acceso">
         <p class="tag">Plano de conectividad privada</p>
         <h3 id="plano-acceso"><a href="#acceso">Access</a> abre un servicio privado</h3>
-        <p>El cliente abre una entrada en loopback. Fungi gestiona la confianza y el transporte. El servicio puede ser un visor noVNC o una aplicación que no usa el Runtime.</p>
+        <p>El cliente abre una entrada en loopback. Access gestiona la confianza entre dispositivos y el transporte. El servicio puede ser un visor de escritorio o una aplicación que no usa el Runtime.</p>
         <div class="rail">
           <div><b>Qué atraviesa</b>Solo el servicio que se publica y se abre.</div>
           <div><b>Qué queda fuera</b>El control del host y las reglas de salida de la microVM.</div>
         </div>
       </section>
     </div>
-    <div class="evidence"><p class="tag gold">Decisión principal</p><p>Conectar un servicio no amplía los permisos de ejecución. <a href="#novnc">El visor privado noVNC</a> ilustra la separación; <a href="#otra-red">Access sin Runtime</a> muestra cómo reutilizarla.</p></div>
+    <div class="evidence"><p class="tag gold">Decisión principal</p><p>Conectar un servicio no amplía los permisos de ejecución. <a href="#novnc">El visor privado</a> ilustra la separación; <a href="#otra-red">Access sin Runtime</a> muestra cómo reutilizarla.</p></div>
   </article>
 
   <article id="sesiones" class="chapter" aria-labelledby="titulo-sesiones">
     <div class="stage">
       <div class="stage-top"><p class="kicker">02 / Runtime</p><p class="stamp">Entregado · prioridad esencial</p></div>
       <h2 id="titulo-sesiones" tabindex="-1">Una sesión, un límite.</h2>
-      <p class="lead">Una microVM Firecracker por sesión, con disco y red propios. Detener la máquina libera recursos de ejecución sin convertir la sesión ni su disco en otra plantilla.</p>
+      <p class="lead">Una microVM por sesión, con disco y red propios. Detener la máquina libera recursos de ejecución sin convertir la sesión ni su disco en otra plantilla.</p>
     </div>
     <figure class="diagram">
       <figcaption class="figure-head" id="ciclo-caption"><h3>Del alta a la parada, con recuperación</h3><span class="tag">Ciclo de vida · una sesión</span></figcaption>
@@ -384,7 +351,7 @@ h2 {max-width:22ch;font:500 clamp(2rem,5.1vw,4.45rem)/1.01 var(--display);letter
         <ul class="sequence"><li><code>GET /sessions</code>Consultar las sesiones del host.</li><li><code>/sessions/{name}/requests · /events</code>Consumir solicitudes o eventos de una sesión.</li></ul>
       </section>
       <section class="panel"><p class="tag">MCP y CDP</p><h3>Administrar no es navegar</h3>
-        <p>El MCP de control (stdio o HTTP autenticado) opera sesiones. CDP acciona Chromium y puede servir a herramientas del agente; el túnel CDP conecta herramientas locales con la sesión elegida.</p>
+        <p>El MCP de control (stdio o HTTP autenticado) opera sesiones. CDP acciona el navegador y puede servir a herramientas del agente; el túnel CDP conecta herramientas locales con la sesión elegida.</p>
         <p><strong>Coste:</strong> son interfaces potentes. En un caso hipotético de atención al cliente, una persona que solo revisa el escritorio no necesita el token del host ni un túnel CDP.</p>
       </section>
     </div>
@@ -395,8 +362,8 @@ h2 {max-width:22ch;font:500 clamp(2rem,5.1vw,4.45rem)/1.01 var(--display);letter
         <thead><tr><th scope="col">Capacidad</th><th scope="col">Control del Runtime</th><th scope="col">Visor privado</th><th scope="col">Servicio privado genérico</th></tr></thead>
         <tbody>
           <tr><th scope="row">Crear, detener, cambiar reglas</th><td>API autenticada o MCP de control</td><td>No incluido</td><td>No incluido</td></tr>
-          <tr><th scope="row">Automatizar Chromium</th><td>CDP de la sesión elegida</td><td>No incluye CDP</td><td>No incluido</td></tr>
-          <tr><th scope="row">Usar el escritorio</th><td>Panel y contraseña VNC</td><td class="focal">noVNC interactivo y contraseña VNC aparte</td><td>No incluido</td></tr>
+          <tr><th scope="row">Automatizar el navegador</th><td>CDP de la sesión elegida</td><td>No incluye CDP</td><td>No incluido</td></tr>
+          <tr><th scope="row">Usar el escritorio</th><td>Panel y contraseña VNC</td><td class="focal">Visor interactivo y contraseña VNC aparte</td><td>No incluido</td></tr>
           <tr><th scope="row">Abrir otra aplicación</th><td>No lo concede el token del Runtime</td><td>No lo concede el visor</td><td>Solo la entrada abierta del par que autoriza al cliente</td></tr>
         </tbody>
       </table>
@@ -414,16 +381,16 @@ h2 {max-width:22ch;font:500 clamp(2rem,5.1vw,4.45rem)/1.01 var(--display);letter
     </div>
     <div class="grid two">
       <section class="panel"><p class="tag">Operador del Runtime</p><h3>Dentro del panel</h3>
-        <p><strong>Open noVNC</strong> usa el mismo origen que el panel y la API, WebSocket incluido. Basta reenviar el panel con WebSocket permitido, no un puerto por sesión.</p>
+        <p>El botón para abrir el visor usa el mismo origen que el panel y la API, WebSocket incluido. Basta reenviar el panel con WebSocket permitido, no un puerto por sesión.</p>
         <p>La autorización del visor no sustituye la contraseña VNC; usa HTTPS o un túnel de confianza fuera del equipo local.</p>
       </section>
       <section id="novnc" tabindex="-1" class="panel" aria-labelledby="titulo-novnc">
         <p class="tag">Otro equipo autorizado</p><h3 id="titulo-novnc">Solo por Access</h3>
         <ul class="sequence"><li><code>gnxbox share-novnc envios</code>El anfitrión publica el puente temporal, no la API, MCP, CDP ni la clave.</li><li><code>gnxbox access novnc SERVICIO@oficina</code>El cliente abre una URL local; la contraseña VNC viaja por separado.</li></ul>
-        <p>Fungi autoriza dispositivos y puede usar QUIC directo cuando la red lo permite. Confirma el transporte activo: también puede usar TCP o retransmisión.</p>
+        <p>Access conecta dispositivos autorizados y puede usar QUIC directo cuando la red lo permite. Confirma el transporte activo: también puede usar TCP o retransmisión.</p>
       </section>
     </div>
-    <div class="evidence"><p class="tag gold">Aceptación</p><div><p><strong>Panel:</strong> abre dos sesiones por un puerto, con contraseñas distintas y sin acceso directo a sus puertos noVNC. Una conexión no autorizada se rechaza; al detener una sesión, la otra sigue visible.</p><p><strong>Access:</strong> con el visor conectado desde el equipo autorizado, retira la publicación con <kbd>Ctrl</kbd>+<kbd>C</kbd> en el host. La conexión se corta sin detener la microVM. <code>service close</code> solo cierra el acceso local del cliente.</p></div></div>
+    <div class="evidence"><p class="tag gold">Aceptación</p><div><p><strong>Panel:</strong> abre dos sesiones por un puerto, con contraseñas distintas y sin acceso directo a sus puertos del visor. Una conexión no autorizada se rechaza; al detener una sesión, la otra sigue visible.</p><p><strong>Access:</strong> con el visor conectado desde el equipo autorizado, retira la publicación con <kbd>Ctrl</kbd>+<kbd>C</kbd> en el host. La conexión se corta sin detener la microVM. <code>service close</code> solo cierra el acceso local del cliente.</p></div></div>
 
     <section id="otra-red" tabindex="-1" aria-labelledby="titulo-otra-red">
       <h3 class="subhead" id="titulo-otra-red">Reutilizar la conexión: abrir una aplicación en otra red</h3>
@@ -432,8 +399,8 @@ h2 {max-width:22ch;font:500 clamp(2rem,5.1vw,4.45rem)/1.01 var(--display);letter
         <figcaption class="figure-head" id="redes-caption"><h3>Dos redes, solo un servicio publicado</h3><span class="tag">Despliegue · Windows y oficina</span></figcaption>
         <div class="graphic" tabindex="0" role="group" aria-labelledby="redes-caption" style="--canvas:1120px">
           <svg viewBox="0 0 1120 420" role="img" aria-labelledby="redes-title redes-desc">
-            <title id="redes-title">Servicio privado de Fungi entre dos redes</title>
-            <desc id="redes-desc">El navegador en Windows usa un puerto de loopback; Fungi cruza las redes como par autorizado por QUIC sobre UDP directo si es alcanzable, o por un relay configurado, y solo entrega TCP a la aplicación local en el Linux de oficina.</desc>
+            <title id="redes-title">Acceso a un servicio privado entre dos redes</title>
+            <desc id="redes-desc">El navegador en Windows usa un puerto de loopback; Access conecta las redes como par autorizado por QUIC sobre UDP directo si es alcanzable, o por un relay configurado, y solo entrega TCP a la aplicación local en el Linux de oficina.</desc>
             <defs>
               <marker id="redes-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
                 <path class="arrowhead" d="M0 0L8 3L0 6Z"/>
@@ -486,9 +453,9 @@ h2 {max-width:22ch;font:500 clamp(2rem,5.1vw,4.45rem)/1.01 var(--display);letter
             <rect class="block" x="84" y="284" width="240" height="52" rx="6"/>
             <rect class="block" x="796" y="284" width="240" height="52" rx="6"/>
             <g class="node-name" text-anchor="middle">
-              <text x="560" y="87">Relay Fungi</text>
-              <text x="204" y="198">Daemon Fungi cliente</text>
-              <text x="916" y="198">Daemon Fungi anfitrión</text>
+              <text x="560" y="87">Relay de acceso</text>
+              <text x="204" y="198">Cliente de Access</text>
+              <text x="916" y="198">Anfitrión de Access</text>
               <text x="204" y="307">Navegador del operador</text>
               <text x="916" y="307">Aplicación HTTP</text>
             </g>
@@ -502,16 +469,16 @@ h2 {max-width:22ch;font:500 clamp(2rem,5.1vw,4.45rem)/1.01 var(--display);letter
             <text class="sub-label" x="560" y="406" text-anchor="middle">No se reenvían el puerto HTTP de la aplicación ni la API del host.</text>
           </svg>
         </div>
-        <p class="figure-note">La línea discontinua entre pares es la alternativa retransmitida, no otro requisito de la ruta directa. Fungi también puede usar TCP directo. El descubrimiento LAN no resuelve el salto entre redes: consulta <code>connection overview --verbose</code> y <code>connection streams --verbose</code> con tráfico activo.</p>
+        <p class="figure-note">La línea discontinua entre pares es la alternativa retransmitida, no otro requisito de la ruta directa. Access también puede usar TCP directo. El descubrimiento LAN no resuelve el salto entre redes: consulta <code>connection overview --verbose</code> y <code>connection streams --verbose</code> con tráfico activo.</p>
       </figure>
-      <div class="evidence"><p class="tag gold">Observado</p><p><strong>Windows ↔ WSL, un mismo equipo físico:</strong> el CLI oficial de Fungi v0.8.1 en Windows abrió <code>panel@nas web</code>, publicado desde Quetzal en WSL. Hubo rechazo sin confianza, HTTP 200 con un stream QUIC directo sin relay y pérdida de acceso al retirar el servicio. Esto no valida un despliegue entre redes físicas ni el recorrido Android.</p></div>
+      <div class="evidence"><p class="tag gold">Observado</p><p><strong>Windows ↔ WSL, un mismo equipo físico:</strong> el cliente de referencia en Windows abrió <code>panel@nas web</code>, publicado desde Quetzal en WSL. Hubo rechazo sin confianza, HTTP 200 con un stream QUIC directo sin relay y pérdida de acceso al retirar el servicio. Esto no valida un despliegue entre redes físicas ni el recorrido Android.</p></div>
 
       <figure class="diagram">
         <figcaption class="figure-head" id="confianza-caption"><h3>La confianza se concede antes de abrir la entrada</h3><span class="tag">Secuencia lógica · no es una captura de red</span></figcaption>
         <p class="note">Antes del intento: verifica los ID por otro canal, guarda el alias del host en el cliente, autoriza al cliente en el host que publica e inicia la entrada. No hace falta confiar en ambos sentidos ni basta con descubrir el par.</p>
         <div class="graphic" tabindex="0" role="group" aria-labelledby="confianza-caption" style="--canvas:1080px">
           <svg viewBox="0 0 1080 588" role="img" aria-labelledby="confianza-title confianza-desc">
-            <title id="confianza-title">Apertura y autorización de una entrada Fungi</title>
+            <title id="confianza-title">Apertura y autorización de una entrada privada</title>
             <desc id="confianza-desc">El CLI solicita abrir la entrada al daemon local; el anfitrión sin autorización o publicación no entrega acceso, y con ambas devuelve una apertura local mediante la que el navegador llega a la aplicación.</desc>
             <defs>
               <marker id="confianza-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
@@ -561,7 +528,7 @@ h2 {max-width:22ch;font:500 clamp(2rem,5.1vw,4.45rem)/1.01 var(--display);letter
               <text x="540" y="260">AUTORIZADO</text>
               <text x="276" y="300">LOOPBACK</text>
               <text x="276" y="340">HTTP LOCAL</text>
-              <text x="540" y="376">TCP POR FUNGI</text>
+              <text x="540" y="376">TCP POR ACCESS</text>
               <text x="804" y="412">TCP :8080</text>
               <text x="540" y="488">SIN ACCESO</text>
               <text x="276" y="532">ERROR</text>
@@ -578,15 +545,15 @@ h2 {max-width:22ch;font:500 clamp(2rem,5.1vw,4.45rem)/1.01 var(--display);letter
             </g>
             <g class="node-name" text-anchor="middle">
               <text x="144" y="68">CLI / navegador</text>
-              <text x="408" y="68">Fungi cliente</text>
-              <text x="672" y="68">Fungi anfitrión</text>
+              <text x="408" y="68">Cliente de Access</text>
+              <text x="672" y="68">Anfitrión de Access</text>
               <text x="936" y="68">Aplicación</text>
             </g>
           </svg>
         </div>
-        <p class="figure-note">Con el CLI de Fungi usa <code>fungi service connect panel@nas web</code>; con el cliente de Quetzal, <code>gnxbox access service open panel@nas --entry web</code>. En ambos casos, abre la dirección local devuelta. Si compartes noVNC, el visor añade su propia autenticación VNC.</p>
+        <p class="figure-note">Con el cliente de Quetzal, abre el servicio con <code>gnxbox access service open panel@nas --entry web</code> y usa la dirección local que devuelve. Si compartes un escritorio, el visor añade su propia autenticación VNC.</p>
       </figure>
-      <p class="note"><strong>Android ARM64:</strong> el <a href="https://github.com/enbop/fungi/releases/tag/v0.8.1">lanzamiento oficial de Fungi v0.8.1</a> incluye <code>fungi-android-aarch64.tar.gz</code> con su CLI nativo <code>libfungi.so</code>, no un APK. Quetzal no distribuye un cliente Android ni ha validado este flujo en un teléfono. El piloto debe comprobar que el daemon sigue activo y que se puede abrir, reconectar y retirar el servicio entre Wi-Fi y datos móviles.</p>
+      <p class="note"><strong>Android ARM64:</strong> Quetzal no distribuye un cliente Android ni ha validado este flujo en un teléfono. Consulta las <a href="https://github.com/mayas-alas/quetzal/blob/main/docs/referencias.md">referencias técnicas</a>. El piloto debe comprobar que el daemon sigue activo y que se puede abrir, reconectar y retirar el servicio entre Wi-Fi y datos móviles.</p>
     </section>
     <p class="refs"><a href="https://github.com/mayas-alas/quetzal/blob/main/apps/runtime/README.md#compartir-una-sesión-con-otra-persona">Publicar, comprobar QUIC y retirar</a><a href="https://github.com/mayas-alas/quetzal/blob/main/apps/access/README.md#abrir-otro-servicio-de-fungi">Abrir otro servicio sin Runtime</a><a href="https://github.com/mayas-alas/quetzal/blob/main/apps/access/README.md#otra-red-con-clientes-fungi">Receta Windows, otra red y piloto Android</a></p>
   </article>
@@ -602,15 +569,15 @@ h2 {max-width:22ch;font:500 clamp(2rem,5.1vw,4.45rem)/1.01 var(--display);letter
         <table class="matrix" aria-label="Plataformas y rol">
           <thead><tr><th scope="col">Plataforma</th><th scope="col">Rol</th></tr></thead>
           <tbody>
-            <tr><th scope="row">Linux x86_64</th><td>Cliente y host. <code>host/</code> incluye Firecracker, kernel e imagen; el equipo aporta KVM, systemd y las herramientas requeridas.</td></tr>
+            <tr><th scope="row">Linux x86_64</th><td>Cliente y host. <code>host/</code> incluye el motor de microVM, el kernel y la imagen; el equipo aporta KVM, systemd y las herramientas requeridas.</td></tr>
             <tr><th scope="row">Linux ARM64 · macOS ARM64 · Windows x86_64</th><td>Cliente de control y Access; sin microVM ni imagen de host.</td></tr>
-            <tr><th scope="row">Android ARM64</th><td>Fuera de la matriz de Quetzal. <a href="#otra-red">CLI oficial de Fungi para un piloto</a>, no APK de Quetzal.</td></tr>
+            <tr><th scope="row">Android ARM64</th><td>Fuera de la matriz de Quetzal. <a href="#otra-red">Piloto pendiente</a>, no APK de Quetzal.</td></tr>
           </tbody>
         </table>
       </section>
       <section class="panel"><p class="tag">Caso hipotético</p><h3>Entorno sin salida a internet</h3>
         <p>Traslada el paquete y el SHA-256 de la misma entrega desde una fuente de confianza. Verifica antes de extraer; en Linux x86_64, <code>install.sh</code> usa <code>host/</code> sin descargar componentes.</p>
-        <p><strong>Límite:</strong> instalar sin internet no da acceso a sitios públicos ni elimina la necesidad de una ruta entre pares de Fungi.</p>
+        <p><strong>Límite:</strong> instalar sin internet no da acceso a sitios públicos ni elimina la necesidad de una ruta entre dispositivos autorizados.</p>
       </section>
     </div>
     <section id="evidencia" tabindex="-1" aria-labelledby="pruebas-caption">
@@ -657,7 +624,7 @@ h2 {max-width:22ch;font:500 clamp(2rem,5.1vw,4.45rem)/1.01 var(--display);letter
       </figure>
       <div class="evidence"><p class="tag gold">Aceptación real</p><div>
         <p><strong>Host:</strong> en KVM sin internet, verifica e instala el paquete candidato, ejecuta <code>gnxbox doctor</code>, arranca dos sesiones, prueba la <a href="#dominios">salida</a> y la <a href="#novnc">aceptación del visor</a>. Repite la apertura de los dos visores tras actualizar desde la versión anterior.</p>
-        <p><strong>Entre pares:</strong> la <a href="#otra-red">prueba Windows ↔ WSL</a> demuestra apertura y retirada en un enlace virtual; queda por repetirlo entre redes físicas y, por separado, en Android. Registra el rechazo sin confianza, la ruta con tráfico y la retirada sin detener el Runtime si compartías noVNC.</p>
+        <p><strong>Entre pares:</strong> la <a href="#otra-red">prueba Windows ↔ WSL</a> demuestra apertura y retirada en un enlace virtual; queda por repetirlo entre redes físicas y, por separado, en Android. Registra el rechazo sin confianza, la ruta con tráfico y la retirada sin detener el Runtime si compartías el escritorio.</p>
       </div></div>
     </section>
     <p class="refs"><a href="https://github.com/mayas-alas/quetzal/blob/main/README.md#usar-el-paquete-sin-conexión">Verificar y usar el paquete</a><a href="https://github.com/mayas-alas/quetzal/blob/main/CONTRIBUITE.md#aceptación-del-visor-antes-de-mover-latest">Aceptación de la entrega</a></p>
@@ -672,7 +639,7 @@ h2 {max-width:22ch;font:500 clamp(2rem,5.1vw,4.45rem)/1.01 var(--display);letter
     <ol class="priority">
       <li><div><span class="tag">P0 · Entregado</span><h3>Preservar los límites existentes</h3></div><p>Sesiones aisladas, salida por sesión, API y SDK, intervención revocable y paquetes locales. El alcance aceptado de cada paquete depende de la <a href="#evidencia">evidencia del entorno probado</a>.</p></li>
       <li><div><span class="tag gold">P1 · Propuesta</span><h3>Hacer repetible la operación</h3></div><p>Repetir la aceptación en KVM y el caso entre redes con clientes ya disponibles. Antes de ampliar el laboratorio Ask, demostrar denegación, expiración y un fallo de API visible, sin permisos permanentes.</p></li>
-      <li><div><span class="tag gold">P2 · Propuesta</span><h3>Probar Access en un teléfono</h3></div><p>Después del caso entre redes, reutilizar el CLI Android de Fungi para medir si el daemon y el puerto local se mantienen al cambiar de red. Exigir apertura, reconexión y retirada observadas; no presupone un APK ni portar el Runtime.</p></li>
+      <li><div><span class="tag gold">P2 · Propuesta</span><h3>Probar Access en un teléfono</h3></div><p>Después del caso entre redes, evaluar un cliente de referencia en Android para medir si el daemon y el puerto local se mantienen al cambiar de red. Exigir apertura, reconexión y retirada observadas; no presupone un APK ni portar el Runtime.</p></li>
       <li><div><span class="tag gold">P3 · Propuesta</span><h3>Evaluar otra carga</h3></div><p>Considerarla solo si preserva arranque, aislamiento de red y estado, y una entrada de intervención delimitada. No se anuncia una nueva carga ni un catálogo de workflows.</p></li>
     </ol>
     <p class="refs"><a href="https://github.com/mayas-alas/quetzal/blob/main/docs/architecture.md">Resumen ejecutivo-técnico</a><a href="quetzal.html">Presentación de producto</a><a href="https://github.com/mayas-alas/quetzal/blob/main/CONTRIBUITE.md#qué-verifica-ci">Alcance de las verificaciones de CI</a></p>

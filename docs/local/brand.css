@@ -1,35 +1,47 @@
-/* Quetzal · fuente de los tokens incrustados en las presentaciones autónomas. */
 :root {
-  --ink: #10263b;
-  --jade: #006956;
-  --mint: #8ce4cf;
-  --gold: #ffbf66;
-  --line: #cbd6df;
-  --muted: #425b70;
-  --paper: #f5f8fa;
-  --accent: #bf4a32;
-  --display: Georgia, serif;
-  --sans: system-ui, sans-serif;
-  --mono: ui-monospace, Consolas, monospace;
-  --bg: var(--paper);
-  --surface: #fff;
-  --text: var(--ink);
-  --brand: var(--jade);
-  --on-brand: #fff;
-  --signal: #75500f;
   color-scheme: light;
+  --bg: light-dark(#f5f7f4, #202624);
+  --paper: light-dark(#fff, #29312e);
+  --soft: light-dark(#eaf0ec, #323c37);
+  --ink: light-dark(#172b2a, #e0e7e1);
+  --muted: light-dark(#4e6663, #adbdb3);
+  --line: light-dark(#d3dfda, #46534c);
+  --accent: light-dark(#006b60, #a2cdbb);
+  --accent2: light-dark(#bce875, #c5ed91);
+  --action-hover: light-dark(#aee65e, #d5f7ab);
+  --accentInk: light-dark(#12382d, #223227);
+  --execution: light-dark(#2b7060, #a2cdbb);
+  --governance: light-dark(#8a6029, #e2bd8a);
+  --connectivity: light-dark(#126f89, #a0d1e5);
+  --interaction: light-dark(#765a89, #d0bde0);
+  --integration: light-dark(#4d648e, #b4c5ed);
+  --delivery: light-dark(#626f36, #c5d39d);
+  --signal: light-dark(#008a78, #78e7d3);
+  --luminous: var(--signal);
+  --signal-halo: light-dark(#008a7820, #78e7d326);
+  --warm: light-dark(#93601f, #e2bd8a);
+  --nav: light-dark(#f0f4f0, #252d29);
+  --shadow: 0 12px 36px light-dark(#193f2f0b, #131c1626);
+  --fast: 180ms;
+  --mid: 350ms;
+  --slow: 440ms;
+  --ease: cubic-bezier(.2,.75,.25,1);
+  --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Consolas, monospace;
 }
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0d1d29;
-    --surface: #152938;
-    --text: #e4edf3;
-    --muted: #b0c2cf;
-    --line: #405a6c;
-    --brand: var(--mint);
-    --on-brand: var(--ink);
-    --signal: var(--gold);
-    color-scheme: dark;
-  }
+.deck {
+  --display: var(--sans);
+  --surface: var(--paper);
+  --text: var(--ink);
+  --brand: var(--accent);
+  --on-brand: var(--paper);
+  --diagram-accent: var(--connectivity);
+  --chrome-tint: color-mix(in srgb, var(--surface) 93%, var(--brand));
+}
+:root[data-theme="dark"] { color-scheme: dark; }
+@media screen and (prefers-color-scheme: dark) {
+  :root:not([data-theme]) { color-scheme: dark; }
+}
+@media print {
+  :root, :root[data-theme="dark"] { color-scheme: light; }
 }

@@ -20,7 +20,7 @@ Put outbound policy at the host boundary, not only in the automation logic.
 Intervene in the same desktop when the workflow needs a decision.
 
 ### 04 / Connect only what matters
-Publish a specific service through a VPN-style connection with device trust.
+Publish a specific service and grant access to trusted devices.
 
 ### 05 / Preserve the work
 Keep disks, capture checkpoints and manage idle execution.
@@ -40,7 +40,7 @@ Run on a prepared self-hosted system; operate from supported clients.
 | **Per-session egress** · Governance | Define where each session can connect. | Host firewall and proxy enforce configured outbound policy. [Implemented](https://github.com/mayas-alas/quetzal/blob/a647fb58a8fd44091eef5c15c577952e28f2d6c8/apps/runtime/src/net.rs) |
 | **Time-bound approvals** · Governance | Handle a dependency without adding a permanent allow rule. | Exact-host exception for 300 seconds, not one connection. [Implemented](https://github.com/mayas-alas/quetzal/blob/a647fb58a8fd44091eef5c15c577952e28f2d6c8/apps/runtime/src/proxy.rs#L207-L259) |
 | **Activity inspection** · Governance | Make investigation and troubleshooting more practical. | Session activity history, diagnostics and selected event records. [Implemented](https://github.com/mayas-alas/quetzal/blob/a647fb58a8fd44091eef5c15c577952e28f2d6c8/apps/runtime/src/audit.rs) |
-| **Service-scoped VPN** · Connectivity | Reach a selected service without publishing the whole host. | Authorized devices open published services through local endpoints. [Implemented](https://github.com/mayas-alas/quetzal/blob/a647fb58a8fd44091eef5c15c577952e28f2d6c8/apps/access/README.md) |
+| **Private service access** · Connectivity | Reach a selected service without publishing the whole host. | Authorized devices open published services through local endpoints. [Implemented](https://github.com/mayas-alas/quetzal/blob/a647fb58a8fd44091eef5c15c577952e28f2d6c8/apps/access/README.md) |
 | **Revocable desktop sharing** · Connectivity | Collaborate without including administrative interfaces in the share. | Temporarily publish the active session desktop; withdraw the publication. [Implemented](https://github.com/mayas-alas/quetzal/blob/a647fb58a8fd44091eef5c15c577952e28f2d6c8/apps/runtime/src/share.rs) |
 | **Direct transport** · Connectivity | Demonstrate a viable transport path; physical networks still need testing. | A direct QUIC round trip is documented on Windows–WSL. [Reported proof](https://github.com/mayas-alas/quetzal/blob/a647fb58a8fd44091eef5c15c577952e28f2d6c8/docs/architecture.md) |
 | **Live human intervention** · Interaction | Work on the same active desktop when automation needs help. | Authorized same-origin viewer; separate desktop password. [Implemented](https://github.com/mayas-alas/quetzal/blob/a647fb58a8fd44091eef5c15c577952e28f2d6c8/apps/runtime/src/viewer.rs) |
@@ -75,11 +75,11 @@ Host firewall rules and a proxy constrain session egress. An exact-host approval
 ### 05 / Connectivity
 A trusted peer opens a local endpoint for a published service. The connectivity layer can operate independently of the execution layer.
 
-**Boundary:** Service-scoped VPN is a commercial descriptor, not a full-device VPN or a subnet-routing claim. [Source](https://github.com/mayas-alas/quetzal/blob/a647fb58a8fd44091eef5c15c577952e28f2d6c8/apps/access/README.md)
+**Boundary:** Access exposes selected services, not an entire device or subnet. [Source](https://github.com/mayas-alas/quetzal/blob/a647fb58a8fd44091eef5c15c577952e28f2d6c8/apps/access/README.md)
 
-## 04 · VPN and edge
+## 04 · Private service access
 
-Service-scoped VPN is proposed commercial terminology for trusted peer-to-service connectivity, not a claim of full-device VPN or subnet routing.
+Trusted devices connect to selected services, not to an entire device or subnet.
 
 ### Remote desktop
 Local endpoint → trusted connection → desktop
@@ -151,7 +151,7 @@ Only Linux x86_64 is a host (KVM required); the remaining three platform package
 
 **Reported by project — Direct transport round trip.** Windows ↔ WSL: rejection before trust, successful HTTP over direct QUIC and loss of access after withdrawal. One physical host, not two networks.
 
-**Project acceptance — KVM install and upgrade.** The project tested a clean offline installation and an upgrade from beta.6 in a KVM lab. Both ran two noVNC desktops through the panel port. This did not validate physical networks, mobile clients, all egress controls, or production readiness.
+**Project acceptance — KVM install and upgrade.** The project tested a clean offline installation and an upgrade from beta.6 in a KVM lab. Both ran two browser desktops through the panel port. This did not validate physical networks, mobile clients, all egress controls, or production readiness.
 
 ## 08 · Proof-led roadmap
 

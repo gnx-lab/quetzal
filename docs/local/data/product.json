@@ -22,7 +22,7 @@
     ],
     [
       "vpn",
-      "VPN & edge"
+      "Private access"
     ],
     [
       "scenarios",
@@ -64,7 +64,7 @@
     [
       "04",
       "Connect only what matters",
-      "Publish a specific service through a VPN-style connection with device trust."
+      "Publish a specific service and grant access to trusted devices."
     ],
     [
       "05",
@@ -144,7 +144,7 @@
     },
     {
       "category": "Connectivity",
-      "name": "Service-scoped VPN",
+      "name": "Private service access",
       "description": "Authorized devices open published services through local endpoints.",
       "benefit": "Reach a selected service without publishing the whole host.",
       "status": "Implemented",
@@ -237,7 +237,7 @@
       "name": "05 / Connectivity",
       "title": "Publish a service, not the whole host.",
       "body": "A trusted peer opens a local endpoint for a published service. The connectivity layer can operate independently of the execution layer.",
-      "boundary": "Service-scoped VPN is a commercial descriptor, not a full-device VPN or a subnet-routing claim.",
+      "boundary": "Access exposes selected services, not an entire device or subnet.",
       "source": "apps/access/README.md"
     }
   ],
@@ -324,7 +324,7 @@
     {
       "label": "Project acceptance",
       "title": "KVM install and upgrade",
-      "body": "The project tested a clean offline installation and an upgrade from beta.6 in a KVM lab. Both ran two noVNC desktops through the panel port. This did not validate physical networks, mobile clients, all egress controls, or production readiness."
+      "body": "The project tested a clean offline installation and an upgrade from beta.6 in a KVM lab. Both ran two browser desktops through the panel port. This did not validate physical networks, mobile clients, all egress controls, or production readiness."
     }
   ],
   "roadmap": [

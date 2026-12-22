@@ -1,48 +1,12 @@
 <!doctype html>
-<html lang="es">
+<html lang="es" class="deck">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Quetzal · Automatiza sin ceder el control</title>
+<link rel="stylesheet" href="brand.css">
 <style>
-/* Tokens de docs/brand.css, incrustados para abrir el HTML por sí solo. */
-:root {
-  --ink: #10263b;
-  --jade: #006956;
-  --mint: #8ce4cf;
-  --gold: #ffbf66;
-  --line: #cbd6df;
-  --muted: #425b70;
-  --paper: #f5f8fa;
-  --accent: #bf4a32;
-  --display: Georgia, serif;
-  --sans: system-ui, sans-serif;
-  --mono: ui-monospace, Consolas, monospace;
-  --bg: var(--paper);
-  --surface: #fff;
-  --text: var(--ink);
-  --brand: var(--jade);
-  --on-brand: #fff;
-  --signal: #75500f;
-  --diagram-accent: var(--accent);
-  --chrome-tint: color-mix(in srgb, var(--surface) 93%, var(--brand));
-  color-scheme: light;
-  font: 100%/1.5 var(--sans);
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0d1d29;
-    --surface: #152938;
-    --text: #e4edf3;
-    --muted: #b0c2cf;
-    --line: #405a6c;
-    --brand: var(--mint);
-    --on-brand: var(--ink);
-    --signal: var(--gold);
-    --diagram-accent: color-mix(in srgb, var(--accent) 38%, var(--gold));
-    color-scheme: dark;
-  }
-}
+html { font: 100%/1.5 var(--sans); }
 *, *::before, *::after { box-sizing: border-box; }
 body {
   margin: 0;
@@ -82,11 +46,11 @@ button {
 }
 button:not(:disabled):hover { background: var(--chrome-tint); }
 button:disabled { color: var(--muted); border-color: var(--line); cursor: default; }
-#next:not(:disabled) { background: var(--brand); border-color: var(--brand); color: var(--on-brand); }
-#next:not(:disabled):hover { background: color-mix(in srgb, var(--brand) 92%, var(--text)); }
+#next:not(:disabled) { background: var(--accent2); border-color: transparent; color: var(--accentInk); }
+#next:not(:disabled):hover { background: var(--action-hover); }
 :focus-visible { outline: 2px solid currentColor; outline-offset: .2rem; }
 header :focus-visible, nav :focus-visible { outline-color: var(--brand); }
-.fullscreen-note { padding-block: .2rem .65rem; color: var(--signal); font-size: .875rem; }
+.fullscreen-note { padding-block: .2rem .65rem; color: var(--governance); font-size: .875rem; }
 main { flex: 1; display: grid; }
 .slide { display: grid; align-items: center; padding-block: clamp(2rem, 6vh, 5rem); background: var(--bg); }
 .slide + .slide { border-top: 1px solid var(--line); }
@@ -135,15 +99,15 @@ h1 em { color: var(--brand); font-style: normal; }
   border-radius: 50%;
   background: var(--brand);
 }
-.decision .gate::after { background: var(--signal); }
-.decision .gate strong { color: var(--signal); }
+.decision .gate::after { background: var(--governance); }
+.decision .gate strong { color: var(--governance); }
 .decision strong, .decision span { display: block; }
 .decision span { color: var(--muted); font-size: .875rem; }
 .decision-note { margin-block-start: .8rem; padding-block-start: .75rem; border-top: 1px solid var(--line); font-size: .84rem; }
 .pitch-grid, .facts, .case-notes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem clamp(1.25rem, 4vw, 3rem); }
 .pitch-grid { grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); }
 .pitch-grid article { padding-block-start: 1rem; border-top: .25rem solid var(--brand); }
-.pitch-grid article + article { border-color: var(--signal); }
+.pitch-grid article + article { border-color: var(--governance); }
 .pitch-grid h3, .facts h3, .case-notes h3 { margin-block-end: .45rem; }
 .pitch-grid p + p, .case-notes p + p { margin-block-start: .65rem; }
 .alternatives { display: grid; grid-template-columns: minmax(9rem, .8fr) minmax(0, 2.4fr); }
@@ -169,7 +133,7 @@ h1 em { color: var(--brand); font-style: normal; }
   font-size: .75rem;
   font-weight: 800;
 }
-.step.gold { background: var(--gold); color: var(--ink); }
+.step.gold { background: var(--accent2); color: var(--accentInk); }
 .sequence strong, .priorities strong { display: block; }
 .facts article, .case-notes article { padding-block-start: .8rem; border-top: 1px solid var(--line); }
 .conditions { border-top: 1px solid var(--line); padding-block-start: .8rem; }
@@ -262,7 +226,7 @@ nav .bar { padding-bottom: max(.4rem, env(safe-area-inset-bottom)); }
         <article>
           <h3>En 90 segundos</h3>
           <p>Imagina dos cuentas de cliente en el mismo anfitrión. El agente usa una sesión aislada por cuenta. Si una conexión requiere revisión, decides sobre ese destino. Si hace falta criterio humano, coordinas el relevo y compartes solo el escritorio de esa sesión.</p>
-          <p><strong>Runtime</strong> ejecuta la carga y aplica las reglas de red. <strong>Access</strong> conecta dispositivos y servicios privados sin entregar la API de control. Los <strong>SDK de Go y Python</strong> reutilizan esa API; los <strong>workflows</strong> orquestan pasos sobre ella. Chromium es la primera carga, no el límite del producto.</p>
+          <p><strong>Runtime</strong> ejecuta la carga y aplica las reglas de red. <strong>Access</strong> conecta dispositivos y servicios privados sin entregar la API de control. Los <strong>SDK de Go y Python</strong> reutilizan esa API; los <strong>workflows</strong> orquestan pasos sobre ella. El espacio de trabajo de navegador es la primera carga, no el límite del producto.</p>
         </article>
       </div>
       <div>
@@ -273,7 +237,7 @@ nav .bar { padding-bottom: max(.4rem, env(safe-area-inset-bottom)); }
           <dt>Escritorio remoto</dt>
           <dd>Si el trabajo es manual y ya hay un escritorio dedicado, basta con conectarse a él. El visor no sustituye las reglas de salida por sesión ni decide cuándo debe ceder el agente.</dd>
           <dt>Runtime + Access</dt>
-          <dd>Si las excepciones obligan a intervenir, conserva la sesión original. Runtime aplica las reglas de salida de la sesión; Access abre solo el servicio elegido al dispositivo autorizado por Fungi, sin darle el control del host. Si ya tienes el servicio y solo necesitas conectarlo en privado, usa Access sin Runtime.</dd>
+          <dd>Si las excepciones obligan a intervenir, conserva la sesión original. Runtime aplica las reglas de salida de la sesión; Access abre solo el servicio elegido al dispositivo autorizado, sin darle el control del host. Si ya tienes el servicio y solo necesitas conectarlo en privado, usa Access sin Runtime.</dd>
         </dl>
       </div>
     </div>
@@ -357,8 +321,8 @@ nav .bar { padding-bottom: max(.4rem, env(safe-area-inset-bottom)); }
         <div>
           <h3 class="sequence-title">Cómo se mostraría</h3>
           <ol class="sequence">
-            <li><span class="step" aria-hidden="true">01</span><div><strong>Autorizar el equipo.</strong> La oficina verifica el ID de Fungi del equipo de almacén y lo autoriza en el perfil que publica.</div></li>
-            <li><span class="step gold" aria-hidden="true">02</span><div><strong>Dar acceso al escritorio.</strong> La oficina publica solo noVNC de esa sesión. Almacén abre su URL local e introduce la contraseña VNC recibida por separado.</div></li>
+            <li><span class="step" aria-hidden="true">01</span><div><strong>Autorizar el equipo.</strong> La oficina verifica la identidad del equipo de almacén y lo autoriza en el perfil que publica.</div></li>
+            <li><span class="step gold" aria-hidden="true">02</span><div><strong>Dar acceso al escritorio.</strong> La oficina publica solo el visor de esa sesión. Almacén abre su URL local e introduce la contraseña VNC recibida por separado.</div></li>
             <li><span class="step" aria-hidden="true">03</span><div><strong>Retirar el acceso.</strong> Almacén cierra su conexión y la oficina retira la publicación sin detener la microVM.</div></li>
           </ol>
         </div>
@@ -385,7 +349,7 @@ nav .bar { padding-bottom: max(.4rem, env(safe-area-inset-bottom)); }
               <text x="208" y="68">Pausa la tarea</text>
               <text class="detail" x="208" y="86">«¿Qué destino?»</text>
               <rect class="node" x="296" y="120" width="144" height="52" rx="6"/>
-              <text x="368" y="144">Publica noVNC</text>
+              <text x="368" y="144">Publica el visor</text>
               <text class="detail" x="368" y="162">Solo esa sesión</text>
               <rect class="node" x="456" y="196" width="160" height="52" rx="6"/>
               <text x="536" y="220">Elige muelle 3</text>
@@ -408,10 +372,10 @@ nav .bar { padding-bottom: max(.4rem, env(safe-area-inset-bottom)); }
         <h2 id="prueba" tabindex="-1">Qué se puede demostrar con la beta</h2>
       </div>
       <div class="facts">
-        <article><h3>Ejecución aislada</h3><p>Una microVM Firecracker por sesión, con disco y red propios. El paquete anfitrión incluye Chromium para instalarlo sin descargas en Linux x86_64 con KVM y las herramientas del sistema ya preparadas.</p></article>
+        <article><h3>Ejecución aislada</h3><p>Una microVM por sesión, con disco y red propios. El paquete anfitrión incluye una imagen de navegador para instalarlo sin descargas en Linux x86_64 con KVM y las herramientas del sistema ya preparadas.</p></article>
         <article><h3>Salida controlada</h3><p>El proxy integrado aplica reglas por sesión con modo Ask y auditoría de dominios. La aprobación por host exacto durante 300 s ya tiene un workflow de laboratorio; no es una política de producción ni una certificación de cumplimiento.</p></article>
-        <article><h3>Visor para operadores</h3><p>El panel abre noVNC en el mismo origen, incluido el WebSocket, sin reenviar un puerto por sesión. El visor requiere la contraseña VNC de la sesión.</p></article>
-        <article><h3>Acceso privado y revocable</h3><p>Access abre el servicio en un puerto local del equipo autorizado. Fungi puede conectar por QUIC directo con una ruta UDP alcanzable; comprueba la ruta efectiva, porque también puede elegir TCP o retransmisión.</p></article>
+        <article><h3>Visor para operadores</h3><p>El panel abre el visor web en el mismo origen, incluido el WebSocket, sin reenviar un puerto por sesión. El visor requiere la contraseña VNC de la sesión.</p></article>
+        <article><h3>Acceso privado y revocable</h3><p>Access abre el servicio en un puerto local del equipo autorizado. Access puede conectar por QUIC directo con una ruta UDP alcanzable; comprueba la ruta efectiva, porque también puede elegir TCP o retransmisión.</p></article>
       </div>
       <div class="conditions">
         <p><strong>Paquetes cliente de Quetzal:</strong> Linux x86_64, Linux ARM64, macOS ARM64 y Windows x86_64. Instalar el paquete sin conexión no elimina la conectividad necesaria para los sitios remotos o entre pares.</p>
@@ -424,13 +388,13 @@ nav .bar { padding-bottom: max(.4rem, env(safe-area-inset-bottom)); }
       <div>
         <p class="kicker">Caso de uso · Soporte desde otra red</p>
         <h2 id="otra-red" tabindex="-1">Windows abre el visor, no el anfitrión.</h2>
-        <p class="lead">Un operador desde casa termina una tarea que sigue abierta en el Linux de la oficina. El cliente Fungi abre un servicio por nombre y el navegador usa el puerto local del operador.</p>
+        <p class="lead">Un operador desde casa termina una tarea que sigue abierta en el Linux de la oficina. El cliente de Quetzal abre un servicio por nombre y el navegador usa el puerto local del operador.</p>
       </div>
       <figure class="editorial-figure">
         <div class="diagram-scroll" role="region" aria-label="Recorrido privado del visor entre redes" tabindex="0">
           <svg viewBox="0 0 800 232" role="img" aria-labelledby="remote-title remote-desc">
-            <title id="remote-title">Qué cruza la red cuando se comparte noVNC</title>
-            <desc id="remote-desc">El servicio Fungi conecta el navegador del operador Windows, mediante su puerto local, solo con noVNC de la microVM del anfitrión Linux; API, MCP y CDP quedan fuera de la publicación.</desc>
+            <title id="remote-title">Qué cruza la red cuando se comparte un escritorio</title>
+            <desc id="remote-desc">Access conecta el navegador del operador Windows, mediante su puerto local, solo con el visor de la microVM del anfitrión Linux; API, MCP y CDP quedan fuera de la publicación.</desc>
             <defs>
               <marker id="remote-arrow" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><path class="arrow-focal" d="M0 0 8 3 0 6Z"/></marker>
             </defs>
@@ -440,12 +404,12 @@ nav .bar { padding-bottom: max(.4rem, env(safe-area-inset-bottom)); }
             <text class="label" x="536" y="53">OFICINA · LINUX X86_64 CON KVM</text>
             <path class="edge focal" marker-end="url(#remote-arrow)" d="M264 108H536"/>
             <rect class="mask" x="328" y="80" width="144" height="20" rx="2"/>
-            <text class="label" x="400" y="94" text-anchor="middle">SERVICIO FUNGI</text>
+            <text class="label" x="400" y="94" text-anchor="middle">SERVICIO PRIVADO</text>
             <rect class="node" x="48" y="76" width="216" height="64" rx="6"/>
             <rect class="node" x="536" y="76" width="216" height="64" rx="6"/>
             <text x="64" y="103">Navegador del operador</text>
-            <text class="detail" x="64" y="124">Fungi · puerto local</text>
-            <text x="552" y="103">noVNC de la microVM</text>
+            <text class="detail" x="64" y="124">Access · puerto local</text>
+            <text x="552" y="103">Visor de la microVM</text>
             <text class="detail technical" x="552" y="124">share-novnc</text>
             <path class="rule" d="M536 156H752"/>
             <text x="552" y="180">API · MCP · CDP</text>
@@ -453,19 +417,19 @@ nav .bar { padding-bottom: max(.4rem, env(safe-area-inset-bottom)); }
           </svg>
         </div>
         <p class="diagram-help">Desplaza el diagrama para ver ambas redes.</p>
-        <figcaption>El panel del anfitrión tiene su propio visor del mismo origen. Aquí se abre otro punto de entrada: el servicio privado de Fungi, no un reenvío de la API.</figcaption>
+        <figcaption>El panel del anfitrión tiene su propio visor del mismo origen. Aquí se abre otro punto de entrada: el servicio privado de Access, no un reenvío de la API.</figcaption>
       </figure>
       <div class="case-notes">
         <article>
-          <h3>Windows · receta con Fungi</h3>
-          <p>Instala Fungi en el cliente, verifica los ID y autoriza el equipo en el anfitrión que publica. Con <code>gnxbox share-novnc</code> activo, conecta el servicio por nombre (<code>fungi service connect SERVICIO@oficina</code>) y abre <code>/vnc.html</code> en el puerto local asignado. <code>gnxbox access novnc</code> es el atajo que imprime la URL del visor. La contraseña VNC viaja por separado.</p>
+          <h3>Windows · acceso privado</h3>
+          <p>Configura el cliente de Quetzal, verifica la identidad del equipo y autorízalo en el anfitrión. Publica únicamente el visor y abre en el cliente la URL local que devuelve Quetzal. La contraseña del escritorio se comparte por separado.</p>
           <p>Fuera de la LAN, QUIC directo requiere una ruta UDP alcanzable. Si no es viable, una retransmisión configurada puede dar acceso por otra ruta. Comprueba el transporte efectivo: que el visor abra no demuestra QUIC directo.</p>
-          <p><strong>Comprobado en el enlace virtual Windows–WSL de un mismo equipo:</strong> Fungi 0.8.1 rechazó al cliente sin confianza. Tras autorizarlo, <code>panel@nas</code> (entrada <code>web</code>) respondió HTTP 200 por QUIC directo y dejó de ser accesible al retirar la publicación. Esa prueba fue con el servicio HTTP de ejemplo, no con noVNC por una WAN física.</p>
-          <p><a href="https://github.com/mayas-alas/quetzal/blob/main/apps/access/README.md#otra-red-con-clientes-fungi">Seguir la receta para otra red con clientes Fungi</a></p>
+          <p><strong>Comprobado en el enlace virtual Windows–WSL de un mismo equipo:</strong> se rechazó el acceso antes de autorizar el dispositivo. Tras autorizarlo, <code>panel@nas</code> (entrada <code>web</code>) respondió HTTP 200 por QUIC directo y dejó de ser accesible al retirar la publicación. Esa prueba fue con el servicio HTTP de ejemplo, no con un escritorio compartido entre redes físicas.</p>
+          <p><a href="https://github.com/mayas-alas/quetzal/blob/main/apps/access/README.md#otra-red-con-clientes-fungi">Seguir la receta para otra red</a></p>
         </article>
         <article>
           <h3>Android · piloto de cliente</h3>
-          <p><a href="https://github.com/enbop/fungi/releases/tag/v0.8.1">Fungi v0.8.1</a> publica un CLI nativo ARM64 (<code>libfungi.so</code>), no un APK ni un paquete Android de Quetzal. Es una vía para ensayar el acceso, no compatibilidad confirmada en un teléfono.</p>
+          <p>Quetzal no distribuye un cliente Android ni ha validado este flujo en un teléfono. Consulta las <a href="https://github.com/mayas-alas/quetzal/blob/main/docs/referencias.md">referencias técnicas</a>.</p>
           <p>En un teléfono y con datos de prueba: repetir la receta con ese cliente desde otra red, abrir el visor local, completar una corrección con teclado y toque, y comprobar qué ocurre con la conexión abierta y con un nuevo intento al retirar la publicación. La microVM sigue en Linux.</p>
         </article>
       </div>
@@ -513,7 +477,7 @@ nav .bar { padding-bottom: max(.4rem, env(safe-area-inset-bottom)); }
             <rect class="node" x="576" y="80" width="172" height="44" rx="6"/>
             <text x="196" y="108">Aislar la cuenta</text>
             <text x="392" y="108">Abrir el escritorio</text>
-            <text x="588" y="108">Retirar noVNC</text>
+            <text x="588" y="108">Retirar el visor</text>
             <rect class="node focal optional" x="184" y="148" width="172" height="56" rx="6"/>
             <rect class="node" x="380" y="148" width="172" height="56" rx="6"/>
             <rect class="node" x="576" y="148" width="172" height="56" rx="6"/>
