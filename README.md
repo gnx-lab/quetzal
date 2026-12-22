@@ -2,7 +2,7 @@
 
 **Ejecuta tareas web en entornos separados sin ceder el control.** Cada sesión tiene su propia microVM, disco y política de salida. El agente trabaja por API, MCP o CDP; un operador autorizado puede intervenir en el mismo escritorio sin reiniciar la tarea.
 
-[Descargar Quetzal](https://github.com/mayas-alas/quetzal/releases/latest) · [Recorrido visual](https://mayas-alas.github.io/quetzal/) · [Documentación](docs/README.md) · [Contribuir](CONTRIBUITE.md)
+[Descargar Quetzal](https://github.com/mayas-alas/quetzal/releases/latest) · [Recorrido visual](https://gnx-lab.github.io/quetzal/) · [Documentación](docs/README.md) · [Contribuir](CONTRIBUITE.md)
 
 ![Panel de Quetzal en escritorio, con la lista de sesiones junto al detalle de la sesión seleccionada](docs/local/screenshots/app-desktop.png)
 

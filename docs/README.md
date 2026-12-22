@@ -1,6 +1,6 @@
 # Documentación de Quetzal
 
-Empieza por el [sitio público](https://mayas-alas.github.io/quetzal/) para entender el producto, o sigue las guías de este repositorio para instalarlo y operarlo. El sitio y los instalables se publican por separado.
+Empieza por el [sitio público de GNX Lab](https://gnx-lab.github.io/quetzal/) para entender el producto, o sigue las guías de este repositorio para instalarlo y operarlo. El sitio se publica desde la organización y los instalables verificados se mantienen en su canal de releases original.
 
 - [Arquitectura y límites](architecture.md): qué decide cada componente y qué evidencia respalda sus capacidades.
 - [Instalar e iniciar una sesión](../apps/runtime/README.md#primera-sesión) · [Acceso privado](../apps/access/README.md) · [Descargas](https://github.com/mayas-alas/quetzal/releases/latest).
@@ -46,4 +46,4 @@ python docs/local/build.py --check
 
 El generador usa la biblioteca estándar de Python 3.9+ y actualiza `local/index.html` y `PRODUCT-360.md`. No toca el runtime, los instalables ni la configuración del host.
 
-El [workflow de Pages](../.github/workflows/docs-pages.yml) valida los PR y publica en [mayas-alas.github.io/quetzal](https://mayas-alas.github.io/quetzal/) tras fusionar a `main`. Solo despliega las páginas públicas, el logo y los recursos visuales compartidos; no copia scripts Python, datos fuente ni anexos.
+El [workflow de Pages](../.github/workflows/docs-pages.yml) valida los PR y publica en [gnx-lab.github.io/quetzal](https://gnx-lab.github.io/quetzal/) tras fusionar a `main`. Solo despliega las páginas públicas, el logo y los recursos visuales compartidos; no copia scripts Python, datos fuente ni anexos.
