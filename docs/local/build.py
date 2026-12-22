@@ -49,7 +49,7 @@ parts={
 'ROADMAP':''.join(f'<article><span class="eyebrow">{e(r["stage"])} · {e(r["status"])}</span><h3>{e(r["title"])}</h3><p>{e(r["body"])}</p><div class="limit"><span class="eyebrow">EVIDENCE GATE</span><p>{e(r["gate"])}</p></div></article>' for r in d['roadmap']),
 'PILOT':''.join(article(*p) for p in d['pilot']), 'PITCH_ES':e(d['commercial']['pitch_es']),
 'DATA':json.dumps(d,ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')}
-page=text('src/index.template.html').replace('/*__CSS__*/',text('brand.css')+text('src/style.css')).replace('/*__JS__*/',text('src/app.js'))
+page=text('src/index.template.html').replace('/*__CSS__*/',text('brand.css')+text('src/style.css')).replace('/*__JS__*/',text('theme.js')+text('src/app.js'))
 page=re.sub(r'\{\{([A-Z_]+)\}\}',lambda m:parts[m[1]],page)
 assert not re.search(r'\{\{[A-Z_]+\}\}',page)
 md=['# Quetzal / Project 360°','',f'**{d["brand"]["category"].title()} — {d["brand"]["headline"]}**','',d['brand']['subhead'],'',d['brand']['positioning'],'',f'Current release: [{release["version"]}](https://github.com/mayas-alas/quetzal/releases/tag/v{release["version"]}). Historical review: {snap["date"]} · [{snap["commit"][:7]}](https://github.com/mayas-alas/quetzal/tree/{snap["commit"]}) · reference release `{snap["version"]}`. Not a production certification.','', '## 01 · Commercial highlights','']
@@ -81,7 +81,7 @@ for path, content in ((root/'index.html', page), (root.parent/'PRODUCT-360.md', 
 
 if args.export:
     args.export.mkdir(parents=True)
-    for name in ('index.html', 'architecture.html', 'quetzal.html', 'logo.png', 'brand.css'):
+    for name in ('index.html', 'architecture.html', 'quetzal.html', 'logo.png', 'brand.css', 'theme.js'):
         copyfile(root/name, args.export/name)
     print(f'Exported public site to {args.export}')
 

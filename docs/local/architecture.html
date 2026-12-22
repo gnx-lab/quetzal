@@ -1,10 +1,11 @@
 <!doctype html>
-<html lang="es" class="deck">
+<html lang="es" class="deck" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Quetzal · Mapa de decisiones</title>
 <link rel="stylesheet" href="brand.css">
+<script defer src="theme.js"></script>
 <style>
 * {box-sizing:border-box}
 [hidden] {display:none}
@@ -151,6 +152,7 @@ h2 {max-width:22ch;font:500 clamp(2rem,5.1vw,4.45rem)/1.01 var(--display);letter
         <span class="counter" id="contador"></span>
         <button type="button" class="step" id="anterior" aria-label="Capítulo anterior" aria-keyshortcuts="ArrowLeft" title="Anterior (←)">←</button>
         <button type="button" class="step" id="siguiente" aria-label="Capítulo siguiente" aria-keyshortcuts="ArrowRight" title="Siguiente (→)">→</button>
+        <button type="button" id="theme" aria-pressed="false" hidden>Tema oscuro</button>
         <button type="button" id="pantalla">Pantalla completa</button>
       </div>
     </div>

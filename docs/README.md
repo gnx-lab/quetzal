@@ -31,4 +31,4 @@ python docs/local/build.py --check
 
 El generador usa la biblioteca estándar de Python 3.9+ y actualiza `local/index.html` y `PRODUCT-360.md`. No toca el runtime, los instalables ni la configuración del host.
 
-El [workflow de Pages](../.github/workflows/docs-pages.yml) valida los PR y publica en [mayas-alas.github.io/quetzal](https://mayas-alas.github.io/quetzal/) tras fusionar a `main`. Solo despliega las páginas públicas, el logo y la hoja de estilo compartida; no copia scripts Python, datos fuente ni anexos.
+El [workflow de Pages](../.github/workflows/docs-pages.yml) valida los PR y publica en [mayas-alas.github.io/quetzal](https://mayas-alas.github.io/quetzal/) tras fusionar a `main`. Solo despliega las páginas públicas, el logo y los recursos visuales compartidos; no copia scripts Python, datos fuente ni anexos.

@@ -14,7 +14,7 @@
 
 ## 2. Visual tokens
 
-[`local/brand.css`](local/brand.css) defines the shared palette, typography and timing. Project 360° embeds it and opens in light mode; its dark toggle applies to the current page session. The two Spanish presentations load the same sheet and follow the system theme. Each page owns only its layout and controls.
+[`local/brand.css`](local/brand.css) defines the shared palette, typography and timing. All three presentations open in light mode regardless of the system theme. Dark mode is an explicit choice and resets on reload. Project 360° embeds the theme assets; the two Spanish presentations load them from the same folder.
 
 **Soft Mineral / Luminous Signal** — quiet, natural surfaces with localized energy. The light palette keeps its existing identity; the dark palette moves from blue-black to green-neutral graphite. High-energy tones are reserved for primary actions, focus and illustrative network flow.
 
@@ -63,7 +63,7 @@ Easing: `cubic-bezier(.2,.75,.25,1)`. Use the same timing tokens rather than one
 ## 5. Components and implementation ownership
 
 - `local/src/index.template.html`: semantic structure, editorial content, topology SVG, accessible controls and slots.
-- `local/brand.css`: shared light and dark tokens for all three presentations.
+- `local/brand.css` and `local/theme.js`: shared light and dark tokens and theme control.
 - `local/src/style.css`: Project 360° layout, components, motion and print rules.
 - `local/src/app.js`: interactions, chapter state, history, keyboard, capability filters, diagram state, preferences and copy fallback.
 - `local/data/product.json`: feature portfolio, highlights, architecture contracts, scenarios, market fit, proof and roadmap.

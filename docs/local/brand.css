@@ -39,9 +39,6 @@
   --chrome-tint: color-mix(in srgb, var(--surface) 93%, var(--brand));
 }
 :root[data-theme="dark"] { color-scheme: dark; }
-@media screen and (prefers-color-scheme: dark) {
-  :root:not([data-theme]) { color-scheme: dark; }
-}
 @media print {
   :root, :root[data-theme="dark"] { color-scheme: light; }
 }

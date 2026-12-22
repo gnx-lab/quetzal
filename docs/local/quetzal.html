@@ -1,10 +1,11 @@
 <!doctype html>
-<html lang="es" class="deck">
+<html lang="es" class="deck" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Quetzal · Automatiza sin ceder el control</title>
 <link rel="stylesheet" href="brand.css">
+<script defer src="theme.js"></script>
 <style>
 html { font: 100%/1.5 var(--sans); }
 *, *::before, *::after { box-sizing: border-box; }
@@ -189,7 +190,10 @@ nav .bar { padding-bottom: max(.4rem, env(safe-area-inset-bottom)); }
       <img src="logo.png" width="32" height="32" alt="">
       Quetzal <span class="version">v0.1.0-beta.7</span>
     </div>
-    <button type="button" id="fullscreen" hidden>Pantalla completa</button>
+    <div class="controls">
+      <button type="button" id="theme" aria-pressed="false" hidden>Tema oscuro</button>
+      <button type="button" id="fullscreen" hidden>Pantalla completa</button>
+    </div>
   </div>
   <p class="fullscreen-note" id="fullscreen-note" role="status" hidden>La pantalla completa no está disponible en esta vista. Puedes seguir con los controles inferiores.</p>
 </header>
