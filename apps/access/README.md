@@ -12,25 +12,19 @@ Usa los comandos tal como aparecen en esta guía. Los detalles de implementació
 
 ## Conectar dos dispositivos
 
-En cada dispositivo [verifica y extrae el paquete](../../README.md#usar-el-paquete-sin-conexión) y deja `gnxbox fungi daemon` en ejecución. Desde la carpeta extraída, escribe `./gnxbox` o `.\gnxbox.exe` en PowerShell en lugar de `gnxbox`. Verifica los ID de ambos pares por un canal de confianza. Sigue la [guía oficial de conexión](https://fungi.rs/docs/quick-start/connect-devices) usando `gnxbox fungi` como prefijo de los comandos de Fungi para guardar el host como `nas` en el cliente y autorizar al cliente **en el host que publica**. No hace falta conceder acceso en ambas direcciones. `gnxbox access device discover` solo descubre dispositivos en la LAN; no los guarda ni los autoriza.
+En cada dispositivo [verifica y extrae el paquete](../../README.md#usar-el-paquete-sin-conexión) y deja `gnxbox fungi daemon` en ejecución. Desde la carpeta extraída, escribe `./gnxbox` o `.\gnxbox.exe` en PowerShell. Verifica los ID de ambos pares por un canal independiente y guarda el otro par con `gnxbox fungi device add ALIAS PEER_ID`. Si hace falta, agrega una dirección alcanzable. Para un invitado al visor, **no ejecutes `device trust`**.
 
 Fungi decide el transporte. Una dirección directa con formato `/ip4/<IP_DEL_HOST>/udp/<PUERTO_UDP>/quic-v1` permite intentar QUIC. Comprueba el transporte activo con `gnxbox fungi connection overview --verbose`. [Configurar la ruta y verificar el enlace](../runtime/README.md#cómo-confirmar-quic).
 
 ## Abrir una sesión noVNC de Quetzal
 
-En el host, con la sesión activa, ejecuta `gnxbox share-novnc <SESSION> [--fungi-dir <DIR>]`. Deja el comando en primer plano y copia el nombre de servicio que genera. Solo comparte el puente noVNC de esa sesión, sin publicar credenciales VNC ni los servicios API, MCP o CDP.
+El anfitrión ejecuta `gnxbox share-novnc SESION --peer INVITADO --fungi-dir PERFIL --out invitacion.json` con la sesión activa. Entrega el archivo solo al destinatario verificado; vence en cinco minutos. El archivo no contiene el token del Runtime ni la contraseña VNC.
 
-En el cliente, sustituye `SERVICE` por ese nombre y `nas` por el alias o ID guardado del host:
-
-```sh
-gnxbox access novnc SERVICE@nas
-```
-
-Abre en el navegador la única línea que imprime el comando, por ejemplo `http://127.0.0.1:6080/vnc.html` o `http://[::1]:6080/vnc.html`. Para solicitar un puerto concreto, usa `gnxbox access novnc SERVICE@nas --local-port 6080`. El comando solicita la entrada `novnc` y solo muestra la URL si Fungi devuelve una dirección de loopback válida para esa entrada.
-
-El daemon mantiene el acceso local al terminar el comando. Para desconectarlo, ejecuta `gnxbox access service close SERVICE@nas`. Para retirar la publicación, pulsa `Ctrl+C` en el host.
+En el cliente, ejecuta `gnxbox access invite invitacion.json` y abre la URL de loopback que imprime. No compartas esa URL. Usa la contraseña VNC por un canal separado. El anfitrión puede revocar la invitación con `gnxbox revoke-viewer PUBLICACION --fungi-dir PERFIL` o `Ctrl+C` en el publicador. No se detiene la sesión.
 
 ## Abrir otro servicio de Fungi
+
+Este recorrido genérico usa un par de confianza administrativa. No lo uses para invitar a un visor.
 
 1. En `nas`, inicia tu aplicación en loopback, por ejemplo `127.0.0.1:8080`. Guarda este ejemplo como `panel.fungi.md` y publícalo con `gnxbox fungi service apply panel ./panel.fungi.md --start`:
 

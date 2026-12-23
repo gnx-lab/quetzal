@@ -1,0 +1,1020 @@
+diff --git a/crates/daemon/src/api/runtime.rs b/crates/daemon/src/api/runtime.rs
+index 304bd66..8084dd7 100644
+--- a/crates/daemon/src/api/runtime.rs
++++ b/crates/daemon/src/api/runtime.rs
+@@ -465,10 +465,10 @@ impl FungiControl {
+     }
+ 
+     pub async fn remote_list_services(&self, peer_id: PeerId) -> Result<ServiceControlResponse> {
+-        let lookup = self.get_device_service_snapshot(peer_id, true).await?;
++        let published = self.services().for_device(peer_id).published().await?;
+         Ok(ServiceControlResponse::success_services(
+             None,
+-            serde_json::to_string(&lookup.snapshot.services)?,
++            serde_json::to_string(&published)?,
+         ))
+     }
+ 
+diff --git a/crates/daemon/src/api/service_access.rs b/crates/daemon/src/api/service_access.rs
+index ccaad12..b255253 100644
+--- a/crates/daemon/src/api/service_access.rs
++++ b/crates/daemon/src/api/service_access.rs
+@@ -1,11 +1,11 @@
+ #[cfg(test)]
+ use std::{collections::BTreeMap, net::TcpListener as StdTcpListener};
+ 
+-use anyhow::Result;
++use anyhow::{Context, Result};
+ use fungi_config::tcp_tunneling::ForwardingRule;
+ use libp2p::PeerId;
+ 
+-use crate::{FungiControl, service_accesses::restore_saved_service_accesses};
++use crate::{DeviceService, FungiControl, service_accesses::restore_saved_service_accesses};
+ 
+ use super::types::ServiceAccess;
+ 
+@@ -32,19 +32,29 @@ impl FungiControl {
+             "local services do not use remote service access listeners"
+         );
+         let service = self
+-            .services()
+-            .for_device(peer_id)
+-            .service(service_name)
+-            .inspect()
+-            .await
+-            .map_err(|error| {
+-                anyhow::anyhow!("failed to refresh remote service before attaching access: {error}")
+-            })?;
++            .published_service_for_access(peer_id, &service_name)
++            .await?;
+         self.service_access()
+             .attach(peer_id, service, entry, local_port)
+             .await
+     }
+ 
++    async fn published_service_for_access(
++        &self,
++        peer_id: PeerId,
++        name: &str,
++    ) -> Result<DeviceService> {
++        // A viewer can discover and connect without management or access to a stale snapshot.
++        self.services()
++            .for_device(peer_id)
++            .published()
++            .await
++            .context("failed to refresh remote service before attaching access")?
++            .into_iter()
++            .find(|service| service.name == name)
++            .with_context(|| format!("published service not found: {name}"))
++    }
++
+     pub async fn restore_saved_service_access_from_snapshots(&self) {
+         restore_saved_service_accesses(self.service_access().clone(), self.services().clone())
+             .await;
+@@ -67,10 +77,7 @@ impl FungiControl {
+             return Ok(());
+         }
+         let service = self
+-            .services()
+-            .for_device(peer_id)
+-            .service(service_name)
+-            .inspect()
++            .published_service_for_access(peer_id, &service_name)
+             .await?;
+         for entry in saved_entries {
+             self.service_access()
+diff --git a/crates/daemon/src/controls/service_discovery.rs b/crates/daemon/src/controls/service_discovery.rs
+index 83ab73a..9b826c1 100644
+--- a/crates/daemon/src/controls/service_discovery.rs
++++ b/crates/daemon/src/controls/service_discovery.rs
+@@ -1,4 +1,7 @@
+-use crate::{DeviceService, RuntimeControl};
++use crate::{
++    DeviceService, InboundAccessPolicy, RuntimeControl,
++    viewer_leases::{VIEWER_ENTRY, ViewerLeases},
++};
+ use anyhow::Result;
+ use fungi_stream::IncomingStreams;
+ use fungi_swarm::SwarmControl;
+@@ -13,20 +16,32 @@ use libp2p::{
+ pub struct ServiceDiscoveryControl {
+     swarm_control: SwarmControl,
+     runtime_control: RuntimeControl,
++    inbound_access: InboundAccessPolicy,
++    viewer_leases: ViewerLeases,
+ }
+ 
+ impl ServiceDiscoveryControl {
+-    pub fn new(swarm_control: SwarmControl, runtime_control: RuntimeControl) -> Self {
++    pub(crate) fn new(
++        swarm_control: SwarmControl,
++        runtime_control: RuntimeControl,
++        inbound_access: InboundAccessPolicy,
++        viewer_leases: ViewerLeases,
++    ) -> Self {
+         Self {
+             swarm_control,
+             runtime_control,
++            inbound_access,
++            viewer_leases,
+         }
+     }
+ 
+     pub fn start(&self) -> Result<()> {
++        let leases = self.viewer_leases.clone();
+         let incoming_streams = self
+             .swarm_control
+-            .accept_incoming_streams(FUNGI_SERVICE_DISCOVERY_PROTOCOL)
++            .accept_scoped_incoming_streams(FUNGI_SERVICE_DISCOVERY_PROTOCOL, move |peer| {
++                leases.can_discover(peer)
++            })
+             .map_err(anyhow::Error::from)?;
+         let this = self.clone();
+         tokio::spawn(async move {
+@@ -62,7 +77,8 @@ impl ServiceDiscoveryControl {
+ 
+             let this = self.clone();
+             tokio::spawn(async move {
+-                let services = match this.runtime_control.list_published_device_services().await {
++                let mut services = match this.runtime_control.list_published_device_services().await
++                {
+                     Ok(services) => services,
+                     Err(error) => {
+                         log::warn!("Failed to list exposed services for discovery: {}", error);
+@@ -70,6 +86,23 @@ impl ServiceDiscoveryControl {
+                     }
+                 };
+ 
++                if !this.inbound_access.is_authorized(peer_id) {
++                    services.retain_mut(|service| {
++                        if this
++                            .viewer_leases
++                            .for_publication(peer_id, &service.name)
++                            .is_none()
++                        {
++                            return false;
++                        }
++                        service
++                            .endpoints
++                            .retain(|endpoint| endpoint.name == VIEWER_ENTRY);
++                        service.metadata.icon_url = None;
++                        !service.endpoints.is_empty()
++                    });
++                }
++
+                 let payload = match serde_json::to_vec(&services) {
+                     Ok(payload) => payload,
+                     Err(error) => {
+diff --git a/crates/daemon/src/controls/tcp_tunneling/mod.rs b/crates/daemon/src/controls/tcp_tunneling/mod.rs
+index f4face7..9a826e3 100644
+--- a/crates/daemon/src/controls/tcp_tunneling/mod.rs
++++ b/crates/daemon/src/controls/tcp_tunneling/mod.rs
+@@ -3,5 +3,4 @@ mod port_listen;
+ mod tcp_tunneling_control;
+ 
+ pub(crate) use port_forward::forward_port_to_peer;
+-pub(crate) use port_listen::listen_p2p_to_port;
+ pub use tcp_tunneling_control::TcpTunnelingControl;
+diff --git a/crates/daemon/src/controls/tcp_tunneling/port_listen.rs b/crates/daemon/src/controls/tcp_tunneling/port_listen.rs
+index c6c3057..d4c79d2 100644
+--- a/crates/daemon/src/controls/tcp_tunneling/port_listen.rs
++++ b/crates/daemon/src/controls/tcp_tunneling/port_listen.rs
+@@ -1,11 +1,9 @@
+ use fungi_stream::IncomingStreams;
+ use futures::StreamExt;
+-use libp2p::Stream;
+-use parking_lot::Mutex;
++use libp2p::{PeerId, Stream};
+ use std::net::SocketAddr;
+-use std::sync::Arc;
+ use thiserror::Error;
+-use tokio::task::JoinHandle;
++use tokio::task::JoinSet;
+ use tokio_util::compat::FuturesAsyncReadCompatExt;
+ use tokio_util::sync::CancellationToken;
+ 
+@@ -23,51 +21,42 @@ pub enum TcpTunnelingError {
+ 
+ type Result<T> = std::result::Result<T, TcpTunnelingError>;
+ 
+-pub async fn listen_p2p_to_port(
++pub(super) enum TunnelAdmission {
++    Admin,
++    Viewer(crate::viewer_leases::ViewerLease),
++}
++
++pub(super) async fn listen_p2p_to_port(
+     mut incomings: IncomingStreams,
+     target_addr: SocketAddr,
+     cancellation_token: CancellationToken,
++    authorize: impl Fn(PeerId) -> Option<TunnelAdmission>,
+ ) -> Result<()> {
+-    // Store active connection tasks for graceful shutdown
+-    let active_tasks: Arc<Mutex<Vec<JoinHandle<()>>>> = Arc::new(Mutex::new(Vec::new()));
+-    let active_tasks_for_cleanup = active_tasks.clone();
+-
++    // Dropping the listener must also stop its children, including when its task is aborted.
++    let mut active = JoinSet::new();
+     loop {
+         tokio::select! {
++            _ = cancellation_token.cancelled() => break,
++            Some(_) = active.join_next(), if !active.is_empty() => {},
+             stream_result = incomings.next() => {
+-                match stream_result {
+-                        Some(incoming_stream) => {
+-                            let peer_id = incoming_stream.peer_id;
+-                            let stream = incoming_stream.stream;
+-                        log::debug!("Received stream from {peer_id:?}");
+-
+-                        let task = tokio::spawn(handle_incoming_stream(stream, target_addr));
+-                        active_tasks.lock().push(task);
+-
+-                        // Clean up completed tasks
+-                        active_tasks.lock().retain(|task| !task.is_finished());
++                let Some(incoming) = stream_result else { break };
++                // Recheck after the protocol upgrade: a lease can be revoked while queued.
++                let Some(admission) = authorize(incoming.peer_id) else { continue };
++                active.spawn(async move {
++                    let tunnel = handle_incoming_stream(incoming.stream, target_addr);
++                    match admission {
++                        TunnelAdmission::Admin => tunnel.await,
++                        TunnelAdmission::Viewer(lease) => tokio::select! {
++                            biased;
++                            _ = lease.ended() => {},
++                            _ = tunnel => {},
++                        },
+                     }
+-                    None => {
+-                        log::debug!("Stream listener closed");
+-                        break;
+-                    }
+-                }
+-            }
+-            _ = cancellation_token.cancelled() => {
+-                log::info!("Received cancellation signal, shutting down P2P to port listener");
+-                break;
++                });
+             }
+         }
+     }
+-
+-    // Cancel all active tasks
+-    let tasks = std::mem::take(&mut *active_tasks_for_cleanup.lock());
+-    for task in tasks {
+-        task.abort();
+-        let _ = task.await;
+-    }
+-
+-    log::debug!("P2P to port listener stopped gracefully");
++    active.shutdown().await;
+     Ok(())
+ }
+ 
+diff --git a/crates/daemon/src/controls/tcp_tunneling/tcp_tunneling_control.rs b/crates/daemon/src/controls/tcp_tunneling/tcp_tunneling_control.rs
+index 18dc771..1bf83fd 100644
+--- a/crates/daemon/src/controls/tcp_tunneling/tcp_tunneling_control.rs
++++ b/crates/daemon/src/controls/tcp_tunneling/tcp_tunneling_control.rs
+@@ -9,6 +9,12 @@ use parking_lot::Mutex;
+ use tokio::task::JoinHandle;
+ use tokio_util::sync::CancellationToken;
+ 
++use super::port_listen::TunnelAdmission;
++use crate::{
++    InboundAccessPolicy,
++    viewer_leases::{VIEWER_ENTRY, ViewerLeases, is_viewer_publication},
++};
++
+ /// State for active forwarding rules
+ #[derive(Debug)]
+ struct ForwardingRuleState {
+@@ -30,14 +36,22 @@ struct ListeningRuleState {
+ #[derive(Clone)]
+ pub struct TcpTunnelingControl {
+     swarm_control: SwarmControl,
++    inbound_access: InboundAccessPolicy,
++    viewer_leases: ViewerLeases,
+     forwarding_rules: Arc<Mutex<HashMap<String, ForwardingRuleState>>>,
+     listening_rules: Arc<Mutex<HashMap<String, ListeningRuleState>>>,
+ }
+ 
+ impl TcpTunnelingControl {
+-    pub fn new(swarm_control: SwarmControl) -> Self {
++    pub(crate) fn new(
++        swarm_control: SwarmControl,
++        inbound_access: InboundAccessPolicy,
++        viewer_leases: ViewerLeases,
++    ) -> Self {
+         Self {
+             swarm_control,
++            inbound_access,
++            viewer_leases,
+             forwarding_rules: Arc::new(Mutex::new(HashMap::new())),
+             listening_rules: Arc::new(Mutex::new(HashMap::new())),
+         }
+@@ -133,6 +147,25 @@ impl TcpTunnelingControl {
+     /// Add a new listening rule (remote peer -> local port)
+     /// async is necessary for tokio::spawn
+     pub async fn add_listening_rule(&self, rule: ListeningRule) -> Result<String> {
++        self.add_listener(rule, None).await
++    }
++
++    pub(crate) async fn add_service_listening_rule(
++        &self,
++        rule: ListeningRule,
++        service: &str,
++        entry: &str,
++    ) -> Result<String> {
++        let publication = (entry == VIEWER_ENTRY && is_viewer_publication(service))
++            .then(|| Arc::<str>::from(service));
++        self.add_listener(rule, publication).await
++    }
++
++    async fn add_listener(
++        &self,
++        rule: ListeningRule,
++        publication: Option<Arc<str>>,
++    ) -> Result<String> {
+         let rule_id = self.generate_listening_rule_id(&rule);
+ 
+         let mut rules = self.listening_rules.lock();
+@@ -151,14 +184,37 @@ impl TcpTunnelingControl {
+         let cancellation_token = CancellationToken::new();
+         let cancellation_token_clone = cancellation_token.clone();
+ 
+-        // Accept incoming streams before spawning
+-        let incomings = self
+-            .swarm_control
+-            .accept_incoming_streams(listening_protocol)
+-            .map_err(|e| anyhow::anyhow!("Failed to accept incoming streams: {}", e))?;
++        let incomings = if let Some(publication) = &publication {
++            let publication = publication.clone();
++            let leases = self.viewer_leases.clone();
++            self.swarm_control
++                .accept_scoped_incoming_streams(listening_protocol, move |peer| {
++                    leases.for_publication(peer, &publication).is_some()
++                })
++        } else {
++            self.swarm_control
++                .accept_incoming_streams(listening_protocol)
++        }
++        .map_err(|e| anyhow::anyhow!("Failed to accept incoming streams: {}", e))?;
+ 
++        let inbound_access = self.inbound_access.clone();
++        let leases = self.viewer_leases.clone();
+         let task_handle = tokio::spawn(async move {
+-            super::listen_p2p_to_port(incomings, local_addr, cancellation_token_clone).await
++            super::port_listen::listen_p2p_to_port(
++                incomings,
++                local_addr,
++                cancellation_token_clone,
++                move |peer| {
++                    if inbound_access.is_authorized(peer) {
++                        Some(TunnelAdmission::Admin)
++                    } else {
++                        leases
++                            .for_publication(peer, publication.as_deref()?)
++                            .map(TunnelAdmission::Viewer)
++                    }
++                },
++            )
++            .await
+         });
+ 
+         let rule_state = ListeningRuleState {
+diff --git a/crates/daemon/src/daemon.rs b/crates/daemon/src/daemon.rs
+index 149062f..09d8e31 100644
+--- a/crates/daemon/src/daemon.rs
++++ b/crates/daemon/src/daemon.rs
+@@ -32,6 +32,7 @@ use crate::{
+     devices::{Devices, DevicesInit},
+     service_accesses::ServiceAccesses,
+     services::{Services, ServicesInit},
++    viewer_leases::ViewerLeases,
+ };
+ 
+ /// Owns the lifecycle of one running daemon instance.
+@@ -42,6 +43,7 @@ pub struct FungiDaemon {
+     control: FungiControl,
+     swarm_task: Option<JoinHandle<()>>,
+     direct_address_cache_manager_task: Option<JoinHandle<()>>,
++    viewer_leases_task: Option<JoinHandle<()>>,
+ }
+ 
+ impl FungiDaemon {
+@@ -82,13 +84,16 @@ impl FungiDaemon {
+         trusted_devices_config: TrustedDevicesConfig,
+         direct_address_cache: DirectAddressCache,
+     ) -> Result<Self> {
++        let viewer_leases = ViewerLeases::default();
++        let connection_leases = viewer_leases.clone();
+         let state = State::new(
+             trusted_devices_config
+                 .trusted_devices
+                 .clone()
+                 .into_iter()
+                 .collect(),
+-        );
++        )
++        .with_scoped_connection_admission(move |peer| connection_leases.can_discover(peer));
+         let inbound_access =
+             InboundAccessPolicy::new(trusted_devices_config, state.incoming_allowed_peers());
+         hydrate_device_addresses(&state, &devices_config);
+@@ -149,8 +154,12 @@ impl FungiDaemon {
+             config.runtime.wasmtime_enabled() && wasmtime_runtime_supported(),
+         )?;
+         runtime_control.restore_persisted_state().await?;
+-        let service_discovery_control =
+-            ServiceDiscoveryControl::new(swarm_control.clone(), runtime_control.clone());
++        let service_discovery_control = ServiceDiscoveryControl::new(
++            swarm_control.clone(),
++            runtime_control.clone(),
++            inbound_access.clone(),
++            viewer_leases.clone(),
++        );
+         service_discovery_control.start()?;
+         let node_capabilities_control = NodeCapabilitiesControl::new(
+             swarm_control.clone(),
+@@ -159,7 +168,11 @@ impl FungiDaemon {
+         );
+         node_capabilities_control.start()?;
+ 
+-        let tcp_tunneling_control = TcpTunnelingControl::new(swarm_control.clone());
++        let tcp_tunneling_control = TcpTunnelingControl::new(
++            swarm_control.clone(),
++            inbound_access.clone(),
++            viewer_leases.clone(),
++        );
+ 
+         let service_control_protocol_control = ServiceControlProtocolControl::new(
+             swarm_control.clone(),
+@@ -173,7 +186,7 @@ impl FungiDaemon {
+             ServiceAccesses::new(fungi_home.clone(), tcp_tunneling_control.clone());
+         let services = Services::new(ServicesInit {
+             local_device_id: device_info.peer_id,
+-            fungi_dir: fungi_home,
++            fungi_dir: fungi_home.clone(),
+             runtime: runtime_control,
+             service_discovery: service_discovery_control,
+             service_control: service_control_protocol_control,
+@@ -203,6 +216,7 @@ impl FungiDaemon {
+             control,
+             swarm_task: Some(swarm_task),
+             direct_address_cache_manager_task: Some(direct_address_cache_manager_task),
++            viewer_leases_task: Some(viewer_leases.watch(fungi_home)),
+         })
+     }
+ 
+@@ -219,6 +233,7 @@ impl FungiDaemon {
+     pub async fn shutdown(mut self) {
+         abort_and_join_task(&mut self.swarm_task).await;
+         abort_and_join_task(&mut self.direct_address_cache_manager_task).await;
++        abort_and_join_task(&mut self.viewer_leases_task).await;
+     }
+ }
+ 
+@@ -226,6 +241,7 @@ impl Drop for FungiDaemon {
+     fn drop(&mut self) {
+         abort_task(&self.swarm_task);
+         abort_task(&self.direct_address_cache_manager_task);
++        abort_task(&self.viewer_leases_task);
+     }
+ }
+ 
+@@ -269,6 +285,8 @@ async fn restore_local_service_endpoint_listeners(control: &FungiControl) -> Res
+                 &mut restored_protocols,
+                 endpoint.host_port,
+                 endpoint.protocol,
++                &service.name,
++                &endpoint.name,
+             )
+             .await;
+         }
+@@ -286,6 +304,8 @@ async fn restore_local_service_endpoint_listeners(control: &FungiControl) -> Res
+                 &mut restored_protocols,
+                 endpoint.host_port,
+                 endpoint.protocol,
++                &manifest.name,
++                &endpoint.name,
+             )
+             .await;
+         }
+@@ -363,6 +383,8 @@ async fn restore_service_endpoint_listener(
+     restored_protocols: &mut BTreeSet<String>,
+     host_port: u16,
+     protocol: String,
++    service: &str,
++    entry: &str,
+ ) {
+     let protocol_key = protocol.clone();
+     let already_present = listening_rules.iter().any(|(_, rule)| {
+@@ -380,7 +402,10 @@ async fn restore_service_endpoint_listener(
+         protocol: Some(protocol),
+     };
+ 
+-    match tcp_tunneling_control.add_listening_rule(rule.clone()).await {
++    match tcp_tunneling_control
++        .add_service_listening_rule(rule.clone(), service, entry)
++        .await
++    {
+         Ok(rule_id) => listening_rules.push((rule_id, rule)),
+         Err(error) => {
+             log::warn!(
+diff --git a/crates/daemon/src/lib.rs b/crates/daemon/src/lib.rs
+index 598abec..a9a7a21 100644
+--- a/crates/daemon/src/lib.rs
++++ b/crates/daemon/src/lib.rs
+@@ -15,6 +15,7 @@ mod service_endpoints;
+ mod service_state;
+ mod services;
+ mod settings;
++mod viewer_leases;
+ 
+ /// Utilities for spawning ephemeral [`FungiDaemon`] instances in tests.
+ ///
+diff --git a/crates/daemon/src/service_endpoints.rs b/crates/daemon/src/service_endpoints.rs
+index 43eec39..e5ffefd 100644
+--- a/crates/daemon/src/service_endpoints.rs
++++ b/crates/daemon/src/service_endpoints.rs
+@@ -77,11 +77,15 @@ pub(crate) async fn sync_service_endpoint_listeners_for_manifest(
+         if enabled {
+             if existing_rule_id.is_none() {
+                 tcp_tunneling
+-                    .add_listening_rule(ListeningRule {
+-                        host: "127.0.0.1".to_string(),
+-                        port: endpoint.host_port,
+-                        protocol: Some(endpoint.protocol),
+-                    })
++                    .add_service_listening_rule(
++                        ListeningRule {
++                            host: "127.0.0.1".to_string(),
++                            port: endpoint.host_port,
++                            protocol: Some(endpoint.protocol),
++                        },
++                        &manifest.name,
++                        &endpoint.name,
++                    )
+                     .await?;
+             }
+         } else if let Some(rule_id) = existing_rule_id {
+diff --git a/crates/daemon/src/viewer_leases.rs b/crates/daemon/src/viewer_leases.rs
+new file mode 100644
+index 0000000..6aa4cdd
+--- /dev/null
++++ b/crates/daemon/src/viewer_leases.rs
+@@ -0,0 +1,275 @@
++use std::{
++    collections::HashMap,
++    io::ErrorKind,
++    path::PathBuf,
++    sync::Arc,
++    time::{Duration, Instant, SystemTime, UNIX_EPOCH},
++};
++
++use anyhow::{Result, ensure};
++use libp2p::PeerId;
++use parking_lot::RwLock;
++use serde::Deserialize;
++use tokio::{io::AsyncReadExt, task::JoinHandle};
++use tokio_util::sync::CancellationToken;
++
++pub(crate) const VIEWER_ENTRY: &str = "viewer";
++const MAX_BYTES: u64 = 256 * 1024;
++const POLL_INTERVAL: Duration = Duration::from_millis(200);
++
++/// Publication names contain the generation. Never reuse one for a reissue.
++pub(crate) fn is_viewer_publication(name: &str) -> bool {
++    name.strip_prefix("qtz-viewer-").is_some_and(|id| {
++        id.len() == 32
++            && id
++                .bytes()
++                .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
++    })
++}
++
++#[derive(Deserialize)]
++#[serde(deny_unknown_fields)]
++struct Grant {
++    peer_id: String,
++    publication: String,
++    expires_unix: u64,
++    #[serde(default)]
++    owner: Option<Owner>,
++}
++
++#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
++#[serde(deny_unknown_fields)]
++struct Owner {
++    pid: u32,
++    start_ticks: u64,
++}
++
++impl Owner {
++    fn alive(self) -> bool {
++        if !cfg!(target_os = "linux") {
++            return false;
++        }
++        std::fs::read_to_string(format!("/proc/{}/stat", self.pid))
++            .ok()
++            .and_then(|record| {
++                let mut fields = record.rsplit_once(") ")?.1.split_ascii_whitespace();
++                (fields.next()? != "Z").then_some(())?;
++                fields.nth(18)?.parse::<u64>().ok()
++            })
++            == Some(self.start_ticks)
++    }
++}
++
++#[derive(Clone)]
++pub(crate) struct ViewerLease {
++    expires_unix: u64,
++    owner: Option<Owner>,
++    deadline: Instant,
++    cancelled: CancellationToken,
++}
++
++impl ViewerLease {
++    fn active(&self) -> bool {
++        self.deadline > Instant::now()
++            && self.expires_unix > unix_now().as_secs()
++            && !self.cancelled.is_cancelled()
++            && self.owner.is_none_or(Owner::alive)
++    }
++
++    pub(crate) async fn ended(&self) {
++        tokio::select! {
++            _ = self.cancelled.cancelled() => {},
++            _ = tokio::time::sleep_until(self.deadline.into()) => {},
++        }
++    }
++}
++
++#[derive(Clone, Default)]
++pub(crate) struct ViewerLeases(Arc<RwLock<HashMap<PeerId, HashMap<String, ViewerLease>>>>);
++
++impl ViewerLeases {
++    pub(crate) fn for_publication(&self, peer: PeerId, publication: &str) -> Option<ViewerLease> {
++        self.0
++            .read()
++            .get(&peer)?
++            .get(publication)
++            .filter(|lease| lease.active())
++            .cloned()
++    }
++
++    pub(crate) fn can_discover(&self, peer: PeerId) -> bool {
++        self.0
++            .read()
++            .get(&peer)
++            .is_some_and(|leases| leases.values().any(ViewerLease::active))
++    }
++
++    /// Read a local administrator's atomic snapshots. A missing, unreadable or invalid
++    /// file withdraws every lease; it never changes the node's administrative allowlist.
++    pub(crate) fn watch(self, profile: PathBuf) -> JoinHandle<()> {
++        tokio::spawn(async move {
++            let path = profile.join("viewer-leases.json");
++            let mut poll = tokio::time::interval(POLL_INTERVAL);
++            poll.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
++            let mut previous = None;
++            loop {
++                poll.tick().await;
++                let mut bytes = Vec::new();
++                let result = async {
++                    let file = match tokio::fs::File::open(&path).await {
++                        Ok(file) => file,
++                        Err(error) if error.kind() == ErrorKind::NotFound => return Ok(()),
++                        Err(error) => return Err(error.into()),
++                    };
++                    file.take(MAX_BYTES + 1).read_to_end(&mut bytes).await?;
++                    ensure!(
++                        (bytes.len() as u64) <= MAX_BYTES,
++                        "viewer leases file too large"
++                    );
++                    Ok(())
++                }
++                .await;
++                let snapshot = result.is_ok().then_some(bytes);
++                if snapshot == previous {
++                    let mut leases = self.0.write();
++                    leases.retain(|_, rows| {
++                        rows.retain(|_, lease| {
++                            if lease.active() {
++                                true
++                            } else {
++                                lease.cancelled.cancel();
++                                false
++                            }
++                        });
++                        !rows.is_empty()
++                    });
++                    continue;
++                }
++                let grants =
++                    result.and_then(|()| parse_grants(snapshot.as_deref().unwrap_or_default()));
++                if grants.is_err() {
++                    log::warn!("Invalid or unreadable viewer leases snapshot; access withdrawn");
++                }
++                self.replace(grants.unwrap_or_default());
++                previous = snapshot;
++            }
++        })
++    }
++
++    fn replace(&self, grants: GrantMap) {
++        let now = unix_now();
++        let instant = Instant::now();
++        let mut old = self.0.write();
++        let mut updated = HashMap::new();
++        for (peer, publications) in grants {
++            for (publication, (expires_unix, owner)) in publications {
++                if owner.is_some_and(|owner| !owner.alive()) {
++                    continue;
++                }
++                let Some(deadline) = Duration::from_secs(expires_unix)
++                    .checked_sub(now)
++                    .and_then(|ttl| instant.checked_add(ttl))
++                    .filter(|deadline| *deadline > instant)
++                else {
++                    continue;
++                };
++                let retained = old
++                    .get_mut(&peer)
++                    .and_then(|leases| leases.remove(&publication))
++                    .filter(|lease| {
++                        if lease.expires_unix == expires_unix && lease.owner == owner {
++                            true
++                        } else {
++                            lease.cancelled.cancel();
++                            false
++                        }
++                    });
++                updated.entry(peer).or_insert_with(HashMap::new).insert(
++                    publication,
++                    retained.unwrap_or_else(|| ViewerLease {
++                        expires_unix,
++                        owner,
++                        deadline,
++                        cancelled: CancellationToken::new(),
++                    }),
++                );
++            }
++        }
++        for lease in old.values().flat_map(HashMap::values) {
++            lease.cancelled.cancel();
++        }
++        *old = updated;
++    }
++}
++
++fn unix_now() -> Duration {
++    SystemTime::now()
++        .duration_since(UNIX_EPOCH)
++        .unwrap_or_default()
++}
++
++type GrantMap = HashMap<PeerId, HashMap<String, (u64, Option<Owner>)>>;
++
++fn parse_grants(bytes: &[u8]) -> Result<GrantMap> {
++    let mut result = HashMap::new();
++    if bytes.is_empty() {
++        return Ok(result);
++    }
++    for grant in serde_json::from_slice::<Vec<Grant>>(bytes)? {
++        ensure!(
++            is_viewer_publication(&grant.publication),
++            "invalid viewer publication"
++        );
++        let peer = grant.peer_id.parse::<PeerId>()?;
++        let previous = result
++            .entry(peer)
++            .or_insert_with(HashMap::new)
++            .insert(grant.publication, (grant.expires_unix, grant.owner));
++        ensure!(previous.is_none(), "duplicate viewer lease");
++    }
++    Ok(result)
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    const A: &str = "qtz-viewer-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
++    const B: &str = "qtz-viewer-bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
++
++    #[tokio::test]
++    async fn a_lease_held_during_revocation_ends_without_cancelling_a_second_viewer() {
++        let peer = PeerId::random();
++        let other = PeerId::random();
++        let expires = unix_now().as_secs() + 60;
++        let leases = ViewerLeases::default();
++        leases.replace(HashMap::from([(
++            peer,
++            HashMap::from([(A.into(), (expires, None)), (B.into(), (expires, None))]),
++        )]));
++        let opening_a = leases.for_publication(peer, A).unwrap();
++        let opened_b = leases.for_publication(peer, B).unwrap();
++        assert!(leases.for_publication(other, A).is_none());
++        leases.replace(HashMap::from([(
++            peer,
++            HashMap::from([(B.into(), (expires, None))]),
++        )]));
++        tokio::time::timeout(Duration::from_millis(100), opening_a.ended())
++            .await
++            .unwrap();
++        assert!(leases.for_publication(peer, A).is_none());
++        assert!(leases.for_publication(peer, B).is_some());
++        assert!(opened_b.active());
++    }
++
++    #[test]
++    fn rejects_duplicate_or_non_generated_publications_and_never_admits_expired_leases() {
++        let peer = PeerId::random();
++        let row = |publication| serde_json::json!({"peer_id":peer.to_string(), "publication":publication, "expires_unix":1});
++        assert!(parse_grants(&serde_json::to_vec(&[row("other")]).unwrap()).is_err());
++        assert!(parse_grants(&serde_json::to_vec(&[row(A), row(A)]).unwrap()).is_err());
++        let leases = ViewerLeases::default();
++        leases.replace(parse_grants(&serde_json::to_vec(&[row(A)]).unwrap()).unwrap());
++        assert!(!leases.can_discover(peer));
++    }
++}
+diff --git a/crates/stream/src/policy.rs b/crates/stream/src/policy.rs
+index 5c35b31..f585738 100644
+--- a/crates/stream/src/policy.rs
++++ b/crates/stream/src/policy.rs
+@@ -1,4 +1,4 @@
+-use std::{collections::HashSet, sync::Arc};
++use std::{collections::HashSet, fmt, sync::Arc};
+ 
+ use libp2p_identity::PeerId;
+ use parking_lot::RwLock;
+@@ -21,15 +21,31 @@ impl GlobalAllowPolicy {
+     }
+ }
+ 
+-#[derive(Debug, Clone, Default)]
++#[derive(Clone, Default)]
+ pub enum ProtocolAllowList {
+     // `*` in config / API terms: reuse the outer global allow list as-is.
+     #[default]
+     InheritGlobal,
+     PeerSet(SharedPeerAllowList),
++    GlobalOr(Arc<dyn Fn(PeerId) -> bool + Send + Sync>),
++}
++
++impl fmt::Debug for ProtocolAllowList {
++    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
++        match self {
++            Self::InheritGlobal => f.write_str("InheritGlobal"),
++            Self::PeerSet(peers) => f.debug_tuple("PeerSet").field(peers).finish(),
++            Self::GlobalOr(_) => f.write_str("GlobalOr(..)"),
++        }
++    }
+ }
+ 
+ impl ProtocolAllowList {
++    /// Admit an additional, scoped role on this listener only. Never extends global trust.
++    pub fn global_or(check: impl Fn(PeerId) -> bool + Send + Sync + 'static) -> Self {
++        Self::GlobalOr(Arc::new(check))
++    }
++
+     pub fn inherit_global() -> Self {
+         Self::InheritGlobal
+     }
+@@ -50,21 +66,19 @@ pub(crate) fn authorize_inbound(
+     protocol_allow_list: &ProtocolAllowList,
+     peer_id: PeerId,
+ ) -> Result<(), AuthorizationRejectReason> {
+-    // Authorization is intentionally ordered as:
+-    // 1. global allow list
+-    // 2. protocol-local allow list
+-    // so a protocol can only be stricter than the node-wide trust boundary.
+-    match global_allow_policy {
+-        GlobalAllowPolicy::AllowAll => {}
+-        GlobalAllowPolicy::PeerSet(peers) => {
+-            if !peers.read().contains(&peer_id) {
+-                return Err(AuthorizationRejectReason::RejectedByGlobalAllowList);
+-            }
+-        }
++    let globally_allowed = match global_allow_policy {
++        GlobalAllowPolicy::AllowAll => true,
++        GlobalAllowPolicy::PeerSet(peers) => peers.read().contains(&peer_id),
++    };
++    if !globally_allowed {
++        return match protocol_allow_list {
++            ProtocolAllowList::GlobalOr(check) if check(peer_id) => Ok(()),
++            _ => Err(AuthorizationRejectReason::RejectedByGlobalAllowList),
++        };
+     }
+ 
+     match protocol_allow_list {
+-        ProtocolAllowList::InheritGlobal => Ok(()),
++        ProtocolAllowList::InheritGlobal | ProtocolAllowList::GlobalOr(_) => Ok(()),
+         ProtocolAllowList::PeerSet(peers) => peers
+             .read()
+             .contains(&peer_id)
+@@ -116,6 +130,26 @@ mod tests {
+         );
+     }
+ 
++    #[test]
++    fn scoped_role_does_not_change_the_default_or_stricter_policy() {
++        let guest = PeerId::random();
++        let admin = PeerId::random();
++        let policy = GlobalAllowPolicy::peer_set(shared_allow_list([admin]));
++        let viewer = ProtocolAllowList::global_or(move |p| p == guest);
++        assert!(authorize_inbound(&policy, &viewer, guest).is_ok());
++        assert!(authorize_inbound(&policy, &viewer, admin).is_ok());
++        assert!(authorize_inbound(&policy, &viewer, PeerId::random()).is_err());
++        assert!(authorize_inbound(&policy, &ProtocolAllowList::inherit_global(), guest).is_err());
++        assert!(
++            authorize_inbound(
++                &policy,
++                &ProtocolAllowList::peer_set(shared_allow_list([])),
++                admin
++            )
++            .is_err()
++        );
++    }
++
+     #[test]
+     fn allow_all_global_policy_skips_global_peer_check() {
+         let peer = PeerId::random();
+diff --git a/crates/swarm/src/behaviours/ext/behaviour.rs b/crates/swarm/src/behaviours/ext/behaviour.rs
+index f96389c..0653940 100644
+--- a/crates/swarm/src/behaviours/ext/behaviour.rs
++++ b/crates/swarm/src/behaviours/ext/behaviour.rs
+@@ -59,7 +59,7 @@ impl NetworkBehaviour for Behaviour {
+         _: &Multiaddr,
+         _: &Multiaddr,
+     ) -> Result<THandler<Self>, ConnectionDenied> {
+-        if !self.incoming_allowed_peers().read().contains(&peer) {
++        if !self.admits_connection(peer) {
+             return Err(ConnectionDenied::new(NotAllowed { peer }));
+         }
+ 
+diff --git a/crates/swarm/src/libp2p/control.rs b/crates/swarm/src/libp2p/control.rs
+index 1b1b9b0..b4f2e7a 100644
+--- a/crates/swarm/src/libp2p/control.rs
++++ b/crates/swarm/src/libp2p/control.rs
+@@ -116,6 +116,16 @@ impl SwarmControl {
+         stream_control.listen(protocol)
+     }
+ 
++    pub fn accept_scoped_incoming_streams(
++        &self,
++        protocol: StreamProtocol,
++        check: impl Fn(PeerId) -> bool + Send + Sync + 'static,
++    ) -> std::result::Result<fungi_stream::IncomingStreams, fungi_stream::AlreadyRegistered> {
++        let mut stream_control = self.stream_control.clone();
++        stream_control
++            .listen_with_allow_list(protocol, fungi_stream::ProtocolAllowList::global_or(check))
++    }
++
+     pub fn stop_accepting_incoming_streams(&self, protocol: &StreamProtocol) -> bool {
+         let mut stream_control = self.stream_control.clone();
+         stream_control.unlisten(protocol)
+diff --git a/crates/swarm/src/state/registry.rs b/crates/swarm/src/state/registry.rs
+index f7f7603..314d80c 100644
+--- a/crates/swarm/src/state/registry.rs
++++ b/crates/swarm/src/state/registry.rs
+@@ -144,6 +144,7 @@ pub struct State {
+     dial_callback: DialCallback,
+     connections: Arc<Mutex<ConnectionIndexes>>,
+     incoming_allowed_peers: Arc<RwLock<HashSet<PeerId>>>,
++    scoped_connection_admission: Option<Arc<dyn Fn(PeerId) -> bool + Send + Sync>>,
+     next_stream_id: Arc<AtomicU64>,
+     stream_state: Arc<Mutex<StreamObservationState>>,
+     connectivity_state: Arc<Mutex<ConnectivityState>>,
+@@ -155,6 +156,7 @@ impl State {
+             dial_callback: Arc::new(Mutex::new(HashMap::new())),
+             connections: Arc::new(Mutex::new(ConnectionIndexes::default())),
+             incoming_allowed_peers: Arc::new(RwLock::new(incoming_allowed_peers)),
++            scoped_connection_admission: None,
+             next_stream_id: Arc::new(AtomicU64::new(0)),
+             stream_state: Arc::new(Mutex::new(StreamObservationState::default())),
+             connectivity_state: Arc::new(Mutex::new(ConnectivityState::default())),
+@@ -169,6 +171,24 @@ impl State {
+         self.incoming_allowed_peers.clone()
+     }
+ 
++    /// Admit an authenticated peer to the connection without trusting any of its streams.
++    /// Protocol listeners must enforce their own scoped permissions.
++    pub fn with_scoped_connection_admission(
++        mut self,
++        check: impl Fn(PeerId) -> bool + Send + Sync + 'static,
++    ) -> Self {
++        self.scoped_connection_admission = Some(Arc::new(check));
++        self
++    }
++
++    pub(crate) fn admits_connection(&self, peer: PeerId) -> bool {
++        self.incoming_allowed_peers.read().contains(&peer)
++            || self
++                .scoped_connection_admission
++                .as_ref()
++                .is_some_and(|check| check(peer))
++    }
++
+     pub fn register_relay_endpoint(&self, relay_addr: Multiaddr) {
+         self.connectivity_state
+             .lock()

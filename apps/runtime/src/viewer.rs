@@ -56,7 +56,14 @@ impl Grants {
                 "too many active viewer grants",
             ));
         }
-        self.0.insert(token, Grant { name, pid, expires: now + TTL });
+        self.0.insert(
+            token,
+            Grant {
+                name,
+                pid,
+                expires: now + TTL,
+            },
+        );
         Ok(())
     }
 
@@ -80,14 +87,17 @@ fn error(status: StatusCode, message: &'static str) -> ApiError {
     (status, Json(json!({ "error": message })))
 }
 
-fn random_token() -> Result<String, ApiError> {
+pub(crate) fn random_token() -> Result<String, ApiError> {
     // The runtime already relies on Linux (/proc and Firecracker).
     let mut bytes = [0; 32];
     File::open("/dev/urandom")
         .and_then(|mut file| file.read_exact(&mut bytes))
         .map_err(|err| {
             warn!("viewer: could not obtain OS randomness: {err}");
-            error(StatusCode::INTERNAL_SERVER_ERROR, "viewer randomness unavailable")
+            error(
+                StatusCode::INTERNAL_SERVER_ERROR,
+                "viewer randomness unavailable",
+            )
         })?;
     const HEX: &[u8; 16] = b"0123456789abcdef";
     let mut token = String::with_capacity(2 * bytes.len());
@@ -118,7 +128,7 @@ fn cookie_token(headers: &HeaderMap) -> Option<&str> {
         })
 }
 
-fn origin_scheme(headers: &HeaderMap, uri: &Uri) -> Option<&'static str> {
+pub(crate) fn origin_scheme(headers: &HeaderMap, uri: &Uri) -> Option<&'static str> {
     let exactly_one = |name| {
         let mut values = headers.get_all(name).iter();
         let value = values.next()?.to_str().ok()?;
@@ -133,7 +143,9 @@ fn origin_scheme(headers: &HeaderMap, uri: &Uri) -> Option<&'static str> {
     if origin_authority.contains(['/', '?', '#', '@']) {
         return None;
     }
-    let origin_authority = origin_authority.parse::<axum::http::uri::Authority>().ok()?;
+    let origin_authority = origin_authority
+        .parse::<axum::http::uri::Authority>()
+        .ok()?;
     // A reverse proxy must retain the public Host/:authority. Forwarding headers
     // cannot be trusted to choose an allowed origin without a trusted-proxy list.
     let authority = match uri.authority() {
@@ -158,7 +170,8 @@ async fn grant_viewer(
         return Err(error(StatusCode::CONFLICT, "session is not running"));
     }
     let token = random_token()?;
-    let secure = uri.scheme_str() == Some("https") || origin_scheme(&headers, &uri) == Some("https");
+    let secure =
+        uri.scheme_str() == Some("https") || origin_scheme(&headers, &uri) == Some("https");
     let cookie = grant_cookie(&name, &token, secure);
     st.viewer_grants
         .lock()
@@ -170,13 +183,24 @@ async fn grant_viewer(
             (header::SET_COOKIE, cookie),
             (header::CACHE_CONTROL, HeaderValue::from_static("no-store")),
         ],
-    ).into_response())
+    )
+        .into_response())
 }
 
-fn authorized_session(st: &AppState, name: &str, headers: &HeaderMap) -> Result<SessionMeta, ApiError> {
-    let unauthorized = || error(StatusCode::UNAUTHORIZED, "missing, expired or invalid viewer grant");
+fn authorized_session(
+    st: &AppState,
+    name: &str,
+    headers: &HeaderMap,
+) -> Result<SessionMeta, ApiError> {
+    let unauthorized = || {
+        error(
+            StatusCode::UNAUTHORIZED,
+            "missing, expired or invalid viewer grant",
+        )
+    };
     let token = cookie_token(headers).ok_or_else(unauthorized)?;
-    let pid = st.viewer_grants
+    let pid = st
+        .viewer_grants
         .lock()
         .unwrap()
         .get(token, name, Instant::now())
@@ -194,6 +218,10 @@ async fn viewer_page(
     headers: HeaderMap,
 ) -> Result<Response, ApiError> {
     authorized_session(&st, &name, &headers)?;
+    render_viewer()
+}
+
+pub(crate) fn render_viewer() -> Result<Response, ApiError> {
     let nonce = random_token()?;
     let csp = format!(
         "default-src 'none'; script-src 'self' 'nonce-{nonce}'; style-src 'nonce-{nonce}'; connect-src 'self'; img-src 'self' data: blob:; frame-ancestors 'self'; base-uri 'none'; form-action 'none'"
@@ -207,19 +235,24 @@ async fn viewer_page(
             (header::X_FRAME_OPTIONS, "SAMEORIGIN"),
         ],
         Html(VIEWER_HTML.replace("__VIEWER_NONCE__", &nonce)),
-    ).into_response())
+    )
+        .into_response())
 }
 
-async fn serve_novnc() -> Response {
+pub(crate) async fn serve_novnc() -> Response {
     (
         [
             (header::CONTENT_TYPE, "text/javascript; charset=utf-8"),
             (header::CACHE_CONTROL, "no-store"),
             (header::X_CONTENT_TYPE_OPTIONS, "nosniff"),
-            (HeaderName::from_static("cross-origin-resource-policy"), "same-origin"),
+            (
+                HeaderName::from_static("cross-origin-resource-policy"),
+                "same-origin",
+            ),
         ],
         NOVNC_JS,
-    ).into_response()
+    )
+        .into_response()
 }
 
 async fn viewer_ws(
@@ -230,9 +263,21 @@ async fn viewer_ws(
     ws: Result<WebSocketUpgrade, WebSocketUpgradeRejection>,
 ) -> Result<Response, ApiError> {
     if origin_scheme(&headers, &uri).is_none() {
-        return Err(error(StatusCode::FORBIDDEN, "viewer WebSocket requires a same-origin Origin"));
+        return Err(error(
+            StatusCode::FORBIDDEN,
+            "viewer WebSocket requires a same-origin Origin",
+        ));
     }
     let meta = authorized_session(&st, &name, &headers)?;
+    connect_viewer(meta, ws, None).await
+}
+
+pub(crate) async fn connect_viewer(
+    meta: SessionMeta,
+    ws: Result<WebSocketUpgrade, WebSocketUpgradeRejection>,
+    shutdown: Option<tokio::sync::watch::Receiver<bool>>,
+) -> Result<Response, ApiError> {
+    let name = &meta.name;
     let ws = match ws {
         Ok(ws) => ws,
         Err(rejection) => return Ok(rejection.into_response()),
@@ -243,11 +288,16 @@ async fn viewer_ws(
     let mut request = format!("ws://{addr}/websockify")
         .into_client_request()
         .map_err(|_| unreachable())?;
-    request.headers_mut().insert(header::SEC_WEBSOCKET_PROTOCOL, HeaderValue::from_static("binary"));
+    request.headers_mut().insert(
+        header::SEC_WEBSOCKET_PROTOCOL,
+        HeaderValue::from_static("binary"),
+    );
     let (guest, _) = match timeout(
         Duration::from_secs(5),
         tokio_tungstenite::connect_async(request),
-    ).await {
+    )
+    .await
+    {
         Ok(Ok(connection)) => connection,
         Ok(Err(err)) => {
             warn!("viewer: guest WebSocket for {name:?} failed: {err}");
@@ -257,7 +307,7 @@ async fn viewer_ws(
     };
     Ok(ws
         .protocols(["binary"])
-        .on_upgrade(move |browser| bridge(browser, guest, meta.pid)))
+        .on_upgrade(move |browser| bridge(browser, guest, meta.pid, shutdown)))
 }
 
 async fn wait_for_guest_exit(pid: i32) {
@@ -269,7 +319,12 @@ async fn wait_for_guest_exit(pid: i32) {
     }
 }
 
-async fn bridge(browser: WebSocket, guest: GuestSocket, pid: i32) {
+async fn bridge(
+    browser: WebSocket,
+    guest: GuestSocket,
+    pid: i32,
+    mut shutdown: Option<tokio::sync::watch::Receiver<bool>>,
+) {
     let (mut browser_tx, mut browser_rx) = browser.split();
     let (mut guest_tx, mut guest_rx) = guest.split();
     let to_guest = async {
@@ -280,10 +335,12 @@ async fn bridge(browser: WebSocket, guest: GuestSocket, pid: i32) {
                         break;
                     }
                 }
-                Message::Close(frame) => return frame.map(|frame| GuestClose {
-                    code: frame.code.into(),
-                    reason: frame.reason.as_str().into(),
-                }),
+                Message::Close(frame) => {
+                    return frame.map(|frame| GuestClose {
+                        code: frame.code.into(),
+                        reason: frame.reason.as_str().into(),
+                    })
+                }
                 _ => {} // Ping/Pong are handled independently on each hop.
             }
         }
@@ -297,10 +354,12 @@ async fn bridge(browser: WebSocket, guest: GuestSocket, pid: i32) {
                         break;
                     }
                 }
-                GuestMessage::Close(frame) => return frame.map(|frame| CloseFrame {
-                    code: frame.code.into(),
-                    reason: frame.reason.as_str().into(),
-                }),
+                GuestMessage::Close(frame) => {
+                    return frame.map(|frame| CloseFrame {
+                        code: frame.code.into(),
+                        reason: frame.reason.as_str().into(),
+                    })
+                }
                 _ => {}
             }
         }
@@ -309,6 +368,15 @@ async fn bridge(browser: WebSocket, guest: GuestSocket, pid: i32) {
     let close = tokio::select! {
         close = to_guest => Either::Left(close),
         close = to_browser => Either::Right(close),
+        _ = async {
+            match &mut shutdown {
+                Some(shutdown) => { let _ = shutdown.wait_for(|closed| *closed).await; }
+                None => std::future::pending::<()>().await,
+            }
+        } => Either::Right(Some(CloseFrame {
+            code: 1001,
+            reason: "Viewer invitation ended".into(),
+        })),
         // Killing Firecracker removes the TAP without closing the guest TCP
         // socket. Do not leave an authenticated viewer waiting for a TCP timeout.
         _ = wait_for_guest_exit(pid) => Either::Right(Some(CloseFrame {
@@ -321,13 +389,17 @@ async fn bridge(browser: WebSocket, guest: GuestSocket, pid: i32) {
     let _ = timeout(Duration::from_secs(1), async {
         match close {
             Either::Left(frame) => {
-                let _ = tokio::join!(guest_tx.send(GuestMessage::Close(frame)), browser_tx.flush());
+                let _ = tokio::join!(
+                    guest_tx.send(GuestMessage::Close(frame)),
+                    browser_tx.flush()
+                );
             }
             Either::Right(frame) => {
                 let _ = tokio::join!(browser_tx.send(Message::Close(frame)), guest_tx.flush());
             }
         }
-    }).await;
+    })
+    .await;
 }
 
 #[cfg(test)]
@@ -344,16 +416,24 @@ mod tests {
             grant_cookie("my-session", "token", true).to_str().unwrap(),
             "gnxbox_viewer=token; Path=/sessions/my-session/viewer/; Max-Age=300; HttpOnly; SameSite=Strict; Secure",
         );
-        assert!(!grant_cookie("my-session", "token", false).to_str().unwrap().contains("Secure"));
+        assert!(!grant_cookie("my-session", "token", false)
+            .to_str()
+            .unwrap()
+            .contains("Secure"));
     }
 
     #[test]
     fn viewer_grant_reconnect_expires_and_cannot_authorize_another_session() {
         let mut grants = Grants::default();
         let now = Instant::now();
-        grants.insert("token".into(), "first".into(), 123, now).unwrap();
+        grants
+            .insert("token".into(), "first".into(), 123, now)
+            .unwrap();
         assert_eq!(grants.get("token", "first", now), Some(123));
-        assert_eq!(grants.get("token", "first", now + TTL - Duration::from_secs(1)), Some(123));
+        assert_eq!(
+            grants.get("token", "first", now + TTL - Duration::from_secs(1)),
+            Some(123)
+        );
         assert_eq!(grants.get("token", "second", now), None);
         assert_eq!(grants.get("token", "first", now + TTL), None);
     }
@@ -363,13 +443,27 @@ mod tests {
         let mut headers = HeaderMap::new();
         let uri = Uri::from_static("/sessions/first/viewer/ws");
         headers.insert(header::HOST, HeaderValue::from_static("panel.test:443"));
-        headers.insert(header::ORIGIN, HeaderValue::from_static("https://PANEL.test"));
+        headers.insert(
+            header::ORIGIN,
+            HeaderValue::from_static("https://PANEL.test"),
+        );
         assert_eq!(origin_scheme(&headers, &uri), Some("https"));
         headers.insert(header::HOST, HeaderValue::from_static("panel.test:8080"));
-        headers.insert(header::ORIGIN, HeaderValue::from_static("http://panel.test:8080"));
+        headers.insert(
+            header::ORIGIN,
+            HeaderValue::from_static("http://panel.test:8080"),
+        );
         assert_eq!(origin_scheme(&headers, &uri), Some("http"));
-        headers.insert("x-forwarded-host", HeaderValue::from_static("other.test:8080"));
-        for origin in ["http://other.test:8080", "http://panel.test:8081", "http://panel.test:8080/path", "null"] {
+        headers.insert(
+            "x-forwarded-host",
+            HeaderValue::from_static("other.test:8080"),
+        );
+        for origin in [
+            "http://other.test:8080",
+            "http://panel.test:8081",
+            "http://panel.test:8080/path",
+            "null",
+        ] {
             headers.insert(header::ORIGIN, HeaderValue::from_static(origin));
             assert_eq!(origin_scheme(&headers, &uri), None, "accepted {origin}");
         }
@@ -387,19 +481,35 @@ mod tests {
         });
         let session = "first";
         let grant_uri = Uri::from_static("/sessions/first/viewer/grant");
-        let result = grant_viewer(State(st.clone()), Path(session.into()), grant_uri, HeaderMap::new()).await;
+        let result = grant_viewer(
+            State(st.clone()),
+            Path(session.into()),
+            grant_uri,
+            HeaderMap::new(),
+        )
+        .await;
         assert_eq!(result.unwrap_err().0, StatusCode::UNAUTHORIZED);
 
         let ws_uri = Uri::from_static("/sessions/first/viewer/ws");
         let mut headers = HeaderMap::new();
         headers.insert(header::HOST, HeaderValue::from_static("panel.test"));
-        for (origin, status) in [(None, StatusCode::FORBIDDEN), (Some("https://panel.test"), StatusCode::UNAUTHORIZED)] {
+        for (origin, status) in [
+            (None, StatusCode::FORBIDDEN),
+            (Some("https://panel.test"), StatusCode::UNAUTHORIZED),
+        ] {
             if let Some(origin) = origin {
                 headers.insert(header::ORIGIN, HeaderValue::from_static(origin));
             }
             let (mut parts, _) = Request::new(()).into_parts();
             let upgrade = WebSocketUpgrade::from_request_parts(&mut parts, &st).await;
-            let result = viewer_ws(State(st.clone()), Path(session.into()), ws_uri.clone(), headers.clone(), upgrade).await;
+            let result = viewer_ws(
+                State(st.clone()),
+                Path(session.into()),
+                ws_uri.clone(),
+                headers.clone(),
+                upgrade,
+            )
+            .await;
             assert_eq!(result.unwrap_err().0, status);
         }
     }

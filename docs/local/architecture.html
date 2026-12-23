@@ -388,7 +388,7 @@ h2 {max-width:22ch;font:500 clamp(2rem,5.1vw,4.45rem)/1.01 var(--display);letter
       </section>
       <section id="novnc" tabindex="-1" class="panel" aria-labelledby="titulo-novnc">
         <p class="tag">Otro equipo autorizado</p><h3 id="titulo-novnc">Solo por Access</h3>
-        <ul class="sequence"><li><code>gnxbox share-novnc envios</code>El anfitrión publica el puente temporal, no la API, MCP, CDP ni la clave.</li><li><code>gnxbox access novnc SERVICIO@oficina</code>El cliente abre una URL local; la contraseña VNC viaja por separado.</li></ul>
+        <ul class="sequence"><li><code>gnxbox share-novnc envios --peer INVITADO --fungi-dir PERFIL --out invitacion.json</code>El anfitrión emite el permiso para un solo visor por cinco minutos. Guarda al invitado como dispositivo, sin concederle confianza administrativa.</li><li><code>gnxbox access invite invitacion.json</code>El destinatario abre la URL local. La contraseña VNC viaja por separado; el token de Runtime nunca sale del anfitrión.</li><li><code>gnxbox revoke-viewer PUBLICACION --fungi-dir PERFIL</code>El anfitrión espera la confirmación de corte sin apagar la microVM ni afectar a otros invitados.</li></ul>
         <p>Access conecta dispositivos autorizados y puede usar QUIC directo cuando la red lo permite. Confirma el transporte activo: también puede usar TCP o retransmisión.</p>
       </section>
     </div>

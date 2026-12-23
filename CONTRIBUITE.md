@@ -54,18 +54,19 @@ El [workflow de CI](.github/workflows/ci.yml) ejecuta estas comprobaciones por P
 
 ## Construir los paquetes
 
-La receta principal corre en una máquina nativa por plataforma, sin Actions. Prepara Rust, Python 3.11+, `protoc`, el archivo oficial de Fungi para la plataforma y la caché de Cargo. Si aún no tienes la caché, usa una máquina con acceso a las fuentes o importa una caché preparada:
+La receta principal corre en una máquina nativa por plataforma, sin Actions. Prepara Rust, Python 3.12+, `protoc`, un checkout de Fungi en la revisión fijada en `scripts/package.py` y la caché de Cargo. El paquete compila esa revisión con los cambios de permiso de visor versionados en Quetzal, no usa un binario upstream sin la ACL.
 
 ```sh
 cargo fetch --locked
 cargo fetch --locked --manifest-path apps/access/Cargo.toml
+cargo fetch --locked --manifest-path FUNGI_SOURCE/Cargo.toml
 ```
 
 Para **Linux x86_64**, prepara la imagen limpia y sus insumos en un equipo conectado con `debootstrap`, `debian-archive-keyring`, `ca-certificates`, `curl`, `xz-utils` y `e2fsprogs`. El script prepara Debian 13 y Chromium por defecto. Conserva el directorio y su manifiesto para reutilizarlos; nunca uses discos de sesiones reales.
 
 ```sh
 sudo bash scripts/prepare-host.sh DIR
-python scripts/package.py build linux-x86_64 FUNGI_ARCHIVE OUTPUT --host-dir DIR
+python scripts/package.py build linux-x86_64 FUNGI_SOURCE OUTPUT --host-dir DIR
 python scripts/package.py verify OUTPUT --platform linux-x86_64
 ```
 

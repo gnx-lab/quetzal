@@ -26,6 +26,12 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: enbop/fungi
+          ref: 16efb360871e2d7d2c524ad1941cef04b189f6d2
+          path: target/fungi-upstream
+          persist-credentials: false
       - uses: dtolnay/rust-toolchain@stable
       - uses: arduino/setup-protoc@v3
         with:
@@ -43,6 +49,7 @@ jobs:
         run: |
           cargo fetch --locked
           cargo fetch --locked --manifest-path apps/access/Cargo.toml
+          cargo fetch --locked --manifest-path target/fungi-upstream/Cargo.toml
       - name: Install Chromium guest preparation tools
         if: matrix.platform == 'linux-x86_64'
         run: |
@@ -52,12 +59,6 @@ jobs:
       - name: Prepare Firecracker, Linux kernel and clean Chromium image
         if: matrix.platform == 'linux-x86_64'
         run: sudo bash scripts/prepare-host.sh "$RUNNER_TEMP/kvm"
-      - name: Fetch pinned Fungi input
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PLATFORM: ${{ matrix.platform }}
-        run: gh release download v0.8.1 --repo enbop/fungi --pattern "fungi-${PLATFORM/arm64/aarch64}.tar.gz" --output "$RUNNER_TEMP/fungi.tar.gz"
       - name: Build and verify native offline package
         shell: bash
         env:
@@ -65,7 +66,7 @@ jobs:
         run: |
           args=()
           if [[ "$PLATFORM" == linux-x86_64 ]]; then args=(--host-dir "$RUNNER_TEMP/kvm"); fi
-          python scripts/package.py build "$PLATFORM" "$RUNNER_TEMP/fungi.tar.gz" target/dist "${args[@]}"
+          python scripts/package.py build "$PLATFORM" target/fungi-upstream target/dist "${args[@]}"
           python scripts/package.py verify target/dist --platform "$PLATFORM"
       - uses: actions/upload-artifact@v4
         with:

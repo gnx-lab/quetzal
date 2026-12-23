@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Abrir invitación · Quetzal</title>
+<h1>Abrir visor de Quetzal</h1>
+<p id="status" role="status">Verificando la invitación…</p>
+<noscript>Activa JavaScript para abrir el visor.</noscript>
+<script nonce="admit">
+(async () => {
+  const code = location.hash.slice(1);
+  history.replaceState(null, '', location.pathname);
+  const status = document.getElementById('status');
+  if (!/^[a-f0-9]{64}$/.test(code)) {
+    status.textContent = 'Vuelve a abrir el enlace completo que imprimió Access.';
+    return;
+  }
+  try {
+    const response = await fetch('claim', { method: 'POST', body: code, redirect: 'error' });
+    if (!response.ok) throw new Error();
+    location.replace('./');
+  } catch {
+    status.textContent = 'La invitación fue revocada, venció o no pertenece a este visor.';
+  }
+})();
+</script>
+</html>

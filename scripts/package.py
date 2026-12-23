@@ -8,7 +8,6 @@ import os
 from pathlib import Path
 import platform
 import re
-import shutil
 import subprocess
 import sys
 import tarfile
@@ -29,13 +28,9 @@ def version():
 
 
 FUNGI_VERSION = "v0.8.1"
-# Official enbop/fungi archives. The executables get their own digests below.
-FUNGI_SHA256 = {
-    "linux-arm64": "c94250a06a89065a495aff2c012ec76a814cfd21b6a57f50fc98baa93496f5bd",
-    "linux-x86_64": "f7e314615184bee103ee015d581f09e4bb1e4871a6b565690ef04dfc0c5663a7",
-    "macos-arm64": "267fdcdc7329b54dfcc8ef8c38e5bac83689fbe4d71eb25e179f30ec91e81be4",
-    "windows-x86_64": "23954db95de1f2f6379645399c22db42eed653afaf142672ca4bba4d553c5ae7",
-}
+FUNGI_BASE = "16efb360871e2d7d2c524ad1941cef04b189f6d2"
+FUNGI_PATCH = ROOT / "scripts/fungi-viewer.patch"
+PLATFORMS = ("linux-arm64", "linux-x86_64", "macos-arm64", "windows-x86_64")
 HOST_TEMPLATES = ("chrome", "chromium")
 
 
@@ -70,23 +65,32 @@ def host_inputs(directory):
     return {directory / name: sha for name, sha in actual.items()}
 
 
-def prepare(target, work, access, upstream, host_dir):
-    if digest(upstream) != FUNGI_SHA256[target]:
-        raise ValueError(f'Fungi {FUNGI_VERSION} SHA-256 mismatch for {target}')
-    suffix = '.exe' if target.startswith('windows-') else ''
-    fungi = work / f'fungi{suffix}'
-    with tarfile.open(upstream, 'r:gz') as archive:
-        entries = [m for m in archive if m.name in (fungi.name, f'./{fungi.name}')]
-        if len(entries) != 1 or not entries[0].isfile() or not entries[0].size:
-            raise ValueError('invalid Fungi executable in upstream archive')
-        with archive.extractfile(entries[0]) as src, fungi.open('xb') as dst:
-            shutil.copyfileobj(src, dst)
+def build_fungi(upstream, source, suffix):
+    upstream = upstream.resolve(strict=True)
+    head = subprocess.check_output(["git", "-C", upstream, "rev-parse", "HEAD"], text=True).strip()
+    if head != FUNGI_BASE:
+        raise ValueError(f"Fungi source must be at {FUNGI_BASE}, got {head}")
+    source.mkdir()
+    with tempfile.TemporaryFile() as snapshot:
+        subprocess.run(["git", "-C", upstream, "archive", FUNGI_BASE], stdout=snapshot, check=True)
+        snapshot.seek(0)
+        with tarfile.open(fileobj=snapshot) as archive:
+            archive.extractall(source, filter="data")
+    subprocess.run(["git", "init", "--quiet", source], check=True)
+    subprocess.run(["git", "apply", "--whitespace=error", FUNGI_PATCH], cwd=source, check=True)
+    target = ROOT / "target/package/fungi"
+    subprocess.run(["cargo", "build", "--locked", "--offline", "--release", "-p", "fungi",
+                    "--no-default-features", "--bin", "fungi", "--target-dir", target], cwd=source, check=True)
+    return target / "release" / f"fungi{suffix}"
+
+
+def prepare(work, access, fungi, host_dir):
     sums = work / 'SHA256SUMS.txt'
     sums.write_text(checksum(access) + checksum(fungi), encoding='ascii', newline='\n')
     notice = work / 'THIRD-PARTY.txt'
-    notice.write_text(f'Fungi {FUNGI_VERSION}, Apache-2.0 (LICENSE-APACHE)\n'
-                      f'https://github.com/enbop/fungi/releases/tag/{FUNGI_VERSION}\n'
-                      f'Upstream SHA-256: {FUNGI_SHA256[target]}\n', encoding='ascii')
+    notice.write_text(f'Fungi {FUNGI_VERSION}, Apache-2.0 (LICENSE-APACHE), with Quetzal viewer scopes\n'
+                      f'https://github.com/enbop/fungi/tree/{FUNGI_BASE}\n'
+                      f'Viewer patch SHA-256: {digest(FUNGI_PATCH)}\n', encoding='ascii')
     files = {f'libexec/{p.name}': p for p in (access, fungi, sums)}
     files.update({name: ROOT / name for name in ('LICENSE-MIT', 'LICENSE-APACHE')})
     files[notice.name] = notice
@@ -184,7 +188,8 @@ def build(target, fungi, output, host_dir):
     access = compile_binary("quetzal-access", ("--manifest-path", MANIFESTS[1]), suffix)
     with tempfile.TemporaryDirectory(dir=output) as tmp:
         work = Path(tmp)
-        files = prepare(target, work, access, fungi, host_dir)
+        fungi_binary = build_fungi(fungi, work / "fungi-source", suffix)
+        files = prepare(work, access, fungi_binary, host_dir)
         env = dict(os.environ, GNXBOX_HELPERS_SHA256=digest(files["libexec/SHA256SUMS.txt"]))
         env.pop("GNXBOX_HOST_SHA256", None)
         if host_dir:
@@ -202,7 +207,7 @@ def build(target, fungi, output, host_dir):
 
 def verify(output, target):
     tag = f"v{version()}"
-    expected = {package_name(tag, target) for target in ((target,) if target else FUNGI_SHA256)}
+    expected = {package_name(tag, target) for target in ((target,) if target else PLATFORMS)}
     manifest = output / "SHA256SUMS.txt"
     files = {entry.name for entry in output.iterdir() if entry.name != manifest.name}
     required = expected | {item + ".sha256" for item in expected}
@@ -260,14 +265,7 @@ def smoke_host(binary):
         else:
             raise AssertionError("build accepted a modified kernel")
 
-        try:
-            prepare("windows-x86_64", work, binary, archive, None)
-        except ValueError as error:
-            if "Fungi " not in str(error) or "SHA-256 mismatch" not in str(error):
-                raise
-        else:
-            raise AssertionError("build accepted an unverified Fungi archive")
-        print("Offline packaging: verified host bundle, corrupt kernel and Fungi inputs rejected")
+        print("Offline packaging: verified host bundle and rejected a corrupted kernel")
 
 
 def main():
@@ -275,20 +273,20 @@ def main():
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("version", help="print the shared Cargo version")
     assemble = commands.add_parser("build", help="build one native package without network access")
-    assemble.add_argument("platform", choices=FUNGI_SHA256)
-    assemble.add_argument("fungi_archive", type=Path)
+    assemble.add_argument("platform", choices=PLATFORMS)
+    assemble.add_argument("fungi_source", type=Path, help="checkout at the pinned upstream Fungi revision")
     assemble.add_argument("output", type=Path)
     assemble.add_argument("--host-dir", type=Path, help="prepared KVM payload (Linux x86_64 only)")
     validate = commands.add_parser("verify", help="verify packages and their checksums")
     validate.add_argument("output", type=Path)
-    validate.add_argument("--platform", choices=FUNGI_SHA256, help="verify one platform instead of all four")
+    validate.add_argument("--platform", choices=PLATFORMS, help="verify one platform instead of all four")
     commands.add_parser("smoke", help="exercise bundle verification with small local inputs").add_argument("binary", type=Path)
     args = parser.parse_args()
     try:
         if args.command == "version":
             print(version())
         elif args.command == "build":
-            build(args.platform, args.fungi_archive, args.output, args.host_dir)
+            build(args.platform, args.fungi_source, args.output, args.host_dir)
         elif args.command == "verify":
             verify(args.output, args.platform)
         else:
