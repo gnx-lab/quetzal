@@ -54,27 +54,27 @@ El [workflow de CI](.github/workflows/ci.yml) ejecuta estas comprobaciones por P
 
 ## Construir los paquetes
 
-La receta principal corre en una máquina nativa por plataforma, sin Actions. Prepara Rust, Python 3.12+, `protoc`, un checkout de Fungi en la revisión fijada en `scripts/package.py` y la caché de Cargo. El paquete compila esa revisión con los cambios de permiso de visor versionados en Quetzal, no usa un binario upstream sin la ACL.
+La receta corre en una máquina nativa por plataforma. Prepara Rust, Python 3.12+, `protoc` y la caché de Cargo. Consulta el [contrato de distribución del fork](docs/local/architecture.html#gnx-lab-delivery). Descarga antes de desconectar el archivo publicado de GNX Hybrid con `fetch-fungi`; `build` verifica la suma fijada y no recompila ni sustituye el helper.
 
 ```sh
 cargo fetch --locked
 cargo fetch --locked --manifest-path apps/access/Cargo.toml
-cargo fetch --locked --manifest-path FUNGI_SOURCE/Cargo.toml
+python scripts/package.py fetch-fungi linux-x86_64 INPUTS
 ```
 
 Para **Linux x86_64**, prepara la imagen limpia y sus insumos en un equipo conectado con `debootstrap`, `debian-archive-keyring`, `ca-certificates`, `curl`, `xz-utils` y `e2fsprogs`. El script prepara Debian 13 y Chromium por defecto. Conserva el directorio y su manifiesto para reutilizarlos; nunca uses discos de sesiones reales.
 
 ```sh
 sudo bash scripts/prepare-host.sh DIR
-python scripts/package.py build linux-x86_64 FUNGI_SOURCE OUTPUT --host-dir DIR
+python scripts/package.py build linux-x86_64 INPUTS/fungi-linux-x86_64.tar.gz OUTPUT --host-dir DIR
 python scripts/package.py verify OUTPUT --platform linux-x86_64
 ```
 
 Para reproducir un entorno anterior, `sudo bash scripts/prepare-host.sh DIR chrome` conserva la receta de Google Chrome. No mezcles plantillas ni versiones de una misma plataforma en el directorio de salida.
 
-Para Linux ARM64, macOS ARM64 o Windows x86_64, usa el comando `build` con su plataforma y omite `--host-dir`: producen clientes sin KVM. `build` usa Cargo con `--locked --offline`, no descarga insumos y falla si falta alguno.
+Para Linux ARM64 y Windows x86_64, usa el archivo fijado de cada plataforma y omite `--host-dir`: producen clientes sin KVM. `build` usa Cargo con `--locked --offline`, no descarga insumos y falla si falta alguno. macOS está fuera de alcance para este fork.
 
-Para distribuir la matriz, reúne los cuatro archivos y sus `.sha256` en una carpeta nueva y ejecuta `python scripts/package.py verify CARPETA` desde la revisión correspondiente. Conserva juntos los instalables y el manifiesto `SHA256SUMS.txt`. Puedes transferirlos por LAN o medios locales. Si los publicas en GitHub, sube esos mismos archivos al tag correspondiente desde una revisión aprobada de `main`; no recompiles para el espejo ni reemplaces archivos publicados.
+Para distribuir la matriz, reúne los tres paquetes y sus `.sha256` en una carpeta nueva y ejecuta `python scripts/package.py verify CARPETA` desde la revisión correspondiente. Conserva juntos los instalables y el manifiesto `SHA256SUMS.txt`. Puedes transferirlos por LAN o medios locales. Si los publicas en GitHub, sube esos mismos archivos al tag correspondiente desde una revisión aprobada de `main`; no recompiles para el espejo ni reemplaces archivos publicados.
 
 El workflow manual [Offline build](.github/workflows/offline.yml) es un adaptador opcional para quienes no tengan cada plataforma nativa. Ejecuta la misma receta, deja artefactos de CI y no publica releases.
 

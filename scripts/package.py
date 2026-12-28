@@ -8,11 +8,13 @@ import os
 from pathlib import Path
 import platform
 import re
+import shutil
 import subprocess
 import sys
 import tarfile
 import tempfile
 import tomllib
+import urllib.request
 import zipfile
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -27,10 +29,16 @@ def version():
     return values[0]
 
 
-FUNGI_VERSION = "v0.8.1"
-FUNGI_BASE = "16efb360871e2d7d2c524ad1941cef04b189f6d2"
-FUNGI_PATCH = ROOT / "scripts/fungi-viewer.patch"
-PLATFORMS = ("linux-arm64", "linux-x86_64", "macos-arm64", "windows-x86_64")
+FUNGI_VERSION = "v0.8.2-rc.2"
+FUNGI_REVISION = "fd7c246b5fb981eabf39c1d2893034774f400aa0"
+FUNGI_RELEASE = f"https://github.com/gnx-lab/gnx-hybrid/releases/tag/{FUNGI_VERSION}"
+FUNGI_DOWNLOAD = FUNGI_RELEASE.replace("/tag/", "/download/")
+FUNGI_ASSETS = {
+    "linux-arm64": ("fungi-linux-aarch64.tar.gz", "91ec823994143c287091b2f7eb88bba09ee450f9d095100a15734729cee38e10"),
+    "linux-x86_64": ("fungi-linux-x86_64.tar.gz", "14fb733e8bb7d16b06e94a128e398da187739145b011863e939fe6d02ce2da6b"),
+    "windows-x86_64": ("fungi-windows-x86_64.tar.gz", "eebe9e8b3897da7d4b693a9addcabaac3af8a8b23e8371021a2bd163c16194b4"),
+}
+PLATFORMS = tuple(FUNGI_ASSETS)
 HOST_TEMPLATES = ("chrome", "chromium")
 
 
@@ -65,32 +73,50 @@ def host_inputs(directory):
     return {directory / name: sha for name, sha in actual.items()}
 
 
-def build_fungi(upstream, source, suffix):
-    upstream = upstream.resolve(strict=True)
-    head = subprocess.check_output(["git", "-C", upstream, "rev-parse", "HEAD"], text=True).strip()
-    if head != FUNGI_BASE:
-        raise ValueError(f"Fungi source must be at {FUNGI_BASE}, got {head}")
-    source.mkdir()
-    with tempfile.TemporaryFile() as snapshot:
-        subprocess.run(["git", "-C", upstream, "archive", FUNGI_BASE], stdout=snapshot, check=True)
-        snapshot.seek(0)
-        with tarfile.open(fileobj=snapshot) as archive:
-            archive.extractall(source, filter="data")
-    subprocess.run(["git", "init", "--quiet", source], check=True)
-    subprocess.run(["git", "apply", "--whitespace=error", FUNGI_PATCH], cwd=source, check=True)
-    target = ROOT / "target/package/fungi"
-    subprocess.run(["cargo", "build", "--locked", "--offline", "--release", "-p", "fungi",
-                    "--no-default-features", "--bin", "fungi", "--target-dir", target], cwd=source, check=True)
-    return target / "release" / f"fungi{suffix}"
+def verify_fungi(target, archive):
+    name, expected = FUNGI_ASSETS[target]
+    if digest(archive) != expected:
+        raise ValueError(f"GNX Hybrid {target} SHA-256 mismatch; expected {name} from {FUNGI_RELEASE}")
+    return expected
 
 
-def prepare(work, access, fungi, host_dir):
+def fetch_fungi(target, output):
+    name, _ = FUNGI_ASSETS[target]
+    output.mkdir(parents=True, exist_ok=True)
+    destination = output / name
+    if destination.exists():
+        verify_fungi(target, destination)
+    else:
+        with tempfile.TemporaryDirectory(dir=output) as directory:
+            temporary = Path(directory) / name
+            with urllib.request.urlopen(f"{FUNGI_DOWNLOAD}/{name}", timeout=60) as response:
+                with temporary.open("xb") as stream:
+                    shutil.copyfileobj(response, stream)
+            verify_fungi(target, temporary)
+            temporary.rename(destination)
+    print(destination)
+
+
+def unpack_fungi(target, archive, work):
+    archive_sha = verify_fungi(target, archive)
+    binary = work / ("fungi.exe" if target.startswith("windows-") else "fungi")
+    with tarfile.open(archive, "r:gz") as contents:
+        member, = contents.getmembers()
+        if member.name != binary.name or not member.isfile() or not member.size:
+            raise ValueError(f"expected a single regular {binary.name} in the GNX Hybrid archive")
+        with contents.extractfile(member) as source, binary.open("xb") as stream:
+            shutil.copyfileobj(source, stream)
+    binary.chmod(0o755)
+    return binary, archive_sha
+
+
+def prepare(work, access, fungi, archive_sha, host_dir):
     sums = work / 'SHA256SUMS.txt'
     sums.write_text(checksum(access) + checksum(fungi), encoding='ascii', newline='\n')
     notice = work / 'THIRD-PARTY.txt'
-    notice.write_text(f'Fungi {FUNGI_VERSION}, Apache-2.0 (LICENSE-APACHE), with Quetzal viewer scopes\n'
-                      f'https://github.com/enbop/fungi/tree/{FUNGI_BASE}\n'
-                      f'Viewer patch SHA-256: {digest(FUNGI_PATCH)}\n', encoding='ascii')
+    notice.write_text(f'GNX Hybrid {FUNGI_VERSION}, Apache-2.0 (LICENSE-APACHE)\n'
+                      f'{FUNGI_RELEASE}\nRevision: {FUNGI_REVISION}\n'
+                      f'Release archive SHA-256: {archive_sha}\n', encoding='ascii')
     files = {f'libexec/{p.name}': p for p in (access, fungi, sums)}
     files.update({name: ROOT / name for name in ('LICENSE-MIT', 'LICENSE-APACHE')})
     files[notice.name] = notice
@@ -185,11 +211,11 @@ def build(target, fungi, output, host_dir):
     sidecar = output / (name + ".sha256")
     if destination.exists() or sidecar.exists():
         raise ValueError(f"refusing to overwrite {name} or its checksum")
-    access = compile_binary("quetzal-access", ("--manifest-path", MANIFESTS[1]), suffix)
     with tempfile.TemporaryDirectory(dir=output) as tmp:
         work = Path(tmp)
-        fungi_binary = build_fungi(fungi, work / "fungi-source", suffix)
-        files = prepare(work, access, fungi_binary, host_dir)
+        fungi_binary, archive_sha = unpack_fungi(target, fungi, work)
+        access = compile_binary("quetzal-access", ("--manifest-path", MANIFESTS[1]), suffix)
+        files = prepare(work, access, fungi_binary, archive_sha, host_dir)
         env = dict(os.environ, GNXBOX_HELPERS_SHA256=digest(files["libexec/SHA256SUMS.txt"]))
         env.pop("GNXBOX_HOST_SHA256", None)
         if host_dir:
@@ -272,21 +298,26 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("version", help="print the shared Cargo version")
+    fetch = commands.add_parser("fetch-fungi", help="fetch the pinned GNX Hybrid release archive")
+    fetch.add_argument("platform", choices=PLATFORMS)
+    fetch.add_argument("output", type=Path)
     assemble = commands.add_parser("build", help="build one native package without network access")
     assemble.add_argument("platform", choices=PLATFORMS)
-    assemble.add_argument("fungi_source", type=Path, help="checkout at the pinned upstream Fungi revision")
+    assemble.add_argument("fungi_archive", type=Path, help="local archive from the pinned GNX Hybrid release")
     assemble.add_argument("output", type=Path)
     assemble.add_argument("--host-dir", type=Path, help="prepared KVM payload (Linux x86_64 only)")
     validate = commands.add_parser("verify", help="verify packages and their checksums")
     validate.add_argument("output", type=Path)
-    validate.add_argument("--platform", choices=PLATFORMS, help="verify one platform instead of all four")
+    validate.add_argument("--platform", choices=PLATFORMS, help="verify one platform instead of the full fork matrix")
     commands.add_parser("smoke", help="exercise bundle verification with small local inputs").add_argument("binary", type=Path)
     args = parser.parse_args()
     try:
         if args.command == "version":
             print(version())
+        elif args.command == "fetch-fungi":
+            fetch_fungi(args.platform, args.output)
         elif args.command == "build":
-            build(args.platform, args.fungi_source, args.output, args.host_dir)
+            build(args.platform, args.fungi_archive, args.output, args.host_dir)
         elif args.command == "verify":
             verify(args.output, args.platform)
         else:

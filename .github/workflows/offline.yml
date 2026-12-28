@@ -18,19 +18,11 @@ jobs:
             platform: linux-x86_64
           - runner: ubuntu-24.04-arm
             platform: linux-arm64
-          - runner: macos-latest
-            platform: macos-arm64
           - runner: windows-latest
             platform: windows-x86_64
     steps:
       - uses: actions/checkout@v4
         with:
-          persist-credentials: false
-      - uses: actions/checkout@v4
-        with:
-          repository: enbop/fungi
-          ref: 16efb360871e2d7d2c524ad1941cef04b189f6d2
-          path: target/fungi-upstream
           persist-credentials: false
       - uses: dtolnay/rust-toolchain@stable
       - uses: arduino/setup-protoc@v3
@@ -49,7 +41,13 @@ jobs:
         run: |
           cargo fetch --locked
           cargo fetch --locked --manifest-path apps/access/Cargo.toml
-          cargo fetch --locked --manifest-path target/fungi-upstream/Cargo.toml
+      - name: Fetch GNX Hybrid release asset
+        shell: bash
+        env:
+          PLATFORM: ${{ matrix.platform }}
+        run: |
+          asset=$(python scripts/package.py fetch-fungi "$PLATFORM" target/hybrid | tr -d '\r')
+          printf 'GNX_HYBRID_ARCHIVE=%s\n' "$asset" >> "$GITHUB_ENV"
       - name: Install Chromium guest preparation tools
         if: matrix.platform == 'linux-x86_64'
         run: |
@@ -66,7 +64,7 @@ jobs:
         run: |
           args=()
           if [[ "$PLATFORM" == linux-x86_64 ]]; then args=(--host-dir "$RUNNER_TEMP/kvm"); fi
-          python scripts/package.py build "$PLATFORM" target/fungi-upstream target/dist "${args[@]}"
+          python scripts/package.py build "$PLATFORM" "$GNX_HYBRID_ARCHIVE" target/dist "${args[@]}"
           python scripts/package.py verify target/dist --platform "$PLATFORM"
       - uses: actions/upload-artifact@v4
         with:
