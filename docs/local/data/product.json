@@ -308,8 +308,8 @@
   "proof": [
     {
       "label": "Published",
-      "title": "Four platform packages",
-      "body": "The current release has one host-capable package and three client-only packages. The project checked all nine published files against the verified distribution set."
+      "title": "Historical upstream packages",
+      "body": "The upstream release in this snapshot had one host-capable package and three client-only packages. The project checked all nine published files against the verified distribution set."
     },
     {
       "label": "Observed in review",

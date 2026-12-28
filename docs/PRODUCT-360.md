@@ -145,7 +145,7 @@ Only Linux x86_64 is a host (KVM required); the remaining three platform package
 
 ## 07 · Proof & trust
 
-**Published — Four platform packages.** The current release has one host-capable package and three client-only packages. The project checked all nine published files against the verified distribution set.
+**Published — Historical upstream packages.** The upstream release in this snapshot had one host-capable package and three client-only packages. The project checked all nine published files against the verified distribution set.
 
 **Observed in review — Successful PR check.** PR #10 CI completed successfully. The reviewed merge commit differs from the release tag; no run was returned for that exact merge SHA.
 
