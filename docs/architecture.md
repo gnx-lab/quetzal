@@ -22,7 +22,7 @@ Elige la vía según lo que quieras compartir y la comprobación que puedas real
 | Necesidad | Conexión |
 | --- | --- |
 | Operar una sesión desde el panel | El visor web usa el mismo origen que el panel, WebSocket incluido. Sigue haciendo falta la contraseña VNC. Si reenvías el panel, usa HTTPS o un túnel de confianza; no reenvíes puertos del visor por sesión. |
-| Prestar solo un escritorio | `gnxbox share-novnc envios` publica temporalmente el puente; `gnxbox access novnc SERVICIO@oficina` abre el visor local al cliente autorizado. La contraseña VNC va aparte. No publica API, MCP ni CDP. Ctrl+C retira el servicio en el host sin detener la sesión; `service close` cierra solo el acceso local del cliente. |
+| Prestar solo un escritorio | [Invitación y revocación del visor](local/architecture.html#novnc). |
 | Abrir una aplicación sin Runtime | En la [receta entre redes](../apps/access/README.md#otra-red-con-clientes-fungi), Windows abre `panel@nas` con `gnxbox access service open panel@nas --entry web`. El navegador usa el puerto local devuelto. No se reenvía el puerto HTTP de oficina ni la API del host. |
 
 El salto entre redes requiere UDP alcanzable para QUIC directo u otra ruta disponible, como TCP directo o un relay configurado. El descubrimiento LAN y una dirección guardada no prueban el transporte activo. Quetzal no distribuye un cliente Android ni ha validado el recorrido en un teléfono. Consulta las [referencias técnicas](referencias.md).

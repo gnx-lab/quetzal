@@ -2,7 +2,7 @@
 
 **Ejecuta tareas web en entornos separados sin ceder el control.** Cada sesión tiene su propia microVM, disco y política de salida. El agente trabaja por API, MCP o CDP; un operador autorizado puede intervenir en el mismo escritorio sin reiniciar la tarea.
 
-[Descargar Quetzal](https://github.com/mayas-alas/quetzal/releases/latest) · [Recorrido visual](https://gnx-lab.github.io/quetzal/) · [Documentación](docs/README.md) · [Contribuir](CONTRIBUITE.md)
+[Releases de Quetzal en GNX Lab](https://github.com/gnx-lab/quetzal/releases) · [Recorrido visual](https://gnx-lab.github.io/quetzal/) · [Documentación](docs/README.md) · [Contribuir](CONTRIBUITE.md)
 
 ![Panel de Quetzal en escritorio, con la lista de sesiones junto al detalle de la sesión seleccionada](docs/local/screenshots/app-desktop.png)
 
@@ -23,11 +23,12 @@
 | Paquete | Qué puede hacer |
 | --- | --- |
 | Linux x86_64 (`.tar.gz`) | Anfitrión y cliente. Incluye la imagen de navegador, el entorno de microVM y `install.sh`; el equipo debe tener KVM, systemd y las herramientas del sistema preparadas. |
-| Linux ARM64, macOS ARM64 (`.tar.gz`) y Windows x86_64 (`.zip`) | Cliente de control y acceso privado. No alojan sesiones ni incluyen su imagen. |
+| Linux ARM64 (`.tar.gz`) y Windows x86_64 (`.zip`) | Cliente de control y acceso privado. No alojan sesiones ni incluyen su imagen. |
 
-1. En [Releases](https://github.com/mayas-alas/quetzal/releases/latest), descarga `gnxbox-vVERSION-PLATFORM` para tu sistema y su archivo `.sha256`. Verifica el hash de una fuente de confianza **antes** de extraer. Si no coincide, detente.
+Este fork no entrega para macOS por ahora. [Contrato de distribución y B3](docs/local/architecture.html#gnx-lab-delivery).
+
+1. Cuando haya una entrega del fork en [GNX Lab Releases](https://github.com/gnx-lab/quetzal/releases), descarga `gnxbox-vVERSION-PLATFORM` para tu sistema y su archivo `.sha256`. Verifica el hash de una fuente de confianza **antes** de extraer. Si no coincide, detente.
    - Linux: `sha256sum -c ARCHIVO.sha256`.
-   - macOS: `shasum -a 256 -c ARCHIVO.sha256`.
    - Windows (PowerShell): `Get-FileHash ARCHIVO -Algorithm SHA256` y compara con el archivo `.sha256`.
 2. Extrae el paquete completo. `./gnxbox --help` o `.\gnxbox.exe --help` en PowerShell comprueban el punto de entrada. Mantén `libexec/` junto al ejecutable.
 3. Solo para el anfitrión: sigue la [guía de instalación](apps/runtime/README.md#instalar-sin-conexión) y abre el panel en la URL que imprime el instalador.

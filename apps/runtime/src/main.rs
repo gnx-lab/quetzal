@@ -109,12 +109,23 @@ enum Commands {
         #[arg(long, default_value = "/home/browser/Downloads")]
         path: String,
     },
-    /// Share a running session's noVNC viewer through Fungi until Ctrl+C
+    /// Give one Fungi peer a short-lived invitation to this session's viewer
     ShareNovnc {
         name: String,
-        /// Profile of the local Fungi daemon
+        /// Recipient's saved device name or PeerId; never grant device trust
+        #[arg(long)]
+        peer: String,
         #[arg(long, env = "FUNGI_DIR")]
-        fungi_dir: Option<PathBuf>,
+        fungi_dir: PathBuf,
+        /// Write the private invitation to a new file
+        #[arg(long)]
+        out: PathBuf,
+    },
+    /// Revoke a viewer publication without stopping the browser session
+    RevokeViewer {
+        publication: String,
+        #[arg(long, env = "FUNGI_DIR")]
+        fungi_dir: PathBuf,
     },
     /// Read a session's VNC password out-of-band via debugfs
     VncPassword { name: String },
@@ -300,8 +311,19 @@ async fn main() -> Result<()> {
             let rep = diff::diff_session(&cfg, &name, &snap, &path)?;
             println!("{}", serde_json::to_string_pretty(&rep)?);
         }
-        Commands::ShareNovnc { name, fungi_dir } => {
-            share::run(&cfg, &name, fungi_dir.as_deref()).await?;
+        Commands::ShareNovnc {
+            name,
+            peer,
+            fungi_dir,
+            out,
+        } => {
+            share::run(&cfg, &name, &peer, &fungi_dir, &out).await?;
+        }
+        Commands::RevokeViewer {
+            publication,
+            fungi_dir,
+        } => {
+            share::revoke(&fungi_dir, &publication).await?;
         }
         Commands::VncPassword { name } => println!("{}", session::get_vnc_password(&cfg, &name)?),
         Commands::SetVncPassword { name, password } => {

@@ -1067,8 +1067,8 @@ dependencies = [
 
 [[package]]
 name = "fungi-config"
-version = "0.8.1"
-source = "git+https://github.com/enbop/fungi.git?rev=16efb360871e2d7d2c524ad1941cef04b189f6d2#16efb360871e2d7d2c524ad1941cef04b189f6d2"
+version = "0.8.2-rc.2"
+source = "git+https://github.com/gnx-lab/gnx-hybrid.git?rev=fd7c246b5fb981eabf39c1d2893034774f400aa0#fd7c246b5fb981eabf39c1d2893034774f400aa0"
 dependencies = [
  "anyhow",
  "fungi-config-migrate",
@@ -1087,8 +1087,8 @@ dependencies = [
 
 [[package]]
 name = "fungi-config-migrate"
-version = "0.8.1"
-source = "git+https://github.com/enbop/fungi.git?rev=16efb360871e2d7d2c524ad1941cef04b189f6d2#16efb360871e2d7d2c524ad1941cef04b189f6d2"
+version = "0.8.2-rc.2"
+source = "git+https://github.com/gnx-lab/gnx-hybrid.git?rev=fd7c246b5fb981eabf39c1d2893034774f400aa0#fd7c246b5fb981eabf39c1d2893034774f400aa0"
 dependencies = [
  "anyhow",
  "chrono",
@@ -1101,8 +1101,8 @@ dependencies = [
 
 [[package]]
 name = "fungi-daemon"
-version = "0.8.1"
-source = "git+https://github.com/enbop/fungi.git?rev=16efb360871e2d7d2c524ad1941cef04b189f6d2#16efb360871e2d7d2c524ad1941cef04b189f6d2"
+version = "0.8.2-rc.2"
+source = "git+https://github.com/gnx-lab/gnx-hybrid.git?rev=fd7c246b5fb981eabf39c1d2893034774f400aa0#fd7c246b5fb981eabf39c1d2893034774f400aa0"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -1139,8 +1139,8 @@ dependencies = [
 
 [[package]]
 name = "fungi-daemon-grpc"
-version = "0.8.1"
-source = "git+https://github.com/enbop/fungi.git?rev=16efb360871e2d7d2c524ad1941cef04b189f6d2#16efb360871e2d7d2c524ad1941cef04b189f6d2"
+version = "0.8.2-rc.2"
+source = "git+https://github.com/gnx-lab/gnx-hybrid.git?rev=fd7c246b5fb981eabf39c1d2893034774f400aa0#fd7c246b5fb981eabf39c1d2893034774f400aa0"
 dependencies = [
  "anyhow",
  "fungi-config",
@@ -1160,8 +1160,8 @@ dependencies = [
 
 [[package]]
 name = "fungi-stream"
-version = "0.8.1"
-source = "git+https://github.com/enbop/fungi.git?rev=16efb360871e2d7d2c524ad1941cef04b189f6d2#16efb360871e2d7d2c524ad1941cef04b189f6d2"
+version = "0.8.2-rc.2"
+source = "git+https://github.com/gnx-lab/gnx-hybrid.git?rev=fd7c246b5fb981eabf39c1d2893034774f400aa0#fd7c246b5fb981eabf39c1d2893034774f400aa0"
 dependencies = [
  "futures",
  "libp2p-core",
@@ -1174,8 +1174,8 @@ dependencies = [
 
 [[package]]
 name = "fungi-swarm"
-version = "0.8.1"
-source = "git+https://github.com/enbop/fungi.git?rev=16efb360871e2d7d2c524ad1941cef04b189f6d2#16efb360871e2d7d2c524ad1941cef04b189f6d2"
+version = "0.8.2-rc.2"
+source = "git+https://github.com/gnx-lab/gnx-hybrid.git?rev=fd7c246b5fb981eabf39c1d2893034774f400aa0#fd7c246b5fb981eabf39c1d2893034774f400aa0"
 dependencies = [
  "anyhow",
  "async-result",
@@ -1192,8 +1192,8 @@ dependencies = [
 
 [[package]]
 name = "fungi-util"
-version = "0.8.1"
-source = "git+https://github.com/enbop/fungi.git?rev=16efb360871e2d7d2c524ad1941cef04b189f6d2#16efb360871e2d7d2c524ad1941cef04b189f6d2"
+version = "0.8.2-rc.2"
+source = "git+https://github.com/gnx-lab/gnx-hybrid.git?rev=fd7c246b5fb981eabf39c1d2893034774f400aa0#fd7c246b5fb981eabf39c1d2893034774f400aa0"
 dependencies = [
  "anyhow",
  "futures",
@@ -3214,7 +3214,7 @@ dependencies = [
 
 [[package]]
 name = "quetzal-access"
-version = "0.1.0-beta.7"
+version = "0.1.0-beta.8"
 dependencies = [
  "anyhow",
  "clap",

@@ -37,22 +37,7 @@ Cada sesión genera la contraseña VNC en el primer arranque. Usa **Copy VNC pas
 
 **Qué recibe:** acceso interactivo al escritorio de la microVM, incluidos teclado, ratón y las páginas abiertas. Esta publicación no incluye la API de control, MCP, CDP ni contraseñas. Coordina con el agente antes de tomar el control.
 
-1. En ambos equipos, deja `gnxbox fungi daemon` en ejecución desde el [paquete de cada plataforma](../../README.md#usar-el-paquete-sin-conexión). Verifica los ID por un canal independiente, guarda el host con el alias `oficina` en el cliente y autoriza al cliente en el perfil que publica. [Conectar dispositivos](https://fungi.rs/docs/quick-start/connect-devices). La confianza se concede al dispositivo, no a un nombre de servicio. Revisa `gnxbox fungi device trusted` y usa un perfil dedicado para limitar los equipos que pueden solicitar acceso.
-2. En el host, con `envios` en ejecución y `/vnc.html` disponible, inicia la publicación en primer plano:
-
-   ```sh
-   gnxbox share-novnc envios
-   ```
-
-   El comando comprueba el puente noVNC de la sesión y publica una entrada `novnc` mediante un puerto temporal de loopback. Comunica el nombre `novnc-…` que imprime. Para elegir otro perfil del daemon usa `--fungi-dir` o `FUNGI_DIR`.
-3. En el equipo autorizado, sustituye `SERVICIO` por el nombre generado y abre la URL local devuelta:
-
-   ```sh
-   gnxbox access novnc SERVICIO@oficina
-   ```
-
-   Introduce en el visor la contraseña VNC que recibiste por un canal separado. No la añadas a la URL. La sesión sigue ejecutándose en el host.
-4. El cliente desconecta su puerto con `gnxbox access service close SERVICIO@oficina`. El anfitrión retira la publicación con **Ctrl+C**. Detener la microVM también termina la publicación. Si el proceso se interrumpe de forma abrupta o el daemon no responde, revisa `gnxbox fungi service list` en el perfil del host y elimina el registro temporal con `gnxbox fungi service remove SERVICIO` antes de volver a compartir.
+Sigue el [recorrido de invitación de Access](../access/README.md#abrir-una-sesión-novnc-de-quetzal). El publicador vive en el mismo nodo y espacio de red que el daemon Fungi; no publiques su puerto loopback en Caddy ni en la LAN. Caddy puede seguir terminando TLS para el panel administrativo; el invitado usa el túnel privado del visor, no el panel.
 
 ### Cómo confirmar QUIC
 

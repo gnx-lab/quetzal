@@ -29,7 +29,7 @@ use tokio_tungstenite::tungstenite::Message as TungMsg;
 use tracing::{info, warn};
 
 #[path = "viewer.rs"]
-mod viewer;
+pub(crate) mod viewer;
 
 struct IdleTrack {
     last_bytes: u64,

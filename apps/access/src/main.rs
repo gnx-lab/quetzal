@@ -1,7 +1,7 @@
 use std::{
     net::SocketAddr,
     path::{Path, PathBuf},
-    time::Duration,
+    time::{Duration, SystemTime, UNIX_EPOCH},
 };
 
 use anyhow::{Context, Result, anyhow, bail, ensure};
@@ -34,8 +34,12 @@ enum Command {
     Device(DeviceCommand),
     #[command(subcommand)]
     Service(ServiceCommand),
-    /// Open a shared session's noVNC entry and print its local viewer URL.
-    Novnc(OpenTarget),
+    /// Open a viewer invitation addressed to this device.
+    Invite {
+        file: PathBuf,
+        #[arg(long, value_parser = clap::value_parser!(u16).range(1..))]
+        local_port: Option<u16>,
+    },
 }
 
 #[derive(Args)]
@@ -46,7 +50,46 @@ struct OpenTarget {
     local_port: Option<u16>,
 }
 
-const NOVNC_ENTRY: &str = "novnc";
+const VIEWER_ENTRY: &str = "viewer";
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Invitation {
+    version: u8,
+    host_peer_id: String,
+    recipient_peer_id: String,
+    publication: String,
+    expires_unix: u64,
+    code: String,
+}
+
+impl Invitation {
+    fn validate(&self, recipient: &str) -> Result<()> {
+        let hex = |s: &str, len: usize| {
+            s.len() == len
+                && s.bytes()
+                    .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+        };
+        ensure!(
+            self.version == 1
+                && hex(&self.code, 64)
+                && self
+                    .publication
+                    .strip_prefix("qtz-viewer-")
+                    .is_some_and(|id| hex(id, 32)),
+            "invalid viewer invitation"
+        );
+        ensure!(
+            self.recipient_peer_id == recipient,
+            "this invitation belongs to another device"
+        );
+        ensure!(
+            SystemTime::now().duration_since(UNIX_EPOCH)?.as_secs() < self.expires_unix,
+            "viewer invitation expired"
+        );
+        Ok(())
+    }
+}
 
 #[derive(Subcommand)]
 enum DeviceCommand {
@@ -118,9 +161,35 @@ async fn main() -> Result<()> {
                 println!("{name}\t{}", device.peer_id);
             }
         }
-        Command::Novnc(target) => {
-            let access = attach(&mut client, target, NOVNC_ENTRY.into()).await?;
-            println!("{}", novnc_url(&access)?);
+        Command::Invite { file, local_port } => {
+            use std::io::Read;
+            let mut data = Vec::new();
+            std::fs::File::open(file)?
+                .take(4097)
+                .read_to_end(&mut data)?;
+            ensure!(data.len() <= 4096, "viewer invitation too large");
+            let invite: Invitation =
+                serde_json::from_slice(&data).context("invalid viewer invitation")?;
+            let peer = client.peer_id(Empty {}).await?.into_inner().peer_id;
+            invite.validate(&peer)?;
+            let host = lookup_device(&mut client, &invite.host_peer_id).await?;
+            ensure!(
+                host == invite.host_peer_id,
+                "save the invitation host by PeerId"
+            );
+            let access = attach_service(
+                &mut client,
+                host,
+                invite.publication.clone(),
+                VIEWER_ENTRY.into(),
+                local_port,
+            )
+            .await?;
+            let addr = viewer_addr(&access)?;
+            println!(
+                "http://{addr}/{}/viewer/join#{}",
+                invite.publication, invite.code
+            );
         }
         Command::Service(command) => match command {
             ServiceCommand::List { device } => {
@@ -228,12 +297,22 @@ async fn attach(
     entry: String,
 ) -> Result<ServiceAccess> {
     let (service_name, peer_id) = resolve_target(client, &target.target).await?;
+    attach_service(client, peer_id, service_name, entry, target.local_port).await
+}
+
+async fn attach_service(
+    client: &mut FungiDaemonClient<Channel>,
+    peer_id: String,
+    service_name: String,
+    entry: String,
+    port: Option<u16>,
+) -> Result<ServiceAccess> {
     let response = client
         .attach_service_access(AttachServiceAccessRequest {
             peer_id,
             service_name,
             entry,
-            local_port: i32::from(target.local_port.unwrap_or_default()),
+            local_port: i32::from(port.unwrap_or_default()),
         })
         .await?
         .into_inner();
@@ -241,19 +320,19 @@ async fn attach(
         .context("invalid service access response from Fungi")
 }
 
-fn novnc_url(access: &ServiceAccess) -> Result<String> {
+fn viewer_addr(access: &ServiceAccess) -> Result<SocketAddr> {
     let mut entries = access
         .endpoints
         .iter()
-        .filter(|endpoint| endpoint.name == NOVNC_ENTRY);
-    let endpoint = entries.next().context("Falta la entrada novnc")?;
-    ensure!(entries.next().is_none(), "Entrada novnc duplicada");
+        .filter(|endpoint| endpoint.name == VIEWER_ENTRY);
+    let endpoint = entries.next().context("missing viewer entry")?;
+    ensure!(entries.next().is_none(), "duplicate viewer entry");
     let addr = SocketAddr::new(endpoint.local_host, endpoint.local_port);
     ensure!(
         addr.ip().is_loopback() && addr.port() != 0,
-        "noVNC requiere una dirección de loopback con un puerto válido: {addr}"
+        "viewer needs a loopback address with a valid port: {addr}"
     );
-    Ok(format!("http://{addr}/vnc.html"))
+    Ok(addr)
 }
 
 async fn lookup_device(client: &mut FungiDaemonClient<Channel>, name: &str) -> Result<String> {
@@ -286,21 +365,24 @@ mod tests {
     use super::*;
 
     #[test]
-    fn novnc_selects_the_named_entry_and_formats_both_ip_families() {
+    fn viewer_selects_the_named_entry_and_accepts_both_ip_families() {
         let mut access: ServiceAccess = serde_json::from_str(
             r#"{"endpoints":[
                 {"name":"web","local_host":"127.0.0.1","local_port":8080},
-                {"name":"novnc","local_host":"::1","local_port":6080}
+                {"name":"viewer","local_host":"::1","local_port":6080}
             ]}"#,
         )
         .unwrap();
-        assert_eq!(novnc_url(&access).unwrap(), "http://[::1]:6080/vnc.html");
+        assert_eq!(viewer_addr(&access).unwrap(), "[::1]:6080".parse().unwrap());
         access.endpoints[1].local_host = "127.0.0.1".parse().unwrap();
-        assert_eq!(novnc_url(&access).unwrap(), "http://127.0.0.1:6080/vnc.html");
+        assert_eq!(
+            viewer_addr(&access).unwrap(),
+            "127.0.0.1:6080".parse().unwrap()
+        );
     }
 
     #[test]
-    fn novnc_rejects_missing_ambiguous_or_unusable_listeners() {
+    fn viewer_rejects_missing_ambiguous_or_unusable_listeners() {
         let entry = |name: &str, host: &str, local_port| ServiceEndpoint {
             name: name.into(),
             local_host: host.parse().unwrap(),
@@ -308,13 +390,13 @@ mod tests {
         };
         for endpoints in [
             vec![entry("web", "127.0.0.1", 8080)],
-            vec![entry("novnc", "::1", 6080), entry("novnc", "::1", 6081)],
-            vec![entry("novnc", "127.0.0.1", 0)],
-            vec![entry("novnc", "0.0.0.0", 6080)],
-            vec![entry("novnc", "192.0.2.1", 6080)],
-            vec![entry("novnc", "2001:db8::1", 6080)],
+            vec![entry("viewer", "::1", 6080), entry("viewer", "::1", 6081)],
+            vec![entry("viewer", "127.0.0.1", 0)],
+            vec![entry("viewer", "0.0.0.0", 6080)],
+            vec![entry("viewer", "192.0.2.1", 6080)],
+            vec![entry("viewer", "2001:db8::1", 6080)],
         ] {
-            assert!(novnc_url(&ServiceAccess { endpoints }).is_err());
+            assert!(viewer_addr(&ServiceAccess { endpoints }).is_err());
         }
     }
 

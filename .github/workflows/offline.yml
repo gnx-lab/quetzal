@@ -18,8 +18,6 @@ jobs:
             platform: linux-x86_64
           - runner: ubuntu-24.04-arm
             platform: linux-arm64
-          - runner: macos-latest
-            platform: macos-arm64
           - runner: windows-latest
             platform: windows-x86_64
     steps:
@@ -43,6 +41,13 @@ jobs:
         run: |
           cargo fetch --locked
           cargo fetch --locked --manifest-path apps/access/Cargo.toml
+      - name: Fetch GNX Hybrid release asset
+        shell: bash
+        env:
+          PLATFORM: ${{ matrix.platform }}
+        run: |
+          asset=$(python scripts/package.py fetch-fungi "$PLATFORM" target/hybrid | tr -d '\r')
+          printf 'GNX_HYBRID_ARCHIVE=%s\n' "$asset" >> "$GITHUB_ENV"
       - name: Install Chromium guest preparation tools
         if: matrix.platform == 'linux-x86_64'
         run: |
@@ -52,12 +57,6 @@ jobs:
       - name: Prepare Firecracker, Linux kernel and clean Chromium image
         if: matrix.platform == 'linux-x86_64'
         run: sudo bash scripts/prepare-host.sh "$RUNNER_TEMP/kvm"
-      - name: Fetch pinned Fungi input
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PLATFORM: ${{ matrix.platform }}
-        run: gh release download v0.8.1 --repo enbop/fungi --pattern "fungi-${PLATFORM/arm64/aarch64}.tar.gz" --output "$RUNNER_TEMP/fungi.tar.gz"
       - name: Build and verify native offline package
         shell: bash
         env:
@@ -65,7 +64,7 @@ jobs:
         run: |
           args=()
           if [[ "$PLATFORM" == linux-x86_64 ]]; then args=(--host-dir "$RUNNER_TEMP/kvm"); fi
-          python scripts/package.py build "$PLATFORM" "$RUNNER_TEMP/fungi.tar.gz" target/dist "${args[@]}"
+          python scripts/package.py build "$PLATFORM" "$GNX_HYBRID_ARCHIVE" target/dist "${args[@]}"
           python scripts/package.py verify target/dist --platform "$PLATFORM"
       - uses: actions/upload-artifact@v4
         with:

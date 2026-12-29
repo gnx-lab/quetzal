@@ -388,7 +388,7 @@ h2 {max-width:22ch;font:500 clamp(2rem,5.1vw,4.45rem)/1.01 var(--display);letter
       </section>
       <section id="novnc" tabindex="-1" class="panel" aria-labelledby="titulo-novnc">
         <p class="tag">Otro equipo autorizado</p><h3 id="titulo-novnc">Solo por Access</h3>
-        <ul class="sequence"><li><code>gnxbox share-novnc envios</code>El anfitrión publica el puente temporal, no la API, MCP, CDP ni la clave.</li><li><code>gnxbox access novnc SERVICIO@oficina</code>El cliente abre una URL local; la contraseña VNC viaja por separado.</li></ul>
+        <ul class="sequence"><li><code>gnxbox share-novnc envios --peer INVITADO --fungi-dir PERFIL --out invitacion.json</code>El anfitrión emite el permiso para un solo visor por cinco minutos. Guarda al invitado como dispositivo, sin concederle confianza administrativa.</li><li><code>gnxbox access invite invitacion.json</code>El destinatario abre la URL local. La contraseña VNC viaja por separado; el token de Runtime nunca sale del anfitrión.</li><li><code>gnxbox revoke-viewer PUBLICACION --fungi-dir PERFIL</code>El anfitrión espera la confirmación de corte sin apagar la microVM ni afectar a otros invitados.</li></ul>
         <p>Access conecta dispositivos autorizados y puede usar QUIC directo cuando la red lo permite. Confirma el transporte activo: también puede usar TCP o retransmisión.</p>
       </section>
     </div>
@@ -562,17 +562,29 @@ h2 {max-width:22ch;font:500 clamp(2rem,5.1vw,4.45rem)/1.01 var(--display);letter
 
   <article id="entrega" class="chapter" aria-labelledby="titulo-entrega">
     <div class="stage">
-      <div class="stage-top"><p class="kicker">06 / Entrega instalable</p><p class="stamp">Entregado · paquetes por plataforma</p></div>
+      <div class="stage-top"><p class="kicker">06 / Entrega instalable</p><p class="stamp">Contrato · paquetes por plataforma</p></div>
       <h2 id="titulo-entrega" tabindex="-1">Instalar sin descargar en destino.</h2>
       <p class="lead">Un paquete por plataforma con <code>gnxbox</code> y <code>libexec/</code>. Empaquetar, verificar la integridad e instalar son tres pasos; ninguno demuestra por sí solo que arranque una sesión real.</p>
     </div>
+    <section id="gnx-lab-delivery" class="panel" aria-labelledby="gnx-lab-delivery-title">
+      <p class="tag">Alcance · fork GNX Lab</p>
+      <h3 id="gnx-lab-delivery-title">Binario propio y plataformas vigentes</h3>
+      <p>Quetzal empaqueta el <code>fungi</code> publicado por <a href="https://github.com/gnx-lab/gnx-hybrid/releases/tag/v0.8.2-rc.2">GNX Hybrid <code>v0.8.2-rc.2</code></a>. El archivo de cada plataforma se verifica con la suma fijada antes de extraer el ejecutable, y Access compila contra la misma revisión. No se recompila ni se parchea Fungi externo durante el armado.</p>
+      <p>El fork entrega para Linux x86-64, Linux ARM64 y Windows x86-64. macOS queda fuera de alcance por ahora y no bloquea B3. Las matrices y los empaquetados históricos no son una señal de soporte vigente.</p>
+      <p><strong>B3:</strong> el invitado recibe solo un visor a través de Fungi, sin confianza administrativa; Caddy conserva el panel. La aceptación instalada pertenece a <a href="https://github.com/gnx-lab/quetzalcoatl">Quetzalcóatl</a> y no se acredita con un paquete íntegro ni una prueba de laboratorio aislada.</p>
+      <p><strong>Verificado en laboratorio:</strong> el ZIP Windows y el paquete Linux x86-64 de Quetzal <code>0.1.0-beta.8</code> ejecutaron GNX Hybrid <code>0.8.2-rc.2</code>. Abrir y revocar A no interrumpió el WebSocket existente ni una conexión nueva de B; los PID de las dos microVM no cambiaron. El invitado no se añadió a <code>trusted_devices</code>. El puente TCP fue temporal y de loopback, no la instalación del candidato.</p>
+      <ul>
+        <li>SHA-256 del ZIP Windows: <code>25d127d709e51d41a3d23366645938464cbb28b1273096bc2050fe40fb034b5e</code></li>
+        <li>SHA-256 del paquete Linux x86-64: <code>ba3b741dac41b620dc938a1eb10389cf50400490cf45560ccdfc6df6d806f8b4</code></li>
+      </ul>
+    </section>
     <div class="grid two">
       <section class="panel"><p class="tag">Matriz de ejecución</p><h3>Host y clientes no son equivalentes</h3>
         <table class="matrix" aria-label="Plataformas y rol">
           <thead><tr><th scope="col">Plataforma</th><th scope="col">Rol</th></tr></thead>
           <tbody>
             <tr><th scope="row">Linux x86_64</th><td>Cliente y host. <code>host/</code> incluye el motor de microVM, el kernel y la imagen; el equipo aporta KVM, systemd y las herramientas requeridas.</td></tr>
-            <tr><th scope="row">Linux ARM64 · macOS ARM64 · Windows x86_64</th><td>Cliente de control y Access; sin microVM ni imagen de host.</td></tr>
+            <tr><th scope="row">Linux ARM64 · Windows x86_64</th><td>Cliente de control y Access; sin microVM ni imagen de host.</td></tr>
             <tr><th scope="row">Android ARM64</th><td>Fuera de la matriz de Quetzal. <a href="#otra-red">Piloto pendiente</a>, no APK de Quetzal.</td></tr>
           </tbody>
         </table>
